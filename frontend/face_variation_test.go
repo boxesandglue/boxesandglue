@@ -42,10 +42,10 @@ func TestRangeInstancesDistinctFaces(t *testing.T) {
 	if f400 == f700 {
 		t.Fatal("two weights of the same range share one face")
 	}
-	if got := f400.VariationSettings["wght"]; got != 400 {
+	if got := f400.VariationSettings()["wght"]; got != 400 {
 		t.Errorf("face for weight 400 pins wght=%v", got)
 	}
-	if got := f700.VariationSettings["wght"]; got != 700 {
+	if got := f700.VariationSettings()["wght"]; got != 700 {
 		t.Errorf("face for weight 700 pins wght=%v", got)
 	}
 

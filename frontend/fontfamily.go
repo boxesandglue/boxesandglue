@@ -163,7 +163,7 @@ func (fe *Document) loadVariationFace(fs *FontSource, variations map[string]floa
 	fe.Doc.Faces = append(fe.Doc.Faces, f)
 
 	// Set the specific variations
-	f.VariationSettings = variations
+	f.SetVariationSettings(variations)
 
 	// Cache for future use
 	fe.variationFaces[cacheKey] = f
