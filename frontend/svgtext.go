@@ -79,7 +79,7 @@ func (tr *SVGTextRenderer) RenderText(text string, x, y, fontSize float64, fontF
 
 	fnt := font.NewFont(face, bag.ScaledPointFromFloat(fontSize))
 	fnt.MissingGlyphFunc = tr.doc.MissingGlyphFunc
-	atoms := fnt.Shape(text, features, nil)
+	atoms := fnt.Shape(text, features)
 
 	// Calculate total text width for text-anchor adjustment
 	if textAnchor == "middle" || textAnchor == "end" {

@@ -256,7 +256,7 @@ func TestPaintLastGlyphAfterRule(t *testing.T) {
 		}
 		fnt := font.NewFont(face, bag.MustSP("12pt"))
 		var nodes []node.Node
-		for i, a := range fnt.Shape("bc", nil, nil) {
+		for i, a := range fnt.Shape("bc", nil) {
 			if i == 1 {
 				r := bareRule("1cm")
 				if mark {

@@ -2625,7 +2625,7 @@ func (fe *Document) buildNodelistFromString(ts TypesettingSettings, str string, 
 		}
 	}
 
-	fnt, primaryFontsize, fontfeatures, variations, err := fe.shapeFontFor(fs, fontsize, fontfeatures, settingFontFeatures, settingVariations)
+	fnt, primaryFontsize, fontfeatures, err := fe.shapeFontFor(fs, fontsize, fontfeatures, settingFontFeatures, settingVariations)
 	if err != nil {
 		if fs.Name == "" {
 			bag.Logger.Error("Cannot load face", "location", fs.Location)
@@ -2764,7 +2764,7 @@ func (fe *Document) buildNodelistFromString(ts TypesettingSettings, str string, 
 	// grapheme-cluster boundaries by coverage, each segment is shaped with
 	// its own face, and the per-atom font is recorded in atomFonts.
 	// Single-face inputs keep the original single-shape path.
-	shaping := &font.Shaping{Features: fontfeatures, Variations: variations, LetterSpacing: letterSpacing, Hyphen: hyphenCharacter}
+	shaping := &font.Shaping{Features: fontfeatures, LetterSpacing: letterSpacing, Hyphen: hyphenCharacter}
 	if len(fontfamilyStack) == 0 || fontfamilyStack[0] != fontfamily {
 		// A single family can still be a composite face of several
 		// sources, which coverage splits the text between. A stack that
@@ -3561,7 +3561,7 @@ func (fe *Document) textFont(te *Text) (*font.Font, error) {
 		return nil, nil
 	}
 	variations, _ := te.Settings[SettingFontVariationSettings].(map[string]float64)
-	fnt, _, _, err := fe.sourceFont(fs, size, variations)
+	fnt, _, err := fe.sourceFont(fs, size, variations)
 	if err != nil {
 		return nil, err
 	}

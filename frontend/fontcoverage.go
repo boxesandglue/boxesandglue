@@ -13,8 +13,8 @@ import (
 	"github.com/clipperhouse/uax29/v2/graphemes"
 )
 
-// shapeFontFor resolves a FontSource to the (font, size, features, variations)
-// tuple needed for HarfBuzz shaping. Mirrors the primary-font setup at the top
+// shapeFontFor resolves a FontSource to the (font, size, features) tuple
+// needed for HarfBuzz shaping; the variations are those of the font's face. Mirrors the primary-font setup at the top
 // of BuildNodelistFromString so coverage-driven runs use the same code path.
 // CSS size-adjust, font-source-default features, and per-source variation
 // settings are all applied here; the caller supplies base features (typically
@@ -29,23 +29,23 @@ func (fe *Document) shapeFontFor(
 	baseFeatures []ot.Feature,
 	settingFeatures []ot.Feature,
 	settingVariations map[string]float64,
-) (*font.Font, bag.ScaledPoint, []ot.Feature, map[string]float64, error) {
+) (*font.Font, bag.ScaledPoint, []ot.Feature, error) {
 	features := make([]ot.Feature, 0, len(baseFeatures)+len(settingFeatures)+4)
 	features = append(features, baseFeatures...)
 	features = append(features, parseOpenTypeFeatures(fs.FontFeatures)...)
 	features = append(features, settingFeatures...)
-	fnt, fontsize, variations, err := fe.sourceFont(fs, fontsize, settingVariations)
+	fnt, fontsize, err := fe.sourceFont(fs, fontsize, settingVariations)
 	if err != nil {
-		return nil, 0, nil, nil, err
+		return nil, 0, nil, err
 	}
-	return fnt, fontsize, features, variations, nil
+	return fnt, fontsize, features, nil
 }
 
 // sourceFont is fs's font at fontsize as a glyph gets it, loading its face if
 // needed: at the size after the source's size-adjust, which it returns, and
-// with settingVariations merged over the source's own VariationSettings,
-// which it returns too.
-func (fe *Document) sourceFont(fs *FontSource, fontsize bag.ScaledPoint, settingVariations map[string]float64) (*font.Font, bag.ScaledPoint, map[string]float64, error) {
+// with settingVariations merged over the source's own VariationSettings:
+// the face is that instance.
+func (fe *Document) sourceFont(fs *FontSource, fontsize bag.ScaledPoint, settingVariations map[string]float64) (*font.Font, bag.ScaledPoint, error) {
 	if fs.SizeAdjust != 0 {
 		fontsize = bag.ScaledPointFromFloat(fontsize.ToPT() * (1 - fs.SizeAdjust))
 	}
@@ -62,7 +62,7 @@ func (fe *Document) sourceFont(fs *FontSource, fontsize bag.ScaledPoint, setting
 	}
 	face, err := fe.LoadFaceWithVariations(fs, variations)
 	if err != nil {
-		return nil, 0, nil, err
+		return nil, 0, err
 	}
 	// A synthetic oblique shares its upright's face but not its font: the
 	// PDF writer applies the shear per font.
@@ -75,7 +75,7 @@ func (fe *Document) sourceFont(fs *FontSource, fontsize bag.ScaledPoint, setting
 		fs.Metrics.apply(fnt)
 		fe.usedFonts[key] = fnt
 	}
-	return fnt, fontsize, variations, nil
+	return fnt, fontsize, nil
 }
 
 // fontKey identifies a font.Font: the same face at the same size with the
@@ -403,7 +403,7 @@ func (fe *Document) shapeForBuild(
 	settingVariations map[string]float64,
 ) ([]font.Atom, []uint8, []*font.Font, []*font.Shaping) {
 	if !needsCoverage(stack, weight, style, synth) {
-		atoms, levels := shapeWithBidi(primaryFnt, str, primary.Features, primary.Variations, direction, bidiLevels)
+		atoms, levels := shapeWithBidi(primaryFnt, str, primary.Features, direction, bidiLevels)
 		atomFonts := make([]*font.Font, len(atoms))
 		atomShapings := make([]*font.Shaping, len(atoms))
 		for i := range atomFonts {
@@ -427,10 +427,10 @@ func (fe *Document) shapeForBuild(
 		runFnt := primaryFnt
 		runShaping := primary
 		if run.Source != nil && run.Source != primarySource {
-			rf, _, rfeat, rvar, err := fe.shapeFontFor(run.Source, fontsize, baseFeatures, settingFeatures, settingVariations)
+			rf, _, rfeat, err := fe.shapeFontFor(run.Source, fontsize, baseFeatures, settingFeatures, settingVariations)
 			if err == nil && rf != nil {
 				runFnt = rf
-				runShaping = &font.Shaping{Features: rfeat, Variations: rvar, LetterSpacing: primary.LetterSpacing, Hyphen: primary.Hyphen}
+				runShaping = &font.Shaping{Features: rfeat, LetterSpacing: primary.LetterSpacing, Hyphen: primary.Hyphen}
 			}
 		}
 		runRunes := utf8.RuneCountInString(run.Text)
@@ -439,7 +439,7 @@ func (fe *Document) shapeForBuild(
 			runBidi = bidiLevels[runeOffset : runeOffset+runRunes]
 		}
 		runeOffset += runRunes
-		runAtoms, runLevels := shapeWithBidi(runFnt, run.Text, runShaping.Features, runShaping.Variations, direction, runBidi)
+		runAtoms, runLevels := shapeWithBidi(runFnt, run.Text, runShaping.Features, direction, runBidi)
 		if n := len(runAtoms); n > 0 {
 			// Cross-face kerning is undefined; clip the trailing pair so
 			// the last glyph of this segment doesn't pull the next.

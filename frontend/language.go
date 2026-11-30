@@ -395,7 +395,7 @@ func shapeLike(g *node.Glyph, text string, spaceAfter bool) node.Node {
 		head = node.InsertAfter(head, cur, n)
 		cur = n
 	}
-	atoms := g.Font.Shape(text, sh.Features, sh.Variations)
+	atoms := g.Font.Shape(text, sh.Features)
 	for i, a := range atoms {
 		n := g.Copy().(*node.Glyph)
 		n.Codepoint = a.Codepoint

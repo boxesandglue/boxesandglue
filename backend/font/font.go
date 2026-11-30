@@ -28,13 +28,12 @@ type Atom struct {
 	Hyphenate  bool
 }
 
-// Shaping is how a run of text was shaped: its features, its variations and
-// the letter spacing added after each glyph. The glyphs of the run share it,
+// Shaping is how a run of text was shaped: its features and the letter
+// spacing added after each glyph. The variations belong to the font's face. The glyphs of the run share it,
 // so that a part of the run can be shaped again the same way, as a ligature
 // that is set apart at a hyphenation point.
 type Shaping struct {
 	Features      []ot.Feature
-	Variations    map[string]float64
 	LetterSpacing bag.ScaledPoint
 	// Hyphen is the text that ends a line at a hyphenation point of the run,
 	// "" for none. Nil is the font's Hyphenchar.
@@ -104,11 +103,11 @@ func NewFont(face *pdf.Face, size bag.ScaledPoint) *Font {
 		fnt.ContentAscent = bag.ScaledPointFromFloat(size.ToPT() * float64(os2.STypoAscender) * scale / 1000)
 		fnt.ContentDescent = bag.ScaledPointFromFloat(size.ToPT() * float64(-os2.STypoDescender) * scale / 1000)
 	}
-	hyphenchar := fnt.Shape("-", nil, nil)
+	hyphenchar := fnt.Shape("-", nil)
 	if len(hyphenchar) == 1 {
 		fnt.Hyphenchar = hyphenchar[0]
 	}
-	spacechar := fnt.Shape(" ", nil, nil)
+	spacechar := fnt.Shape(" ", nil)
 	if len(spacechar) == 1 {
 		fnt.SpaceChar = spacechar[0]
 		// Interword glue is the font's own space advance. The defaults set
@@ -170,18 +169,18 @@ func os2Of(f *ot.Face) *ot.OS2 {
 	return os2
 }
 
-// Shape transforms the text into a slice of code points.
-// The variations parameter maps axis tags (e.g., "wght") to values.
-// Direction is guessed from the script.
-func (f *Font) Shape(text string, features []ot.Feature, variations map[string]float64) []Atom {
-	return f.ShapeDir(text, features, variations, ot.DirectionInvalid)
+// Shape transforms the text into a slice of code points. A variable font
+// is shaped at the variation settings of its face
+// (pdf.Face.SetVariationSettings). Direction is guessed from the script.
+func (f *Font) Shape(text string, features []ot.Feature) []Atom {
+	return f.ShapeDir(text, features, ot.DirectionInvalid)
 }
 
 // ShapeDir is like Shape but takes an explicit text direction.
 // Pass ot.DirectionInvalid to fall back to script-based guessing.
 // For RTL scripts (Hebrew, Arabic) shaped with DirectionRTL, the returned
 // atoms are in visual order (i.e. ready for left-to-right placement).
-func (f *Font) ShapeDir(text string, features []ot.Feature, variations map[string]float64, dir ot.Direction) []Atom {
+func (f *Font) ShapeDir(text string, features []ot.Feature, dir ot.Direction) []Atom {
 	// empty paragraphs have ZERO WIDTH SPACE as a marker
 	if text == "\u200B" {
 		return []Atom{
@@ -198,15 +197,6 @@ func (f *Font) ShapeDir(text string, features []ot.Feature, variations map[strin
 	buf.Reset()
 	buf.AddString(text)
 	buf.Flags = ot.BufferFlagRemoveDefaultIgnorables
-	face := f.Face.OTFace()
-
-	// Apply variation settings to the shaper
-	if len(variations) > 0 {
-		bag.Logger.Debug("font.Shape applying variations", "variations", variations)
-	}
-	for tag, value := range variations {
-		f.Face.Shaper.SetVariation(ot.MakeTag(tag[0], tag[1], tag[2], tag[3]), float32(value))
-	}
 
 	if dir != ot.DirectionInvalid {
 		buf.SetDirection(dir)
@@ -223,7 +213,9 @@ func (f *Font) ShapeDir(text string, features []ot.Feature, variations map[strin
 	for i, r := range buf.Info {
 		char := runes[r.Cluster]
 		adv := buf.Pos[i].XAdvance
-		advanceWant := float32(face.HorizontalAdvance(r.GlyphID)) * float32(f.Mag)
+		// The nominal advance is that of the face's instance, so for a
+		// variable font only kerning goes into Kernafter.
+		advanceWant := f.Face.HorizontalAdvance(r.GlyphID) * float32(f.Mag)
 
 		if r.GlyphID == 0 && !unicode.IsSpace(char) && f.MissingGlyphFunc != nil {
 			f.MissingGlyphFunc(f.Face, char)
@@ -251,7 +243,7 @@ func (f *Font) ShapeDir(text string, features []ot.Feature, variations map[strin
 			// only add kern if the next item is not a space
 			if i < len(buf.Info)-1 {
 				if int(buf.Info[i+1].GlyphID) != space {
-					bdelta = bag.ScaledPoint(float64(int32(adv)-int32(face.HorizontalAdvance(r.GlyphID))) * f.Mag)
+					bdelta = bag.ScaledPoint(float64(int32(adv)-int32(f.Face.HorizontalAdvance(r.GlyphID))) * f.Mag)
 				}
 			}
 
@@ -330,7 +322,7 @@ func (f *Font) GlyphAdvance(gid int) bag.ScaledPoint {
 	if f == nil || f.Face == nil || f.Face.OTFace() == nil {
 		return 0
 	}
-	return bag.ScaledPoint(float32(f.Face.OTFace().HorizontalAdvance(ot.GlyphID(gid))) * float32(f.Mag))
+	return bag.ScaledPoint(f.Face.HorizontalAdvance(ot.GlyphID(gid)) * float32(f.Mag))
 }
 
 // ItalicCorrection returns the italic correction for the given glyph id, in

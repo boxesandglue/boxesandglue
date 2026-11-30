@@ -25,7 +25,7 @@ func tmX(stream string) []string {
 
 // glyphRun appends the glyphs of text to the list at their advance.
 func glyphRun(head, cur node.Node, fnt *font.Font, text string) (node.Node, node.Node) {
-	for _, a := range fnt.Shape(text, nil, nil) {
+	for _, a := range fnt.Shape(text, nil) {
 		g := node.NewGlyph()
 		g.Font = fnt
 		g.Codepoint = a.Codepoint

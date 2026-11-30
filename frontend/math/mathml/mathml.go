@@ -616,7 +616,7 @@ func (p *parser) operatorGid(r rune) (ot.GlyphID, error) {
 }
 
 func (p *parser) gid(r rune) (ot.GlyphID, error) {
-	atoms := p.fnt.Shape(string(r), nil, nil)
+	atoms := p.fnt.Shape(string(r), nil)
 	var gid ot.GlyphID
 	if len(atoms) > 0 {
 		gid = ot.GlyphID(atoms[0].Codepoint)
