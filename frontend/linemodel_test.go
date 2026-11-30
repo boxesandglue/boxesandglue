@@ -285,7 +285,7 @@ func TestParagraphFontVariations(t *testing.T) {
 	if pf := fe.paragraphFont(te); pf != glyphFont {
 		t.Errorf("paragraph font %p, the glyphs' %p", pf, glyphFont)
 	}
-	if v := glyphFont.Face.VariationSettings; v["wght"] != 700 || v["wdth"] != 90 {
+	if v := glyphFont.Face.VariationSettings(); v["wght"] != 700 || v["wdth"] != 90 {
 		t.Errorf("the glyphs' face pins %v", v)
 	}
 }
