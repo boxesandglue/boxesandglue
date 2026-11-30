@@ -19,7 +19,7 @@ const colorSwitch = "1 0 0 rg"
 // the node list.
 func textLine(fnt *font.Font, rise bag.ScaledPoint, expand int, withColor bool) *node.VList {
 	var head, cur node.Node
-	for i, a := range fnt.Shape("bc", nil, nil) {
+	for i, a := range fnt.Shape("bc", nil) {
 		if i == 1 && withColor {
 			col := node.NewStartStop()
 			col.Position = node.PDFOutputPage
@@ -145,7 +145,7 @@ func TestKernBetweenBoxesShowsNothing(t *testing.T) {
 		t.Fatal(err)
 	}
 	fnt := font.NewFont(face, bag.MustSP("12pt"))
-	glyphs := fnt.Shape("bc", nil, nil)
+	glyphs := fnt.Shape("bc", nil)
 	glyph := func(i int) *node.Glyph {
 		g := node.NewGlyph()
 		g.Font = fnt

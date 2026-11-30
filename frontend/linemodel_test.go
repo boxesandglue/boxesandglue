@@ -163,7 +163,7 @@ func TestParagraphRecordsTrims(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			fnt, _, _, _, err := fe.shapeFontFor(fs, bag.MustSP("10pt"), nil, nil, nil)
+			fnt, _, _, err := fe.shapeFontFor(fs, bag.MustSP("10pt"), nil, nil, nil)
 			if err != nil {
 				t.Fatal(err)
 			}

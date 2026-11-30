@@ -27,7 +27,7 @@ func shownGlyphs(stream string) []string {
 // gid returns the glyph id of the first glyph of text in fnt as shownGlyphs
 // writes it.
 func gid(fnt *font.Font, text string) string {
-	return fmt.Sprintf("%04x", fnt.Shape(text, nil, nil)[0].Codepoint)
+	return fmt.Sprintf("%04x", fnt.Shape(text, nil)[0].Codepoint)
 }
 
 // glueOf returns a glue of width wd.

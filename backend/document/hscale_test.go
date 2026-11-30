@@ -14,7 +14,7 @@ import (
 // scaledGlyphs appends the glyphs of text with the fixed horizontal scale
 // to the list, their widths scaled as Mknodes scales them.
 func scaledGlyphs(head, cur node.Node, fnt *font.Font, text string, scale float64) (node.Node, node.Node) {
-	for _, a := range fnt.Shape(text, nil, nil) {
+	for _, a := range fnt.Shape(text, nil) {
 		g := node.NewGlyph()
 		g.Font = fnt
 		g.Codepoint = a.Codepoint

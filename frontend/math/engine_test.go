@@ -37,7 +37,7 @@ func loadMathFont(t *testing.T) *font.Font {
 // hardcoded glyph index.
 func glyphFor(t *testing.T, fnt *font.Font, r rune) ot.GlyphID {
 	t.Helper()
-	atoms := fnt.Shape(string(r), nil, nil)
+	atoms := fnt.Shape(string(r), nil)
 	if len(atoms) == 0 {
 		t.Fatalf("Shape(%q) returned no atoms", string(r))
 	}

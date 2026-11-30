@@ -26,7 +26,7 @@ func renderGlyphs(t *testing.T, text string, adjust func([]*node.Glyph)) (string
 		t.Fatal(err)
 	}
 	fnt := font.NewFont(face, bag.MustSP("12pt"))
-	atoms := fnt.Shape(text, nil, nil)
+	atoms := fnt.Shape(text, nil)
 	var head, cur node.Node
 	var glyphs []*node.Glyph
 	for _, a := range atoms {

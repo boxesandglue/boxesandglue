@@ -238,7 +238,7 @@ func detectParagraphDirection(te *Text) Direction {
 // IsSpace=false) takes their place. The atom loop in BuildNodelistFromString
 // turns a soft hyphen into a discretionary break (or drops it for `hyphens:
 // none`) and a zero width space into a break opportunity without width.
-func shapeWithBidi(fnt *font.Font, str string, features []ot.Feature, variations map[string]float64, paragraphDir Direction, levels []uint8) ([]font.Atom, []uint8) {
+func shapeWithBidi(fnt *font.Font, str string, features []ot.Feature, paragraphDir Direction, levels []uint8) ([]font.Atom, []uint8) {
 	if str == "" {
 		return nil, nil
 	}
@@ -254,7 +254,7 @@ func shapeWithBidi(fnt *font.Font, str string, features []ot.Feature, variations
 		if end <= start {
 			return
 		}
-		runAtoms := shapeLevelRun(fnt, str[start:end], features, variations, runLevel)
+		runAtoms := shapeLevelRun(fnt, str[start:end], features, runLevel)
 		atoms = append(atoms, runAtoms...)
 		for range runAtoms {
 			atomLevels = append(atomLevels, runLevel)
@@ -289,12 +289,12 @@ func shapeWithBidi(fnt *font.Font, str string, features []ot.Feature, variations
 // are stored in logical order so paragraph-edge whitespace stripping and
 // Knuth-Plass line breaking see word boundaries at the natural positions;
 // the post-linebreak reorder rebuilds visual order at line time.
-func shapeLevelRun(fnt *font.Font, s string, features []ot.Feature, variations map[string]float64, level uint8) []font.Atom {
+func shapeLevelRun(fnt *font.Font, s string, features []ot.Feature, level uint8) []font.Atom {
 	dir := ot.DirectionLTR
 	if level%2 == 1 {
 		dir = ot.DirectionRTL
 	}
-	atoms := fnt.ShapeDir(s, features, variations, dir)
+	atoms := fnt.ShapeDir(s, features, dir)
 	if dir == ot.DirectionRTL {
 		reverseAtoms(atoms)
 	}

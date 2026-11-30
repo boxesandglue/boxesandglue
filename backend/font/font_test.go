@@ -60,7 +60,7 @@ func TestAdvanceIsExactForAnyUpem(t *testing.T) {
 	size := bag.MustSP("10pt")
 	fnt := font.NewFont(face, size)
 
-	atoms := fnt.Shape("Hamburgefonstiv quick brown fox", nil, nil)
+	atoms := fnt.Shape("Hamburgefonstiv quick brown fox", nil)
 	var got, want float64
 	for _, a := range atoms {
 		got += float64(a.Advance)
@@ -84,7 +84,7 @@ func TestKernedWidthIsTheSameAtAnyUpem(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		atoms := font.NewFont(face, size).Shape(text, nil, nil)
+		atoms := font.NewFont(face, size).Shape(text, nil)
 		for _, a := range atoms {
 			sum += a.Advance + a.Kernafter
 			kerns += a.Kernafter
@@ -180,5 +180,47 @@ func TestContentArea(t *testing.T) {
 	}
 	if typo.Ascent != hhea.Ascent {
 		t.Errorf("Ascent %s changed with USE_TYPO_METRICS, want the hhea %s", typo.Ascent, hhea.Ascent)
+	}
+}
+
+// TestShapeVariableInstanceAdvances checks that a face with variation
+// settings gives its glyphs the advances of the instance. The nominal
+// advance came from hmtx, the default instance, and the difference to the
+// shaped advance went into Kernafter, which is dropped before a space: at
+// wght=900 the "n" of "wn x" was 25 units too narrow, the space 2 units,
+// and "w" carried a kern of -52 units it does not have. The advances are
+// from hb-shape --variations=wght=900.
+func TestShapeVariableInstanceAdvances(t *testing.T) {
+	const fontFile = "../../../textshape/ot/testdata/Roboto-Variable.ttf"
+	if _, err := os.Stat(fontFile); err != nil {
+		t.Skipf("font fixture missing: %v", err)
+	}
+	doc := document.NewDocument(io.Discard)
+	face, err := doc.LoadFace(fontFile, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	face.SetVariationSettings(map[string]float64{"wght": 900})
+
+	// Mag 100: an advance of n units is n*100 scaled points.
+	fnt := font.NewFont(face, bag.ScaledPoint(int(face.UnitsPerEM)*100))
+	atoms := fnt.Shape("wn x", nil)
+	want := []int{1487, 1156, 510, 1055}
+	if len(atoms) != len(want) {
+		t.Fatalf("got %d atoms, want %d", len(atoms), len(want))
+	}
+	for i, a := range atoms {
+		if a.Advance != bag.ScaledPoint(want[i]*100) {
+			t.Errorf("atom %d (%q): Advance %d, want %d", i, a.Components, a.Advance/100, want[i])
+		}
+		if a.Kernafter != 0 {
+			t.Errorf("atom %d (%q): Kernafter %d, want 0", i, a.Components, a.Kernafter/100)
+		}
+		if g := fnt.GlyphAdvance(a.Codepoint); g != a.Advance {
+			t.Errorf("atom %d (%q): GlyphAdvance %d, Advance %d", i, a.Components, g/100, a.Advance/100)
+		}
+	}
+	if fnt.Space != bag.ScaledPoint(510*100) {
+		t.Errorf("Space %d, want the instance's 510", fnt.Space/100)
 	}
 }

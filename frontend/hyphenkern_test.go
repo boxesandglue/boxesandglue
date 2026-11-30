@@ -75,7 +75,7 @@ func TestHyphenKernsWithGlyphBefore(t *testing.T) {
 		if r == nil || r.Components != "r" {
 			t.Fatalf("%s: first line ends %q, want r and a hyphen", word, got)
 		}
-		atoms := r.Font.Shape("r-", nil, nil)
+		atoms := r.Font.Shape("r-", nil)
 		if len(atoms) != 2 || atoms[0].Kernafter == 0 {
 			t.Fatalf("Heros has no kern between r and hyphen: %+v", atoms)
 		}
@@ -109,7 +109,7 @@ func TestHangingHyphenAfterKern(t *testing.T) {
 		t.Fatalf("first line %q, want per-", text.String())
 	}
 	var want bag.ScaledPoint
-	for _, a := range fnt.Shape("per", nil, nil) {
+	for _, a := range fnt.Shape("per", nil) {
 		want += a.Advance + a.Kernafter
 	}
 	if wd != want {
@@ -141,7 +141,7 @@ func TestMinContentWithReplacingDisc(t *testing.T) {
 		}
 	}
 	width := func(s string) (w bag.ScaledPoint) {
-		for _, a := range fnt.Shape(s, nil, nil) {
+		for _, a := range fnt.Shape(s, nil) {
 			w += a.Advance + a.Kernafter
 		}
 		return w

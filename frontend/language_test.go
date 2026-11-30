@@ -422,7 +422,7 @@ func shapedWord(t *testing.T, word string) (node.Node, *font.Font) {
 	}
 	fnt := font.NewFont(face, 10*bag.Factor)
 	var head, cur node.Node
-	for _, a := range fnt.Shape(word, nil, nil) {
+	for _, a := range fnt.Shape(word, nil) {
 		g := node.NewGlyph()
 		g.Font = fnt
 		g.Hyphenate = true
@@ -513,7 +513,7 @@ func TestLinebreakInsideLigature(t *testing.T) {
 	Hyphenate(head, l)
 	node.AppendLineEndAfter(head, node.Tail(head))
 	width := func(s string) (w bag.ScaledPoint) {
-		for _, a := range fnt.Shape(s, nil, nil) {
+		for _, a := range fnt.Shape(s, nil) {
 			w += a.Advance + a.Kernafter
 		}
 		return w

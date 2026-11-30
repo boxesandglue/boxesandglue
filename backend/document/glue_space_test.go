@@ -173,7 +173,7 @@ func TestASingleLeaderShowsItsGlyphOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 	fnt := font.NewFont(face, bag.MustSP("10pt"))
-	atoms := fnt.Shape("b c", nil, nil)
+	atoms := fnt.Shape("b c", nil)
 	glyph := func(i int) *node.Glyph {
 		g := node.NewGlyph()
 		g.Font = fnt
