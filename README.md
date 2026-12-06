@@ -177,7 +177,7 @@ make help     # list the targets
 
 ## License
 
-`galley`'s own work is under the [BSD 3-Clause License](LICENSE). It is a derivative of the work of others, first of all [boxes and glue](https://github.com/boxesandglue/boxesandglue) by Patrick Gundlach (speedata), from which it was forked. Their licences are reproduced in [licenses/](licenses), one file per contribution, and apply wherever they are applicable. [NOTICE.md](NOTICE.md) says where each part comes from.
+`galley`'s own work is under the [BSD 3-Clause License](LICENSE). It began from, and still contains, the work of others, first of all [boxes and glue](https://github.com/boxesandglue/boxesandglue) by Patrick Gundlach (speedata). Their licences are reproduced in [licenses/](licenses), one file per contribution, and apply wherever they are applicable. [NOTICE.md](NOTICE.md) says where each part comes from.
 
 The hyphenation patterns are not part of the library: they are files in [patterns/](patterns), each language with its own `LICENSE-<tag>.md`, and a program names the directory. Some sets are GPL, LGPL or MPL, and one states no licence.
 

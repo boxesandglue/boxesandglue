@@ -6,7 +6,7 @@
 
 ## 1. Why
 
-The repository held the typesetting library (a fork of boxes and glue). A second repository, `asciidox`, held only the specification of an AsciiDoc publishing tool that would use it. The owner's decision: one repository. The library code is `pkg/` (public, for programs outside) and `internal/` (private). The command turns AsciiDoc into documents, and each output format, HTML and PDF first, is a renderer built into the command behind one interface. There are no plugins.
+The repository held the typesetting library (derived from boxes and glue). A second repository, `asciidox`, held only the specification of an AsciiDoc publishing tool that would use it. The owner's decision: one repository. The library code is `pkg/` (public, for programs outside) and `internal/` (private). The command turns AsciiDoc into documents, and each output format, HTML and PDF first, is a renderer built into the command behind one interface. There are no plugins.
 
 ## 2. Decisions
 

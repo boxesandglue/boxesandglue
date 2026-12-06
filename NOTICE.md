@@ -1,8 +1,8 @@
 # Notice
 
-galley is a fork of [boxes and glue](https://github.com/boxesandglue/boxesandglue), a PDF typesetting library in the spirit of TeX's algorithms, written by Patrick Gundlach (speedata), with contributions from Daniel Loader and others. Its line breaking, node model, tables, tagged PDF, PDF/A and PDF/UA support, and much more, are their work, and galley would not exist without it. Thank you.
+galley began from [boxes and glue](https://github.com/boxesandglue/boxesandglue), a PDF typesetting library in the spirit of TeX's algorithms, written by Patrick Gundlach (speedata), with contributions from Daniel Loader and others. Its line breaking, node model, tables, tagged PDF, PDF/A and PDF/UA support, and much more, are their work, and galley would not exist without it. Thank you.
 
-From the fork point on, galley is developed independently: it takes no upstream pull requests and keeps no API compatibility. The upstream history is kept in the git log.
+galley is developed independently of it: it takes no upstream pull requests and keeps no API compatibility. The code that came from boxes and glue is being replaced or rewritten one file at a time; until a file is rewritten, its notices stay, and the upstream history is kept in the git log.
 
 ## Origins and licences
 
