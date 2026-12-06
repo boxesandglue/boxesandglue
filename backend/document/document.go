@@ -20,7 +20,6 @@ import (
 	"github.com/dihedron/galley/backend/font"
 	"github.com/dihedron/galley/backend/lang"
 	"github.com/dihedron/galley/backend/node"
-	"github.com/dihedron/galley/frontend/pdfdraw"
 	"github.com/dihedron/galley/internal/nodearena"
 	pdf "github.com/dihedron/galley/pdf"
 	"github.com/dihedron/galley/svgreader"
@@ -1483,7 +1482,6 @@ func (oc *objectContext) outputHorizontalItems(x, y bag.ScaledPoint, hlist *node
 					// baseline instead would shift the area up by the depth.
 					rectLLY := posY - hlist.Depth
 					rectURY := hyperlink.startposY + hlist.Height
-					rectWD := posX - hyperlink.startposX
 					a := pdf.Annotation{
 						Rect:    [4]float64{hyperlink.startposX.ToPT(), rectLLY.ToPT(), posX.ToPT(), rectURY.ToPT()},
 						Subtype: "Link",
@@ -1529,17 +1527,12 @@ func (oc *objectContext) outputHorizontalItems(x, y bag.ScaledPoint, hlist *node
 					}
 
 					oc.p.Annotations = append(oc.p.Annotations, a)
-					if oc.p.document.IsTrace(VTraceHyperlinks) {
-						oc.gotoTextMode(ScopeText)
-						oc.writef("q 0.4 w %s %s %s %s re S Q ", hyperlink.startposX, rectLLY, rectWD, rectURY-rectLLY)
-					}
 				}
 			case node.ActionDest:
 				// dest should be in the top left corner of the current
 				// position: posY is the baseline, the line top is its
 				// height above it.
 				y := posY + hlist.Height
-				var destname string
 				switch t := v.Value.(type) {
 				case string:
 					d := &pdf.NameDest{
@@ -1548,7 +1541,6 @@ func (oc *objectContext) outputHorizontalItems(x, y bag.ScaledPoint, hlist *node
 						Y:                y.ToPT(),
 						PageObjectnumber: oc.pageObjectnumber,
 					}
-					destname = t
 					oc.p.document.PDFWriter.NameDestinations[d.Name] = d
 				case int:
 					if oc.p.document.numDestinations == nil {
@@ -1560,18 +1552,8 @@ func (oc *objectContext) outputHorizontalItems(x, y bag.ScaledPoint, hlist *node
 						X:                posX.ToPT(),
 						Y:                y.ToPT(),
 					}
-					destname = fmt.Sprintf("numdest-%d", t)
 				}
 
-				if oc.p.document.IsTrace(VTraceDest) {
-					oc.gotoTextMode(ScopePage)
-					black := color.Color{Space: color.ColorGray, R: 0, G: 0, B: 0}
-					circ := pdfdraw.New().ColorStroking(black).Circle(0, 0, 2*bag.Factor, 2*bag.Factor).Fill().String()
-					oc.writef(" 1 0 0 1 %s %s cm ", posX, y)
-					oc.write(circ)
-					oc.writef(" 1 0 0 1 %s %s cm ", -posX, -y)
-					oc.debugAt(posX, y, destname)
-				}
 			case node.ActionNone, node.ActionUserSetting:
 				// ignore
 			default:
@@ -1991,10 +1973,6 @@ func (oc *objectContext) outputVerticalItems(x, y bag.ScaledPoint, vlist *node.V
 			if v.Shift != 0 && oc.textmode < ScopePage {
 				oc.gotoTextMode(ScopePage)
 			}
-			if oc.p.document.IsTrace(VTraceHBoxes) && isLineBox(v) {
-				r := hboxTraceRule(v, oc.p.document.Format.AllowsTransparency())
-				v.List = node.InsertBefore(v.List, v.List, r)
-			}
 			// PDF/UA: HList inside untagged container needs Artifact wrapping
 			// (unless it contains tagged descendants)
 			needsArtifact := untaggedContainer && !hlistHasTaggedDescendant(v)
@@ -2025,9 +2003,6 @@ func (oc *objectContext) outputVerticalItems(x, y bag.ScaledPoint, vlist *node.V
 			// Vertical mode: y is the top of the image's slot. The image's
 			// visible extent spans Height (above its baseline) + Depth (below).
 			visualHt := v.Height + v.Depth
-			if oc.p.document.IsTrace(VTraceImages) {
-				oc.writef("q 0.2 w %s %s %s %s re S Q\n", x, y, v.Width, visualHt)
-			}
 			tag := oc.inlineTag(v.Attributes)
 			if tag != nil {
 				setFigureBBox(tag, x, y, v.Width, visualHt)
@@ -2102,7 +2077,6 @@ func (oc *objectContext) outputVerticalItems(x, y bag.ScaledPoint, vlist *node.V
 					hyperlink.startposY = posY
 				} else {
 					rectHT := posY - hyperlink.startposY + vlist.Height + vlist.Depth
-					rectWD := posX - hyperlink.startposX
 					a := pdf.Annotation{
 						Rect:    [4]float64{hyperlink.startposX.ToPT(), hyperlink.startposY.ToPT(), posX.ToPT(), (posY + rectHT).ToPT()},
 						Subtype: "Link",
@@ -2148,15 +2122,10 @@ func (oc *objectContext) outputVerticalItems(x, y bag.ScaledPoint, vlist *node.V
 					}
 
 					oc.p.Annotations = append(oc.p.Annotations, a)
-					if oc.p.document.IsTrace(VTraceHyperlinks) {
-						oc.gotoTextMode(ScopeText)
-						oc.writef("q 0.4 w %s %s %s %s re S Q ", hyperlink.startposX, hyperlink.startposY, rectWD, rectHT)
-					}
 				}
 			case node.ActionDest:
 				// dest should be in the top left corner of the current position
 				y := posY
-				var destname string // for debugging only
 				switch t := v.Value.(type) {
 				case string:
 					d := &pdf.NameDest{
@@ -2165,7 +2134,6 @@ func (oc *objectContext) outputVerticalItems(x, y bag.ScaledPoint, vlist *node.V
 						Y:                y.ToPT(),
 						PageObjectnumber: oc.pageObjectnumber,
 					}
-					destname = t
 					oc.p.document.PDFWriter.NameDestinations[d.Name] = d
 				case int:
 					if oc.p.document.numDestinations == nil {
@@ -2177,18 +2145,8 @@ func (oc *objectContext) outputVerticalItems(x, y bag.ScaledPoint, vlist *node.V
 						X:                posX.ToPT(),
 						Y:                y.ToPT(),
 					}
-					destname = fmt.Sprintf("numdest-%d", t)
 				}
 
-				if oc.p.document.IsTrace(VTraceDest) {
-					oc.gotoTextMode(ScopePage)
-					black := color.Color{Space: color.ColorGray, R: 0, G: 0, B: 0}
-					circ := pdfdraw.New().ColorStroking(black).Circle(0, 0, 2*bag.Factor, 2*bag.Factor).Fill().String()
-					oc.writef(" 1 0 0 1 %s %s cm ", posX, y)
-					oc.write(circ)
-					oc.writef(" 1 0 0 1 %s %s cm ", -posX, -y)
-					oc.debugAt(posX, y, destname)
-				}
 			case node.ActionNone:
 				// ignore
 			default:
@@ -2417,26 +2375,6 @@ func (oc *objectContext) paintDeferred(df deferredPaint) {
 		oc.rawf("EMC\n")
 	}
 	oc.run = nil
-}
-
-func (oc objectContext) debugAt(x, y bag.ScaledPoint, text string) {
-	if len(oc.p.document.Faces) == 0 {
-		return
-	}
-	oc.gotoTextMode(ScopeText)
-	f0 := oc.p.document.Faces[0]
-	oc.writef(" q %s 8 Tf 0 0 1 rg ", f0.InternalName())
-	oc.moveto(x, y)
-	oc.writef("[<")
-	fnt := font.NewFont(f0, 4*bag.Factor)
-	cp := []int{}
-	for _, v := range fnt.Shape(text, nil) {
-		oc.writef("%04x", v.Codepoint)
-		cp = append(cp, v.Codepoint)
-	}
-	f0.RegisterCodepoints(cp)
-	oc.writef(">]TJ Q ")
-	oc.gotoTextMode(ScopePage)
 }
 
 // OutputAt places the nodelist at the position. The VList's ShiftX and Shift
@@ -3243,7 +3181,6 @@ type PDFDocument struct {
 	DefaultPageHeight   bag.ScaledPoint
 	DefaultPageWidth    bag.ScaledPoint
 	Format              Format // The PDF format (PDF/X-1, PDF/X-3, PDF/A, etc.)
-	tracing             VTrace
 	DumpOutput          bool
 	ShowCutmarks        bool
 	cutmarksDrawn       bool // a page has crop marks, so the PDF needs registrationColor
