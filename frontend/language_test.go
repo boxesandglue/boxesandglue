@@ -628,7 +628,7 @@ func TestSplitLigatureShapesLikeItsRun(t *testing.T) {
 func TestLanguageTagsFindTheirPatterns(t *testing.T) {
 	for tag, want := range map[string]string{
 		"it": "it", "it-IT": "it", "it_IT": "it", "IT-it": "it", "It": "it",
-		"en": "en", "en-US": "enus", "en_us": "enus", "en-GB": "engb", "en-AU": "en",
+		"en": "en", "en-US": "en-us", "en_us": "en-us", "en-GB": "en-gb", "en-AU": "en",
 		"de-AT": "de", "pt-BR": "pt", "nb-NO": "nb", "de-DE-1996": "de",
 	} {
 		if got, ok := patternSet(tag); !ok || got != want {
@@ -682,31 +682,32 @@ func TestDebugTextDoesNotPanicOnUnknownItems(t *testing.T) {
 	}
 }
 
-// Every language tag has a pattern set, built in or in patterns-extra, and
-// every set a row in the licence table of its directory: a set without a
-// stated origin must not slip in.
+// Every pattern file has a licence file and a row in the index, and the
+// reverse: a set without a stated origin must not slip in.
 func TestPatternFilesAndLicences(t *testing.T) {
-	builtin, err := os.ReadFile("patterns/LICENCES.md")
+	index, err := os.ReadFile("../patterns/README.md")
 	if err != nil {
 		t.Fatal(err)
 	}
-	extra, err := os.ReadFile("../patterns-extra/LICENCES.md")
-	if err != nil {
-		t.Fatal(err)
+	files, err := filepath.Glob("../patterns/*.txt")
+	if err != nil || len(files) < 40 {
+		t.Fatalf("pattern files: %d, %v", len(files), err)
 	}
-	for tag, name := range languagecodeVarname {
-		row := "| `" + name + ".txt` |"
-		inBuiltin := patternData(name) != ""
-		_, statErr := os.Stat("../patterns-extra/" + name + ".txt")
-		inExtra := statErr == nil
-		switch {
-		case inBuiltin == inExtra:
-			t.Errorf("tag %q: set %q is built in %t, in patterns-extra %t; it must be in exactly one", tag, name, inBuiltin, inExtra)
-		case inBuiltin && !strings.Contains(string(builtin), row):
-			t.Errorf("patterns/%s.txt has no row in its LICENCES.md", name)
-		case inExtra && !strings.Contains(string(extra), row):
-			t.Errorf("patterns-extra/%s.txt has no row in its LICENCES.md", name)
+	for _, f := range files {
+		tag := strings.TrimSuffix(filepath.Base(f), ".txt")
+		if !validTag(tag) {
+			t.Errorf("%s: %q is not a valid tag", f, tag)
 		}
+		if _, err := os.Stat("../patterns/LICENSE-" + tag + ".md"); err != nil {
+			t.Errorf("%s has no licence file: %v", f, err)
+		}
+		if !strings.Contains(string(index), "| [`"+tag+"`](LICENSE-"+tag+".md) |") {
+			t.Errorf("%s has no row in patterns/README.md", f)
+		}
+	}
+	lic, _ := filepath.Glob("../patterns/LICENSE-*.md")
+	if len(lic) != len(files) {
+		t.Errorf("%d licence files for %d pattern files", len(lic), len(files))
 	}
 }
 
@@ -715,20 +716,23 @@ func useExternalDir(t *testing.T, dir string) {
 	t.Helper()
 	patternDirsMu.Lock()
 	saved := patternDirs
+	patternDirs = nil
 	patternDirsMu.Unlock()
 	t.Cleanup(func() {
 		patternDirsMu.Lock()
 		patternDirs = saved
 		patternDirsMu.Unlock()
+		resetSharedLangs()
 	})
 	AddPatternDir(dir)
 }
 
-// The sets under copyleft licences are not built in: without the directory a
-// language has no patterns, with it the file is read.
-func TestExternalPatternSets(t *testing.T) {
+// With no pattern directory a language has no patterns, with one the file is
+// read, and the tag finds its file by its language.
+func TestPatternDirectory(t *testing.T) {
+	useExternalDir(t, t.TempDir())
 	if IsHyphenationSupported("cs") {
-		t.Fatal("Czech is supported without a pattern directory")
+		t.Fatal("Czech is supported without its file")
 	}
 	l, err := GetLanguage("cs")
 	if err != nil {
@@ -739,15 +743,16 @@ func TestExternalPatternSets(t *testing.T) {
 	}
 
 	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, "cs.txt"), []byte("a1b\n"), 0o600); err != nil {
-		t.Fatal(err)
+	for _, f := range []string{"cs.txt", "en-us.txt"} {
+		if err := os.WriteFile(filepath.Join(dir, f), []byte("a1b\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
 	}
 	useExternalDir(t, dir)
-	if !IsHyphenationSupported("cs") || !IsHyphenationSupported("cs-CZ") {
-		t.Error("Czech is not supported with its file in the directory")
-	}
-	if IsHyphenationSupported("hu") {
-		t.Error("Hungarian is supported without its file")
+	for tag, want := range map[string]bool{"cs": true, "cs-CZ": true, "CS_cz": true, "en-US": true, "en": false, "hu": false} {
+		if got := IsHyphenationSupported(tag); got != want {
+			t.Errorf("IsHyphenationSupported(%q) = %t, want %t", tag, got, want)
+		}
 	}
 	l, err = GetLanguage("cs-CZ")
 	if err != nil {
@@ -759,19 +764,31 @@ func TestExternalPatternSets(t *testing.T) {
 	}
 }
 
-// A directory cannot replace a built-in set: what is built in is what was
-// audited.
-func TestExternalDirDoesNotOverrideBuiltInSets(t *testing.T) {
-	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, "it.txt"), []byte("z1z\n"), 0o600); err != nil {
+// The tag of a document never names a path: a file outside the directory is
+// not read, whatever the tag says.
+func TestPatternTagCannotEscapeDirectory(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, "patterns")
+	if err := os.Mkdir(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "secret.txt"), []byte("a1b\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	useExternalDir(t, dir)
-	l, err := GetLanguage("it")
-	if err != nil {
-		t.Fatal(err)
+	for _, tag := range []string{"../secret", "..", "a/../../secret", "/etc/passwd", "a\\b", "-", "a--b", "a-", "", "x\x00"} {
+		if IsHyphenationSupported(tag) {
+			t.Errorf("tag %q found patterns", tag)
+		}
+		if patternData(tag) != "" {
+			t.Errorf("patternData(%q) read a file", tag)
+		}
 	}
-	if len(l.Hyphenate("nazionalizzazione")) == 0 {
-		t.Error("the built-in Italian patterns were replaced")
-	}
+}
+
+// The patterns of the repository's patterns/ directory, for the tests of
+// this package that hyphenate.
+func TestMain(m *testing.M) {
+	AddPatternDir("../patterns")
+	os.Exit(m.Run())
 }

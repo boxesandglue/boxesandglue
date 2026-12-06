@@ -12,7 +12,7 @@ TeX packs each unit (glyph, image, heading, ...) in a rectangular box, which can
 
 ## What it does
 
-- **Line breaking** with the TeX algorithm; hyphenation with 39 built-in pattern sets.
+- **Line breaking** with the TeX algorithm; hyphenation from pattern files (46 languages in `patterns/`).
 - **Text shaping** with OpenType features, a Go port of HarfBuzz; bidirectional text; Arabic, Hebrew, Indic and Thai scripts.
 - **Tables, images, SVG and maths** (MathML and TeX-like math with OpenType math fonts).
 - **Pages**: the `flow` package breaks blocks into pages, with keeps, widows and orphans, and repeated table headers, and ships them with running heads and feet.
@@ -161,5 +161,5 @@ make help     # list the targets
 
 `galley`'s own work is under the [BSD 3-Clause License](LICENSE). It is a derivative of the work of others, first of all [boxes and glue](https://github.com/boxesandglue/boxesandglue) by Patrick Gundlach (speedata), from which it was forked. Their licences are reproduced in [licenses/](licenses), one file per contribution, and apply wherever they are applicable. [NOTICE.md](NOTICE.md) says where each part comes from.
 
-The hyphenation pattern sets that are not permissively licensed are not built in; see [patterns-extra/](patterns-extra).
+The hyphenation patterns are not part of the library: they are files in [patterns/](patterns), each language with its own `LICENSE-<tag>.md`, and a program names the directory. Some sets are GPL, LGPL or MPL, and one states no licence.
 

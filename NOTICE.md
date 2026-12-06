@@ -19,7 +19,7 @@ The `LICENSE` file says how galley's own work and these contributions are licens
 | PDF import | [boxesandglue/gofpdi](https://github.com/boxesandglue/gofpdi) v1.0.26, Copyright 2019-2020 David Barnes | MIT | `gofpdi/LICENSE` |
 | PDF reader | [speedata/pdfdisassembler](https://github.com/speedata/pdfdisassembler) v0.0.9, Copyright 2026 Patrick Gundlach. The command line programs and examples were left out | MIT | `pdfdisassembler/LICENSE` |
 | Latin Modern Math (test data only) | [lm-math](https://ctan.org/pkg/lm-math), by B. Jackowski, J. M. Nowacki, P. Strzelczyk (GUST e-foundry) | GUST Font License | `frontend/math/testdata/GUST-FONT-LICENSE.txt` |
-| Hyphenation patterns | TeX [hyph-utf8](https://github.com/hyphenation/tex-hyphen) collection, via CTAN, 46 sets; authors and licences differ by language. 39 permissively licensed sets are built in; 7 (GPL, LGPL, MPL or no stated licence) are separate files that are not part of the library | per language | `frontend/patterns/LICENCES.md`, `patterns-extra/LICENCES.md` |
+| Hyphenation patterns | TeX [hyph-utf8](https://github.com/hyphenation/tex-hyphen) collection, 46 sets, unchanged; authors and licences differ by language. They are data files, not built into the library | per language | `patterns/LICENSE-<tag>.md`, `patterns/README.md` |
 
 ## Dependencies kept outside the repository
 

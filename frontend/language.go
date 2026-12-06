@@ -1,7 +1,6 @@
 package frontend
 
 import (
-	"embed"
 	"os"
 	"path/filepath"
 	"slices"
@@ -16,42 +15,53 @@ import (
 	"github.com/dihedron/galley/backend/node"
 )
 
-// patternFiles holds the hyphenation patterns, one file per set (see
-// patterns/LICENCES.md for their origins and licences).
-//
-//go:embed patterns/*.txt
-var patternFiles embed.FS
-
 var (
 	patternDirsMu sync.Mutex
 	patternDirs   []string
 )
 
-// AddPatternDir names a directory with hyphenation pattern files that are not
-// built in: those of the sets whose licence does not allow embedding them
-// (patterns-extra/ in the repository, shipped as a separate file). A file is
-// called <set>.txt, as in that directory. Built-in sets are never replaced.
-// Call it before the first document is made.
+// AddPatternDir names a directory with hyphenation pattern files, <tag>.txt
+// with the lower-case tag, as in patterns/ in the repository (see its
+// README.md for the licence of each set). The library embeds none: a language
+// with no file in any named directory is set without hyphenation. The first
+// directory that has a file wins. Call it before the first document is made.
 func AddPatternDir(dir string) {
 	patternDirsMu.Lock()
-	defer patternDirsMu.Unlock()
 	patternDirs = append(patternDirs, dir)
+	patternDirsMu.Unlock()
+	resetSharedLangs()
 }
 
-// patternData returns the patterns of the set called name: built in, or from
-// a pattern directory. It is empty for "" and for a set that is not found.
-func patternData(name string) string {
-	if name == "" {
-		return ""
+// validTag reports whether s can be the name of a pattern file: lower-case
+// letters, digits and single hyphens, as a tag is. The tag of a document is
+// outside data, and it must never name a path.
+func validTag(s string) bool {
+	if s == "" || s[0] == '-' || s[len(s)-1] == '-' {
+		return false
 	}
-	if b, err := patternFiles.ReadFile("patterns/" + name + ".txt"); err == nil {
-		return string(b)
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		switch {
+		case c >= 'a' && c <= 'z', c >= '0' && c <= '9':
+		case c == '-' && s[i-1] != '-':
+		default:
+			return false
+		}
+	}
+	return true
+}
+
+// patternData returns the patterns of the set called name, read from the
+// first pattern directory that has it. It is empty for a name that is not a
+// valid tag, "" and a set that is not found.
+func patternData(name string) string {
+	if !validTag(name) {
+		return ""
 	}
 	patternDirsMu.Lock()
 	dirs := slices.Clone(patternDirs)
 	patternDirsMu.Unlock()
 	for _, d := range dirs {
-		// name comes from languagecodeVarname, never from a document
 		if b, err := os.ReadFile(filepath.Join(d, name+".txt")); err == nil {
 			return string(b)
 		}
@@ -59,72 +69,39 @@ func patternData(name string) string {
 	return ""
 }
 
-var languagecodeVarname = map[string]string{
-	"bg":    "bg",
-	"ca":    "ca",
-	"cs":    "cs",
-	"cy":    "cy",
-	"da":    "da",
-	"de":    "de",
-	"el":    "el",
-	"en":    "en",
-	"en_gb": "engb",
-	"en_us": "enus",
-	"eo":    "eo",
-	"es":    "es",
-	"et":    "et",
-	"eu":    "eu",
-	"fi":    "fi",
-	"fr":    "fr",
-	"ga":    "ga",
-	"gl":    "gl",
-	"grc":   "grc",
-	"gu":    "gu",
-	"hi":    "hi",
-	"hr":    "hr",
-	"hu":    "hu",
-	"hy":    "hy",
-	"id":    "id",
-	"is":    "is",
-	"it":    "it",
-	"ku":    "ku",
-	"kn":    "kn",
-	"lt":    "lt",
-	"ml":    "ml",
-	"lv":    "lv",
-	"nb":    "nb",
-	"nl":    "nl",
-	"nn":    "nn",
-	"no":    "no",
-	"pl":    "pl",
-	"pt":    "pt",
-	"ro":    "ro",
-	"ru":    "ru",
-	"sk":    "sk",
-	"sl":    "sl",
-	"sc":    "sc",
-	"sv":    "sv",
-	"tr":    "tr",
-	"uk":    "uk",
+// patternSet returns the name of the patterns for a language tag, and whether
+// there are any in the pattern directories. The tag is a BCP 47 tag
+// ("it-IT") or its POSIX form ("it_IT"), in any case. The longest match wins:
+// "en-US" has patterns of its own, "en-AU" falls back to "en", "de-AT" to
+// "de".
+func patternSet(tag string) (string, bool) {
+	key := strings.ReplaceAll(strings.ToLower(tag), "_", "-")
+	sharedLangsMu.Lock()
+	name, ok := patternSets[key]
+	sharedLangsMu.Unlock()
+	if !ok {
+		name = findPatternSet(key)
+		sharedLangsMu.Lock()
+		patternSets[key] = name
+		sharedLangsMu.Unlock()
+	}
+	return name, name != ""
 }
 
-// patternSet returns the name, in patterns/, of the patterns for a
-// language tag, and whether there are any. The tag is a BCP 47 tag ("it-IT")
-// or its POSIX form ("it_IT"), in any case. The longest match wins: "en-US"
-// has patterns of its own, "en-AU" falls back to "en", "de-AT" to "de".
-func patternSet(tag string) (string, bool) {
-	tag = strings.ReplaceAll(strings.ToLower(tag), "-", "_")
+// findPatternSet walks a normalised tag up to its language and returns the
+// first name that has a pattern file.
+func findPatternSet(tag string) string {
 	for tag != "" {
-		if vn, ok := languagecodeVarname[tag]; ok && patternData(vn) != "" {
-			return vn, true
+		if patternData(tag) != "" {
+			return tag
 		}
-		i := strings.LastIndexByte(tag, '_')
+		i := strings.LastIndexByte(tag, '-')
 		if i < 0 {
 			break
 		}
 		tag = tag[:i]
 	}
-	return "", false
+	return ""
 }
 
 // IsHyphenationSupported reports whether hyphenation patterns are available
@@ -150,10 +127,20 @@ func newNoopLang(langname string) (*lang.Lang, error) {
 
 var (
 	sharedLangsMu sync.Mutex
-	// sharedLangs holds each pattern set parsed once, by its name in
-	// patterns/, "" being the empty set.
+	// sharedLangs holds each pattern set parsed once, by its name, "" being
+	// the empty set. AddPatternDir empties it.
 	sharedLangs = map[string]*lang.Lang{}
+	// patternSets holds the set each normalised tag found, "" for none.
+	patternSets = map[string]string{}
 )
+
+// resetSharedLangs forgets the parsed sets, after the directories changed.
+func resetSharedLangs() {
+	sharedLangsMu.Lock()
+	clear(sharedLangs)
+	clear(patternSets)
+	sharedLangsMu.Unlock()
+}
 
 // sharedLang returns a Lang of the caller's own over the patterns named vn,
 // parsing them on their first use.
