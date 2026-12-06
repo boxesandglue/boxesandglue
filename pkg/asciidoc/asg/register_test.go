@@ -24,7 +24,10 @@ func TestRegisterMatchesTheCode(t *testing.T) {
 	}
 	inCode := map[string]bool{}
 	mark := regexp.MustCompile(`conformance: (R-\d+)`)
-	err = filepath.WalkDir(filepath.Join(root, "pkg", "asciidoc"), func(p string, d fs.DirEntry, err error) error {
+	err = filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
+		if err == nil && d.IsDir() && (d.Name() == "node_modules" || d.Name() == ".git") {
+			return fs.SkipDir
+		}
 		if err != nil || d.IsDir() || !strings.HasSuffix(p, ".go") || strings.HasSuffix(p, "_test.go") {
 			return err
 		}

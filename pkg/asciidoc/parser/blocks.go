@@ -11,7 +11,7 @@ import (
 
 // Nesting limits (threat T-03).
 const (
-	maxBlockDepth = 32
+	maxBlockDepth = 32 // conformance: R-10 (all the limits of the parser)
 	maxListDepth  = 16
 )
 

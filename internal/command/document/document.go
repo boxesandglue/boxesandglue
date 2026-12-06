@@ -24,7 +24,8 @@ import (
 // maxInput is the largest document or theme read.
 const maxInput = 64 << 20
 
-// Document groups the commands on documents.
+// Document groups the commands on documents. There is no option to load Ruby
+// code, such as -r (conformance: R-11).
 type Document struct {
 	Convert Convert `command:"convert" description:"Convert documents to an output format."`
 	Parse   Parse   `command:"parse" description:"Print the syntax tree of a document."`

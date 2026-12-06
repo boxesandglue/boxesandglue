@@ -27,7 +27,7 @@ const (
 	Safe
 	// Server reads includes through Root.
 	Server
-	// Secure reads nothing: an include becomes a link.
+	// Secure reads nothing: an include becomes a link. conformance: R-08
 	Secure
 )
 
@@ -605,6 +605,7 @@ func (r *Reader) include(l Line, target, rawAttrs string) *Line {
 // unresolved is what an include that failed becomes: a line that says so, as
 // Asciidoctor writes it, so the failure shows in the output too.
 func (r *Reader) unresolved(l Line) *Line {
+	// conformance: R-09
 	return &Line{Text: "Unresolved directive in " + l.File + " - " + l.Text, File: l.File, No: l.No}
 }
 

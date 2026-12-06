@@ -26,7 +26,8 @@ const (
 	maxSectionLevel     = 5
 )
 
-// Options configure Parse. A zero limit means the default.
+// Options configure Parse. A zero limit means the default. There is no hook
+// for extensions (conformance: R-07).
 type Options struct {
 	Root       *os.Root          // base directory of includes; nil: includes are refused
 	Mode       preprocessor.Mode // safe mode; the zero value is Unsafe: callers choose
