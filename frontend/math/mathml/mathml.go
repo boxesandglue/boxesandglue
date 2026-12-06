@@ -122,9 +122,15 @@ func AltText(src []byte) string {
 // font used for GID lookup. Stateless apart from those — the recursion is
 // driven by the decoder cursor advancing through the token stream.
 type parser struct {
-	dec *xml.Decoder
-	fnt *font.Font
+	dec   *xml.Decoder
+	fnt   *font.Font
+	depth int // elements open now, bounded by MaxDepth
 }
+
+// MaxDepth is the deepest nesting of elements that Parse accepts. The parser
+// recurses on it, and a Go stack overflow is fatal: no recover catches it. 256
+// is far beyond any formula a person writes.
+const MaxDepth = 256
 
 // parseRoot scans the token stream for the first StartElement, requires it
 // to be <math>, reads the display attribute, and parses the body.
@@ -260,6 +266,11 @@ func (p *parser) skipElement() error {
 // is responsible for consuming everything up to (and including) the matching
 // EndElement.
 func (p *parser) parseElement(start xml.StartElement) ([]math.MathItem, error) {
+	p.depth++
+	defer func() { p.depth-- }()
+	if p.depth > MaxDepth {
+		return nil, fmt.Errorf("mathml: elements nested more than %d deep", MaxDepth)
+	}
 	switch start.Name.Local {
 	case "mi":
 		return p.parseMi(start)
