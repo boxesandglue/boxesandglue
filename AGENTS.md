@@ -21,6 +21,7 @@
 11. **Up-to-date Documentation:** Always keep documentation up to date and aligned with the code and the product behaviour.
 12. **Publish Documentation:** Always produce and attach to the release a single Manual, in PDF format from Markdown sources, that covers setup, operation, architecture and design, and the library (one document, not one per audience); when diagrams and tables do not fit a page in portrait mode, use the landscape orientation for that page.
 13. **Sane Commits:** run `go test ./...` before every commit and check that everything is still sane.
+14. **Coverage:** The target is 80% statement coverage. Reach it progressively: every piece of code a change touches or adds ends at 80% or more (Codecov enforces it on the patch); the rest is backlog, and the project figure only rises.
 14. **Overnight Runs:** Any run that takes hours (soak and chaos runs, full lab rebuilds, release-run campaigns) is written up as a plan and run in an overnight, unattended session, never started in the middle of a working day: propose it, say how long it takes, and report the outcome in the morning.
 
 ## Coding Style & Architecture Standards
