@@ -10,10 +10,10 @@ import (
 )
 
 // TestWidthsCFFNot1000Upem checks that /W is in 1/1000 of text space for a
-// CFF font whose units per em are not 1000. The fixture has 4000 units per
+// CFF font whose units per em are not 1000. The fixture has 2048 units per
 // em; unscaled widths made every glyph advance four times too far.
 func TestWidthsCFFNot1000Upem(t *testing.T) {
-	const fontFile = "../testdata/fonts/ArugulaLAB20231005-Regular.otf"
+	const fontFile = "../testdata/fonts/NotoSansLatinCFF2048-Regular.otf"
 	if _, err := os.Stat(fontFile); err != nil {
 		t.Skipf("font fixture missing: %v", err)
 	}
