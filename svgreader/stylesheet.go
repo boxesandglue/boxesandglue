@@ -91,7 +91,7 @@ func collectStyleSheet(data []byte) *styleSheet {
 			dec.Skip()
 			continue
 		}
-		text, err := parseTextContent(dec)
+		text, err := parseTextContent(dec, 0)
 		if err != nil {
 			break
 		}

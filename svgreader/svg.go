@@ -14,6 +14,7 @@ package svgreader
 import (
 	"bytes"
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -35,6 +36,9 @@ type Document struct {
 	// style holds the presentation attributes of the svg element itself,
 	// which its children inherit.
 	style StyleAttrs
+	// depth and count are the nesting and the number of the elements parsed
+	// so far, for the limits.
+	depth, count int
 }
 
 // ViewBox defines the SVG coordinate system.
@@ -195,11 +199,30 @@ func (parent textAttrs) inherit(attrs map[string]string) textAttrs {
 	return t
 }
 
-// Parse parses an SVG document from a reader.
+// Limits on a document, so that one written by a stranger cannot exhaust
+// memory or the stack (a Go stack overflow is fatal and cannot be recovered).
+const (
+	// MaxDepth is the deepest nesting of elements Parse accepts.
+	MaxDepth = 256
+	// MaxElements is the most elements Parse accepts in a document.
+	MaxElements = 100_000
+	// MaxInputBytes is the largest document Parse reads.
+	MaxInputBytes = 16 << 20
+)
+
+// ErrLimit is wrapped by the error Parse returns for a document that crosses
+// MaxDepth, MaxElements or MaxInputBytes.
+var ErrLimit = errors.New("svgreader: limit exceeded")
+
+// Parse parses an SVG document from a reader. A document that crosses
+// MaxDepth, MaxElements or MaxInputBytes gives an error that wraps ErrLimit.
 func Parse(r io.Reader) (*Document, error) {
-	data, err := io.ReadAll(r)
+	data, err := io.ReadAll(io.LimitReader(r, MaxInputBytes+1))
 	if err != nil {
 		return nil, fmt.Errorf("svgreader: %w", err)
+	}
+	if len(data) > MaxInputBytes {
+		return nil, fmt.Errorf("%w: more than %d bytes", ErrLimit, MaxInputBytes)
 	}
 	sheet := collectStyleSheet(data)
 	dec := xml.NewDecoder(bytes.NewReader(data))
@@ -259,6 +282,12 @@ func parseSVG(dec *xml.Decoder, start xml.StartElement, sheet *styleSheet) (*Doc
 func parseChildren(dec *xml.Decoder, doc *Document, inherited textAttrs) ([]Element, error) {
 	var elements []Element
 
+	doc.depth++
+	defer func() { doc.depth-- }()
+	if doc.depth > MaxDepth {
+		return nil, fmt.Errorf("%w: elements nested deeper than %d", ErrLimit, MaxDepth)
+	}
+
 	for {
 		tok, err := dec.Token()
 		if err != nil {
@@ -281,6 +310,9 @@ func parseChildren(dec *xml.Decoder, doc *Document, inherited textAttrs) ([]Elem
 }
 
 func parseElement(dec *xml.Decoder, start xml.StartElement, doc *Document, inherited textAttrs) (Element, error) {
+	if doc.count++; doc.count > MaxElements {
+		return nil, fmt.Errorf("%w: more than %d elements", ErrLimit, MaxElements)
+	}
 	attrs := doc.elementAttrs(start)
 	style := extractStyle(attrs)
 	transform := attrs["transform"]
@@ -365,7 +397,7 @@ func parseElement(dec *xml.Decoder, start xml.StartElement, doc *Document, inher
 		}, nil
 
 	case "text":
-		content, err := parseTextContent(dec)
+		content, err := parseTextContent(dec, 0)
 		if err != nil {
 			return nil, err
 		}
@@ -391,7 +423,12 @@ func parseElement(dec *xml.Decoder, start xml.StartElement, doc *Document, inher
 	}
 }
 
-func parseTextContent(dec *xml.Decoder) (string, error) {
+// parseTextContent collects the text of an element and of the elements in it;
+// depth is how many elements deep the call already is.
+func parseTextContent(dec *xml.Decoder, depth int) (string, error) {
+	if depth > MaxDepth {
+		return "", fmt.Errorf("%w: text elements nested deeper than %d", ErrLimit, MaxDepth)
+	}
 	var buf strings.Builder
 	for {
 		tok, err := dec.Token()
@@ -406,7 +443,7 @@ func parseTextContent(dec *xml.Decoder) (string, error) {
 		case xml.StartElement:
 			// Skip nested elements like <tspan> for now,
 			// but collect their text content
-			inner, err := parseTextContent(dec)
+			inner, err := parseTextContent(dec, depth+1)
 			if err != nil {
 				return "", err
 			}
