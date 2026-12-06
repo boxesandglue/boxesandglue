@@ -8,6 +8,9 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/dihedron/galley/textshape/ot"
+	"github.com/dihedron/galley/textshape/subset"
 )
 
 // The loaders read files that a document author supplies: they must return
@@ -33,7 +36,7 @@ func seedFiles(f *testing.F, patterns ...string) {
 // FuzzLoadImage covers the image decoders (PNG, JPEG) and the PDF import
 // that LoadImageFromReader falls back to for data no image decoder knows.
 func FuzzLoadImage(f *testing.F) {
-	seedFiles(f, "testdata/png/*.png", "../readme-sample.png")
+	seedFiles(f, "testdata/png/*.png", "../readme-sample.png", "../gofpdi/testdata/sample.pdf", "../pdfdisassembler/testdata/fixtures/minimal/input.pdf", "../pdfdisassembler/testdata/fixtures/page-inheritance/input.pdf")
 	var jpg bytes.Buffer
 	img := image.NewGray(image.Rect(0, 0, 4, 4))
 	img.SetGray(1, 1, color.Gray{Y: 200})
@@ -58,5 +61,28 @@ func FuzzNewFaceFromData(f *testing.F) {
 	f.Fuzz(func(t *testing.T, data []byte) {
 		pw := NewPDFWriter(&bytes.Buffer{})
 		_, _ = pw.NewFaceFromData(data, 0)
+	})
+}
+
+// FuzzSubset covers the font subsetter, the largest parser surface: a font
+// that parses, and the characters to keep.
+func FuzzSubset(f *testing.F) {
+	seedFiles(f, "../frontend/testdata/*.ttf", "../backend/document/testdata/*.ttf")
+	f.Fuzz(func(t *testing.T, data []byte) {
+		font, err := ot.ParseFont(data, 0)
+		if err != nil {
+			return
+		}
+		input := newPDFSubsetInput()
+		for _, r := range "Hello, wörld 123" {
+			input.AddUnicode(r)
+		}
+		plan, err := subset.CreatePlan(font, input)
+		if err != nil {
+			return
+		}
+		if out, err := plan.Execute(); err == nil {
+			_, _ = ot.ParseFont(out, 0)
+		}
 	})
 }

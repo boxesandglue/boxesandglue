@@ -26,6 +26,14 @@ func ParseHmtx(data []byte, numberOfHMetrics, numGlyphs int) (*Hmtx, error) {
 		return nil, ErrInvalidTable
 	}
 
+	// the font may claim more metrics than it has glyphs; HarfBuzz clamps
+	if numberOfHMetrics > numGlyphs {
+		numberOfHMetrics = numGlyphs
+	}
+	if numberOfHMetrics <= 0 {
+		return nil, ErrInvalidTable
+	}
+
 	// Calculate expected size
 	// numberOfHMetrics * 4 (LongHorMetric) + (numGlyphs - numberOfHMetrics) * 2 (int16)
 	expectedSize := numberOfHMetrics*4 + (numGlyphs-numberOfHMetrics)*2

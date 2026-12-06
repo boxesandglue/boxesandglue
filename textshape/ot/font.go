@@ -224,8 +224,9 @@ func (f *Font) TableData(tag Tag) ([]byte, error) {
 		return nil, ErrTableNotFound
 	}
 
-	end := rec.offset + rec.length
-	if end > uint32(len(f.data)) {
+	// 64 bits: the sum of two 32 bit values from the file must not wrap
+	end := uint64(rec.offset) + uint64(rec.length)
+	if end > uint64(len(f.data)) {
 		return nil, ErrInvalidTable
 	}
 
