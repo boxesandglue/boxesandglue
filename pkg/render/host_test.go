@@ -139,3 +139,38 @@ func TestReportCollectsDiagnostics(t *testing.T) {
 		t.Error("Diagnostics returns the internal slice")
 	}
 }
+
+func TestNewDirHostRefusesMissingDirectories(t *testing.T) {
+	if _, err := NewDirHost(filepath.Join(t.TempDir(), "nope"), ""); err == nil {
+		t.Error("a missing destination was accepted")
+	}
+	if _, err := NewDirHost(t.TempDir(), filepath.Join(t.TempDir(), "nope")); err == nil {
+		t.Error("a missing asset directory was accepted")
+	}
+}
+
+func TestCloseReleasesTheDirectories(t *testing.T) {
+	h, dest, _ := newHost(t)
+	if _, err := h.Create(context.Background(), "a.txt"); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if ents, _ := os.ReadDir(dest); len(ents) != 0 {
+		t.Errorf("Close left %d entries", len(ents))
+	}
+}
+
+func TestCommitFailsWhenAStagedFileIsGone(t *testing.T) {
+	h, dest, _ := newHost(t)
+	if _, err := h.Create(context.Background(), "a.txt"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(filepath.Join(dest, "a.txt"+stagingSuffix)); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.Commit(); err == nil {
+		t.Error("Commit succeeded with its staged file removed")
+	}
+}
