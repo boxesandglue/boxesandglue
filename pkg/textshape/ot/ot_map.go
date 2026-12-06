@@ -688,6 +688,6 @@ func (m *OTMap) setupUserFeatureMasks(buf *Buffer, features []Feature) {
 			// A later global request supersedes earlier ranges for this tag.
 			continue
 		}
-		buf.SetMasksForClusterRange(f.Value<<entry.Shift, entry.Mask, int(f.Start), int(f.End))
+		buf.SetMasksForClusterRange(f.Value<<entry.Shift, entry.Mask, clusterIndex(f.Start), clusterIndex(f.End))
 	}
 }

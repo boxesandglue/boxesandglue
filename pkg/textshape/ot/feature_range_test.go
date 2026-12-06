@@ -18,3 +18,11 @@ func TestFeatureFromStringRangeLimits(t *testing.T) {
 		t.Errorf("liga[3] = %+v, %t", f, ok)
 	}
 }
+
+func TestClusterIndexSaturates(t *testing.T) {
+	for in, want := range map[uint]int{0: 0, 7: 7, ^uint(0): int(^uint(0) >> 1)} {
+		if got := clusterIndex(in); got != want {
+			t.Errorf("clusterIndex(%d) = %d, want %d", in, got, want)
+		}
+	}
+}

@@ -1,6 +1,7 @@
 package ot
 
 import (
+	"math"
 	"strconv"
 	"strings"
 )
@@ -71,6 +72,16 @@ func NewFeatureOn(tag Tag) Feature {
 // NewFeatureOff creates a feature that is disabled globally.
 func NewFeatureOff(tag Tag) Feature {
 	return NewFeature(tag, 0)
+}
+
+// clusterIndex converts the start or end of a feature range to the int the
+// buffer methods take. A value that does not fit saturates: the range then
+// runs to the end of the buffer, as "no end" does.
+func clusterIndex(v uint) int {
+	if v > math.MaxInt {
+		return math.MaxInt
+	}
+	return int(v)
 }
 
 // IsGlobal returns true if the feature applies to the entire buffer.
@@ -343,7 +354,7 @@ func applyFeatureWithMergedMask(
 		if fIsGlobal {
 			continue
 		}
-		buf.SetMasksForClusterRange(f.Value<<shift, mask, int(f.Start), int(f.End))
+		buf.SetMasksForClusterRange(f.Value<<shift, mask, clusterIndex(f.Start), clusterIndex(f.End))
 	}
 
 	// Apply feature with the allocated mask

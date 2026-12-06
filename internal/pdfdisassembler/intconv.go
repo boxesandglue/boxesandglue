@@ -22,5 +22,8 @@ func permissions(v int64) (int32, bool) {
 	if v < math.MinInt32 || v > math.MaxUint32 {
 		return 0, false
 	}
-	return int32(uint32(v)), true
+	if v > math.MaxInt32 {
+		v -= 1 << 32 // the same 32 bits, read as signed
+	}
+	return int32(v), true
 }

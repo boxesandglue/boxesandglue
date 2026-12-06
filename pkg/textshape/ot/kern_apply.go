@@ -70,7 +70,7 @@ func setupKernTableMask(buf *Buffer, kernTag Tag, features []Feature) uint32 {
 		if f.Tag != kernTag || f.IsGlobal() || (f.Start == 0 && f.End == 0) {
 			continue
 		}
-		buf.SetMasksForClusterRange(f.Value<<maskKernTableShift, mask, int(f.Start), int(f.End))
+		buf.SetMasksForClusterRange(f.Value<<maskKernTableShift, mask, clusterIndex(f.Start), clusterIndex(f.End))
 	}
 	return mask
 }
