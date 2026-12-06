@@ -24,9 +24,9 @@ func dump(n Node) (string, error) {
 func Debug(n Node) {
 	s, err := dump(n)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "node debug:", err)
+		_, _ = fmt.Fprintln(os.Stderr, "node debug:", err)
 	}
-	fmt.Fprintln(os.Stdout, s)
+	_, _ = fmt.Fprintln(os.Stdout, s)
 }
 
 // DebugToString returns node list debug output. If the list cannot be

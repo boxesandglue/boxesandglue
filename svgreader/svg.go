@@ -346,11 +346,11 @@ func parseElement(dec *xml.Decoder, start xml.StartElement, doc *Document, inher
 		return Group{Style: style, Transform: transform, Children: children}, nil
 
 	case "path":
-		dec.Skip()
+		skipElement(dec)
 		return Path{D: attrs["d"], Style: style, Transform: transform}, nil
 
 	case "rect":
-		dec.Skip()
+		skipElement(dec)
 		return Rect{
 			X: attrLength(doc, attrs, "x", axisX), Y: attrLength(doc, attrs, "y", axisY),
 			Width: attrLength(doc, attrs, "width", axisX), Height: attrLength(doc, attrs, "height", axisY),
@@ -359,7 +359,7 @@ func parseElement(dec *xml.Decoder, start xml.StartElement, doc *Document, inher
 		}, nil
 
 	case "circle":
-		dec.Skip()
+		skipElement(dec)
 		return Circle{
 			Cx: attrLength(doc, attrs, "cx", axisX), Cy: attrLength(doc, attrs, "cy", axisY),
 			R:     attrLength(doc, attrs, "r", axisOther),
@@ -367,7 +367,7 @@ func parseElement(dec *xml.Decoder, start xml.StartElement, doc *Document, inher
 		}, nil
 
 	case "ellipse":
-		dec.Skip()
+		skipElement(dec)
 		return Ellipse{
 			Cx: attrLength(doc, attrs, "cx", axisX), Cy: attrLength(doc, attrs, "cy", axisY),
 			Rx: attrLength(doc, attrs, "rx", axisX), Ry: attrLength(doc, attrs, "ry", axisY),
@@ -375,7 +375,7 @@ func parseElement(dec *xml.Decoder, start xml.StartElement, doc *Document, inher
 		}, nil
 
 	case "line":
-		dec.Skip()
+		skipElement(dec)
 		return Line{
 			X1: attrLength(doc, attrs, "x1", axisX), Y1: attrLength(doc, attrs, "y1", axisY),
 			X2: attrLength(doc, attrs, "x2", axisX), Y2: attrLength(doc, attrs, "y2", axisY),
@@ -383,14 +383,14 @@ func parseElement(dec *xml.Decoder, start xml.StartElement, doc *Document, inher
 		}, nil
 
 	case "polyline":
-		dec.Skip()
+		skipElement(dec)
 		return Polyline{
 			Points: parsePoints(attrs["points"]),
 			Style:  style, Transform: transform,
 		}, nil
 
 	case "polygon":
-		dec.Skip()
+		skipElement(dec)
 		return Polygon{
 			Points: parsePoints(attrs["points"]),
 			Style:  style, Transform: transform,
@@ -418,7 +418,7 @@ func parseElement(dec *xml.Decoder, start xml.StartElement, doc *Document, inher
 
 	default:
 		// Skip unknown elements
-		dec.Skip()
+		skipElement(dec)
 		return nil, nil
 	}
 }
@@ -672,4 +672,11 @@ func firstOf(vals ...string) string {
 		}
 	}
 	return ""
+}
+
+// skipElement skips the rest of the current element. Its error is dropped on
+// purpose: a decoder keeps the first syntax error, and the next Token reports
+// it.
+func skipElement(dec *xml.Decoder) {
+	_ = dec.Skip()
 }

@@ -598,7 +598,7 @@ func (oc *objectContext) writeContent(str string) {
 	if strings.TrimSpace(str) != "" {
 		oc.flushRun()
 	}
-	io.WriteString(oc.s, str)
+	oc.s.WriteString(str)
 	oc.hasNewline = false
 }
 

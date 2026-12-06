@@ -1629,7 +1629,7 @@ func (fe *Document) prepareParagraph(te *Text, hsize bag.ScaledPoint, opts ...Ty
 	var hlist, tail node.Node
 	var err error
 
-	hlist, tail, err = fe.Mknodes(te)
+	hlist, _, err = fe.Mknodes(te)
 	if err != nil {
 		return &paragraphPrep{}, err
 	}
@@ -2988,7 +2988,7 @@ func (fe *Document) buildNodelistFromString(ts TypesettingSettings, str string, 
 			cur = g
 			// A space after the zero width space still counts.
 			lastglue = nil
-		} else if r.Components == "­" {
+		} else if r.Components == "\u00ad" {
 			// Soft hyphen (U+00AD). CSS Text 3 §6:
 			//   * `hyphens: none`   → never break here, drop the codepoint
 			//   * `hyphens: manual` → only break here (no pattern breaks)

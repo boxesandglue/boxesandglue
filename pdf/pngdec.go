@@ -80,7 +80,9 @@ const (
 
 // from gopdf
 func (imgf *Imagefile) parsePNG() error {
-	imgf.r.Seek(0, io.SeekStart)
+	if _, err := imgf.r.Seek(0, io.SeekStart); err != nil {
+		return err
+	}
 	b, err := readBytes(imgf.r, 8)
 	if err != nil {
 		return err
@@ -89,7 +91,9 @@ func (imgf *Imagefile) parsePNG() error {
 		return errors.New("not a PNG file")
 	}
 
-	imgf.r.Seek(4, io.SeekCurrent) // skip header chunk
+	if _, err = imgf.r.Seek(4, io.SeekCurrent); err != nil { // skip header chunk
+		return err
+	}
 	b, err = readBytes(imgf.r, 4)
 	if err != nil {
 		return err
@@ -350,6 +354,8 @@ func compress(data []byte) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	zwr.Close()
+	if err := zwr.Close(); err != nil {
+		return nil, err
+	}
 	return buff.Bytes(), nil
 }

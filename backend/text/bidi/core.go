@@ -856,7 +856,7 @@ func (p *paragraph) getLevels(linebreaks []int) []level {
 	// These codes are treated like WS in this implementation,
 	// so they don't interrupt sequences of WS.
 
-	validateLineBreaks(linebreaks, p.Len())
+	_ = validateLineBreaks(linebreaks, p.Len()) // as in golang.org/x/text/unicode/bidi: the result is advisory
 
 	result := append([]level(nil), p.resultLevels...)
 

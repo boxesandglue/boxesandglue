@@ -110,7 +110,7 @@ func TestCoverageSegmentsKeepsZWJCluster(t *testing.T) {
 	pFam := seedFamily(fe, "primary", primary)
 	sFam := seedFamily(fe, "secondary", secondary)
 
-	const family = "\U0001F468‍\U0001F469‍\U0001F467" // 👨‍👩‍👧
+	const family = "\U0001F468\u200d\U0001F469\u200d\U0001F467" // 👨\u200d👩\u200d👧
 	runs := fe.coverageSegments(family, []*FontFamily{pFam, sFam}, FontWeight400, FontStyleNormal, synthesisSetting{})
 	if len(runs) != 1 {
 		t.Fatalf("ZWJ family split across %d runs: %#v", len(runs), runs)

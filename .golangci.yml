@@ -12,10 +12,53 @@ linters:
         # unchecked errors: errcheck reports them already, and honours the
         # //nolint:errcheck justifications in the code
         - G104
+        # integer conversions: the font formats fix glyph IDs and font units
+        # at 16 bits, and the values come from tables of that width or from
+        # the shaper, which never gives more; the cases that can overflow
+        # (sizes in a document) are guarded where they are computed
+        - G115
+    errcheck:
+      exclude-functions:
+        # the PDF writer remembers its first write error and Finish returns
+        # it (pdf/writer.go, stickyWriter): the calls in between need no
+        # check of their own
+        - (*github.com/dihedron/galley/pdf.PDF).Print
+        - (*github.com/dihedron/galley/pdf.PDF).Println
+        - (*github.com/dihedron/galley/pdf.PDF).Printf
+        - (*github.com/dihedron/galley/pdf.Object).Save
+        # a reader or an input file: nothing is lost if closing it fails
+        - (*os.File).Close
+        - (io.Closer).Close
+        - (io.ReadCloser).Close
+        # writes to a bytes.Buffer or a strings.Builder, through an interface
+        - (github.com/dihedron/galley/pdf.byteWriter).WriteByte
+        - (github.com/dihedron/galley/pdf.byteWriter).WriteString
+        - (github.com/dihedron/galley/pdf.byteWriter).Write
   exclusions:
+    generated: lax
+    paths:
+      # generated tables
+      - frontend/hyphenationpatterns\.go$
+      - frontend/colordefinitions\.go$
+      - backend/text/bidi/tables.*\.go$
+      # developer tools, to be reworked or removed (audit findings 5 and 6)
+      - ^helper/
+      - ^qa/
     rules:
+      # the library opens the files its caller names: that is the API
+      # (fonts, images, colour profiles, hyphenation patterns)
+      - linters:
+          - gosec
+        text: G304
+      # PDF file identifiers and font subset tags are MD5 by definition
+      # (ISO 32000-1, 14.4); it is no security use
+      - linters:
+          - gosec
+        path: ^pdf/(writer|pdffont)\.go$
+        text: G401|G501
       # tests read their own fixtures, write temporary files and use made-up
-      # tokens
+      # tokens; a failed write in a test shows in its assertions
       - path: _test\.go$
         linters:
           - gosec
+          - errcheck

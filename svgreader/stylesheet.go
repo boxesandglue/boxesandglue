@@ -88,7 +88,7 @@ func collectStyleSheet(data []byte) *styleSheet {
 			continue
 		}
 		if t := attrMap(se.Attr)["type"]; t != "" && t != "text/css" {
-			dec.Skip()
+			skipElement(dec)
 			continue
 		}
 		text, err := parseTextContent(dec, 0)

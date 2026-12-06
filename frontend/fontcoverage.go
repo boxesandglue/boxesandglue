@@ -449,7 +449,7 @@ func (fe *Document) shapeForBuild(
 			atoms = append(atoms, a)
 			levels = append(levels, runLevels[i])
 			switch {
-			case a.Components == "­":
+			case a.Components == "\u00ad":
 				atomFonts = append(atomFonts, primaryFnt)
 				atomShapings = append(atomShapings, primary)
 			case a.IsSpace:

@@ -359,7 +359,9 @@ func (pw *PDF) writeDocumentCatalogAndPages() (Objectnumber, error) {
 	})
 
 	for _, img := range sortedImages {
-		img.finish()
+		if err := img.finish(); err != nil {
+			return 0, err
+		}
 	}
 
 	if len(pw.pages.Pages) == 0 {
@@ -772,7 +774,7 @@ func (pw *PDF) outHash(h Dict) {
 // Write an end of line (EOL) marker to the file if it is not on a EOL already.
 func (pw *PDF) eol() {
 	if pw.pos == 0 {
-		pw.writePDFHead()
+		_ = pw.writePDFHead() // a write error is kept by the sticky writer and returned by Finish
 	}
 	if pw.pos != pw.lastEOL {
 		pw.Println("")

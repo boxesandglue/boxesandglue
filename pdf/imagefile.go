@@ -195,7 +195,9 @@ func tryParsePDFWithBox(pw *PDF, r io.ReadSeeker, filename string, box string, p
 	if box == "" {
 		box = "/MediaBox"
 	}
-	r.Seek(0, io.SeekStart)
+	if _, err := r.Seek(0, io.SeekStart); err != nil {
+		return nil, err
+	}
 	b, err := readBytes(r, 4)
 	if err != nil {
 		return nil, err
@@ -445,7 +447,9 @@ func finishBitmap(imgf *Imagefile) error {
 		imgo.Data = bytes.NewBuffer(imgf.data)
 	case "jpeg":
 		imgo.Dictionary["Filter"] = "/DCTDecode"
-		imgf.r.Seek(0, io.SeekStart)
+		if _, err := imgf.r.Seek(0, io.SeekStart); err != nil {
+			return err
+		}
 		data, err := io.ReadAll(imgf.r)
 		if err != nil {
 			return err

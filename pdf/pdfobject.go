@@ -277,7 +277,9 @@ func (obj *Object) Save() error {
 			if _, err := obj.pdfwriter.zlibWriter.Write(obj.Data.Bytes()); err != nil {
 				return err
 			}
-			obj.pdfwriter.zlibWriter.Close()
+			if err := obj.pdfwriter.zlibWriter.Close(); err != nil {
+				return err
+			}
 			obj.Dictionary["Length"] = strconv.Itoa(b.Len())
 			obj.Data = &b
 		} else {
@@ -285,7 +287,9 @@ func (obj *Object) Save() error {
 		}
 	}
 
-	obj.pdfwriter.startObject(obj.ObjectNumber)
+	if err := obj.pdfwriter.startObject(obj.ObjectNumber); err != nil {
+		return err
+	}
 	if len(obj.Dictionary) > 0 {
 		n, err := fmt.Fprint(obj.pdfwriter.outfile, hashToString(obj.Dictionary, 0))
 		if err != nil {
