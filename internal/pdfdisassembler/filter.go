@@ -143,16 +143,16 @@ func (r *Reader) streamFilterChain(d *Dict) ([]string, []filter.Params, error) {
 func paramsFromDict(d *Dict) filter.Params {
 	var p filter.Params
 	if n, ok := d.Int("Predictor"); ok {
-		p.Predictor = int(n)
+		p.Predictor = toInt(n)
 	}
 	if n, ok := d.Int("Columns"); ok {
-		p.Columns = int(n)
+		p.Columns = toInt(n)
 	}
 	if n, ok := d.Int("Colors"); ok {
-		p.Colors = int(n)
+		p.Colors = toInt(n)
 	}
 	if n, ok := d.Int("BitsPerComponent"); ok {
-		p.BitsPerComponent = int(n)
+		p.BitsPerComponent = toInt(n)
 	}
 	if n, ok := d.Int("EarlyChange"); ok && n == 0 {
 		p.NoEarlyChange = true

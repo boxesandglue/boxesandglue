@@ -230,7 +230,7 @@ func (r *Reader) readXrefStreamAt(offset int64) (int64, error) {
 		return 0, fmt.Errorf("xref stream offset %d out of range", offset)
 	}
 	lx := lex.New(r.buf)
-	lx.SetPos(int(offset))
+	lx.SetPos(toInt(offset))
 	p := newParser(lx, r)
 
 	// "N G obj"
@@ -273,7 +273,7 @@ func (r *Reader) readXrefStreamAt(offset int64) (int64, error) {
 	if err != nil {
 		return 0, err
 	}
-	raw, err := lx.ReadStreamData(int(length))
+	raw, err := lx.ReadStreamData(toInt(length))
 	if err != nil {
 		return 0, err
 	}
@@ -318,7 +318,7 @@ func (r *Reader) readXrefStreamAt(offset int64) (int64, error) {
 		if n < 0 {
 			return 0, fmt.Errorf("xref stream: negative /W[%d] = %d", i, n)
 		}
-		w[i] = int(n)
+		w[i] = toInt(int64(n))
 	}
 	rowSize := 0
 	for _, n := range w {
@@ -336,14 +336,14 @@ func (r *Reader) readXrefStreamAt(offset int64) (int64, error) {
 			if !ok {
 				return 0, errors.New("xref stream: /Index entry not integer")
 			}
-			index = append(index, int(n))
+			index = append(index, toInt(int64(n)))
 		}
 	} else {
 		size, ok := d.Int("Size")
 		if !ok {
 			return 0, errors.New("xref stream: /Size missing")
 		}
-		index = []int{0, int(size)}
+		index = []int{0, toInt(size)}
 	}
 
 	rowIdx := 0
@@ -447,7 +447,7 @@ func (r *Reader) readCompressedObject(objStmNum, idx int, expect Reference) (Obj
 	// /N is attacker-controlled and only loosely bounded by len(content); a huge
 	// value must not preallocate — append grows pairs to the real entry count.
 	const maxObjStmPrealloc = 1 << 12
-	pairs := make([]pair, 0, min(int(n), maxObjStmPrealloc))
+	pairs := make([]pair, 0, min(toInt(int64(n)), maxObjStmPrealloc))
 	for i := int64(0); i < n; i++ {
 		t1, err := lx.Next()
 		if err != nil || t1.Kind != lex.Integer {
@@ -468,7 +468,7 @@ func (r *Reader) readCompressedObject(objStmNum, idx int, expect Reference) (Obj
 		return nil, fmt.Errorf("ObjStm %d: index %d declares object %d, expected %d",
 			objStmNum, idx, pairs[idx].num, expect.Number)
 	}
-	objStart := int(first) + pairs[idx].offset
+	objStart := toInt(first) + pairs[idx].offset
 	if objStart < 0 || objStart >= len(content) {
 		return nil, fmt.Errorf("ObjStm %d: object %d offset %d out of range", objStmNum, expect.Number, objStart)
 	}

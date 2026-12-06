@@ -112,7 +112,7 @@ func (p *parser) parseObjectFrom(tok lex.Token) (Object, error) {
 			return nil, fmt.Errorf("pdfdisassembler/parse: bad generation %q: %w", t2.Bytes, err)
 		}
 		p.consume(2) // gen and 'R'
-		return Reference{Number: int(n), Generation: g}, nil
+		return Reference{Number: toInt(n), Generation: g}, nil
 	case lex.Real:
 		f, err := strconv.ParseFloat(string(tok.Bytes), 64)
 		if err != nil {

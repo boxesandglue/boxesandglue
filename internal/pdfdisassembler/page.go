@@ -239,7 +239,7 @@ func (p *Page) Rotation() int {
 	if !ok {
 		return 0
 	}
-	deg := int(n) % 360
+	deg := int(int64(n) % 360)
 	if deg < 0 {
 		deg += 360
 	}

@@ -339,7 +339,7 @@ func (r *Reader) readIndirectAt(offset int64, expect Reference) (Object, error) 
 		if err != nil {
 			return nil, fmt.Errorf("pdfdisassembler: /Length for %d %d R: %w", expect.Number, expect.Generation, err)
 		}
-		raw, err := lx.ReadStreamData(int(length))
+		raw, err := lx.ReadStreamData(toInt(length))
 		if err != nil {
 			return nil, fmt.Errorf("pdfdisassembler: read stream %d %d R: %w", expect.Number, expect.Generation, err)
 		}

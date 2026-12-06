@@ -148,8 +148,8 @@ func FeatureFromString(s string) (Feature, bool) {
 		colonIdx := strings.Index(rangeStr, ":")
 		if colonIdx == -1 {
 			// Single index [n] means [n:n+1]
-			n, err := strconv.ParseUint(rangeStr, 10, 64)
-			if err != nil {
+			n, err := strconv.ParseUint(rangeStr, 10, strconv.IntSize)
+			if err != nil || n+1 == 0 {
 				return Feature{}, false
 			}
 			f.Start = uint(n)
@@ -160,14 +160,14 @@ func FeatureFromString(s string) (Feature, bool) {
 			endStr := rangeStr[colonIdx+1:]
 
 			if startStr != "" {
-				n, err := strconv.ParseUint(startStr, 10, 64)
+				n, err := strconv.ParseUint(startStr, 10, strconv.IntSize)
 				if err != nil {
 					return Feature{}, false
 				}
 				f.Start = uint(n)
 			}
 			if endStr != "" {
-				n, err := strconv.ParseUint(endStr, 10, 64)
+				n, err := strconv.ParseUint(endStr, 10, strconv.IntSize)
 				if err != nil {
 					return Feature{}, false
 				}

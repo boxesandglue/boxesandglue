@@ -50,18 +50,20 @@ func (r *Reader) initEncrypt() error {
 func encryptParamsFromDict(r *Reader, d *Dict) (crypt.Params, error) {
 	var p crypt.Params
 	if v, ok := d.Int("V"); ok {
-		p.V = int(v)
+		p.V = toInt(v)
 	}
 	if v, ok := d.Int("R"); ok {
-		p.R = int(v)
+		p.R = toInt(v)
 	}
 	if v, ok := d.Int("Length"); ok {
-		p.Length = int(v)
+		p.Length = toInt(v)
 	} else {
 		p.Length = 40 // V1 default
 	}
 	if v, ok := d.Int("P"); ok {
-		p.P = int32(v)
+		if p32, ok := permissions(v); ok {
+			p.P = p32
+		}
 	}
 	if o, ok := d.Bytes("O"); ok {
 		p.OwnerEntry = o
