@@ -3,6 +3,7 @@ package frontend
 import (
 	"bytes"
 	"io"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -200,7 +201,7 @@ func TestHyphenateBreaksAsThePatternsOwnMinimumsDid(t *testing.T) {
 		}
 		l.Lefthyphenmin, l.Righthyphenmin = m.left, m.right
 		for _, word := range minimumWords {
-			want := hyphenatedBy(t, hyphenationpatterns["en"], m.left, m.right, word)
+			want := hyphenatedBy(t, patternData("en"), m.left, m.right, word)
 			if got := l.Hyphenate(word); !slices.Equal(got, want) {
 				t.Errorf("%q at minimums %d and %d: %v, want %v", word, m.left, m.right, got, want)
 			}
@@ -285,7 +286,7 @@ func TestTwoLanguagesHyphenateAtOnceByTheirOwnMinimums(t *testing.T) {
 	var wants [2][][]int
 	for i, m := range []int{1, 5} {
 		for _, word := range minimumWords {
-			wants[i] = append(wants[i], hyphenatedBy(t, hyphenationpatterns["en"], m, m, word))
+			wants[i] = append(wants[i], hyphenatedBy(t, patternData("en"), m, m, word))
 		}
 	}
 	var wg sync.WaitGroup
@@ -678,5 +679,99 @@ func TestDebugTextDoesNotPanicOnUnknownItems(t *testing.T) {
 	out := DebugText(ts)
 	if !strings.Contains(out, "unknown item type int") {
 		t.Fatalf("no reason in the dump:\n%s", out)
+	}
+}
+
+// Every language tag has a pattern set, built in or in patterns-extra, and
+// every set a row in the licence table of its directory: a set without a
+// stated origin must not slip in.
+func TestPatternFilesAndLicences(t *testing.T) {
+	builtin, err := os.ReadFile("patterns/LICENCES.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	extra, err := os.ReadFile("../patterns-extra/LICENCES.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for tag, name := range languagecodeVarname {
+		row := "| `" + name + ".txt` |"
+		inBuiltin := patternData(name) != ""
+		_, statErr := os.Stat("../patterns-extra/" + name + ".txt")
+		inExtra := statErr == nil
+		switch {
+		case inBuiltin == inExtra:
+			t.Errorf("tag %q: set %q is built in %t, in patterns-extra %t; it must be in exactly one", tag, name, inBuiltin, inExtra)
+		case inBuiltin && !strings.Contains(string(builtin), row):
+			t.Errorf("patterns/%s.txt has no row in its LICENCES.md", name)
+		case inExtra && !strings.Contains(string(extra), row):
+			t.Errorf("patterns-extra/%s.txt has no row in its LICENCES.md", name)
+		}
+	}
+}
+
+// useExternalDir names dir as a pattern directory for the test.
+func useExternalDir(t *testing.T, dir string) {
+	t.Helper()
+	patternDirsMu.Lock()
+	saved := patternDirs
+	patternDirsMu.Unlock()
+	t.Cleanup(func() {
+		patternDirsMu.Lock()
+		patternDirs = saved
+		patternDirsMu.Unlock()
+	})
+	AddPatternDir(dir)
+}
+
+// The sets under copyleft licences are not built in: without the directory a
+// language has no patterns, with it the file is read.
+func TestExternalPatternSets(t *testing.T) {
+	if IsHyphenationSupported("cs") {
+		t.Fatal("Czech is supported without a pattern directory")
+	}
+	l, err := GetLanguage("cs")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := l.Hyphenate("abcabc"); len(got) != 0 {
+		t.Errorf("no-op language hyphenates: %v", got)
+	}
+
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "cs.txt"), []byte("a1b\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	useExternalDir(t, dir)
+	if !IsHyphenationSupported("cs") || !IsHyphenationSupported("cs-CZ") {
+		t.Error("Czech is not supported with its file in the directory")
+	}
+	if IsHyphenationSupported("hu") {
+		t.Error("Hungarian is supported without its file")
+	}
+	l, err = GetLanguage("cs-CZ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	l.Lefthyphenmin, l.Righthyphenmin = 1, 1
+	if got := l.Hyphenate("cabcabc"); len(got) == 0 {
+		t.Error("the patterns of the directory are not used")
+	}
+}
+
+// A directory cannot replace a built-in set: what is built in is what was
+// audited.
+func TestExternalDirDoesNotOverrideBuiltInSets(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "it.txt"), []byte("z1z\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	useExternalDir(t, dir)
+	l, err := GetLanguage("it")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(l.Hyphenate("nazionalizzazione")) == 0 {
+		t.Error("the built-in Italian patterns were replaced")
 	}
 }

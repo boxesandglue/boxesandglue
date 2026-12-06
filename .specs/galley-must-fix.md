@@ -36,5 +36,5 @@ The hyphenation engine (`speedata/hyphenation`) searched the word for patterns o
 ## 4. Open issues
 
 - **OI-1** (closed) `textshape`, `gofpdi` and `pdfdisassembler` are in the repository. Their lint findings are open: they are excluded from `golangci-lint` until the audit reaches them.
-- **OI-3** The pattern files are still in one generated Go file; the audit's finding 5 moves them to embedded data files with a licence list.
+- **OI-3** (closed) The patterns are embedded data files in `frontend/patterns/`, with `LICENCES.md`. Some sets are GPL or LGPL, one states no licence: the owner decides (see that file).
 - **OI-2** Should an unknown language be an error in the redesigned API?

@@ -1,6 +1,10 @@
 package frontend
 
 import (
+	"embed"
+	"os"
+	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"unicode/utf8"
@@ -12,7 +16,48 @@ import (
 	"github.com/dihedron/galley/backend/node"
 )
 
-//go:generate rake genpatterns
+// patternFiles holds the hyphenation patterns, one file per set (see
+// patterns/LICENCES.md for their origins and licences).
+//
+//go:embed patterns/*.txt
+var patternFiles embed.FS
+
+var (
+	patternDirsMu sync.Mutex
+	patternDirs   []string
+)
+
+// AddPatternDir names a directory with hyphenation pattern files that are not
+// built in: those of the sets whose licence does not allow embedding them
+// (patterns-extra/ in the repository, shipped as a separate file). A file is
+// called <set>.txt, as in that directory. Built-in sets are never replaced.
+// Call it before the first document is made.
+func AddPatternDir(dir string) {
+	patternDirsMu.Lock()
+	defer patternDirsMu.Unlock()
+	patternDirs = append(patternDirs, dir)
+}
+
+// patternData returns the patterns of the set called name: built in, or from
+// a pattern directory. It is empty for "" and for a set that is not found.
+func patternData(name string) string {
+	if name == "" {
+		return ""
+	}
+	if b, err := patternFiles.ReadFile("patterns/" + name + ".txt"); err == nil {
+		return string(b)
+	}
+	patternDirsMu.Lock()
+	dirs := slices.Clone(patternDirs)
+	patternDirsMu.Unlock()
+	for _, d := range dirs {
+		// name comes from languagecodeVarname, never from a document
+		if b, err := os.ReadFile(filepath.Join(d, name+".txt")); err == nil {
+			return string(b)
+		}
+	}
+	return ""
+}
 
 var languagecodeVarname = map[string]string{
 	"bg":    "bg",
@@ -63,14 +108,14 @@ var languagecodeVarname = map[string]string{
 	"uk":    "uk",
 }
 
-// patternSet returns the name, in hyphenationpatterns, of the patterns for a
+// patternSet returns the name, in patterns/, of the patterns for a
 // language tag, and whether there are any. The tag is a BCP 47 tag ("it-IT")
 // or its POSIX form ("it_IT"), in any case. The longest match wins: "en-US"
 // has patterns of its own, "en-AU" falls back to "en", "de-AT" to "de".
 func patternSet(tag string) (string, bool) {
 	tag = strings.ReplaceAll(strings.ToLower(tag), "-", "_")
 	for tag != "" {
-		if vn, ok := languagecodeVarname[tag]; ok {
+		if vn, ok := languagecodeVarname[tag]; ok && patternData(vn) != "" {
 			return vn, true
 		}
 		i := strings.LastIndexByte(tag, '_')
@@ -106,7 +151,7 @@ func newNoopLang(langname string) (*lang.Lang, error) {
 var (
 	sharedLangsMu sync.Mutex
 	// sharedLangs holds each pattern set parsed once, by its name in
-	// hyphenationpatterns, "" being the empty set.
+	// patterns/, "" being the empty set.
 	sharedLangs = map[string]*lang.Lang{}
 )
 
@@ -118,7 +163,7 @@ func sharedLang(vn string) (*lang.Lang, error) {
 	l, ok := sharedLangs[vn]
 	if !ok {
 		var err error
-		if l, err = lang.NewFromReader(strings.NewReader(hyphenationpatterns[vn])); err != nil {
+		if l, err = lang.NewFromReader(strings.NewReader(patternData(vn))); err != nil {
 			return nil, err
 		}
 		sharedLangs[vn] = l
