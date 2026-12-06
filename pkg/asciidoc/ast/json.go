@@ -29,6 +29,7 @@ func (n *Text) MarshalJSON() ([]byte, error)      { type a Text; return typed(n.
 func (n *Strong) MarshalJSON() ([]byte, error)    { type a Strong; return typed(n.Kind(), (*a)(n)) }
 func (n *Emphasis) MarshalJSON() ([]byte, error)  { type a Emphasis; return typed(n.Kind(), (*a)(n)) }
 func (n *Monospace) MarshalJSON() ([]byte, error) { type a Monospace; return typed(n.Kind(), (*a)(n)) }
+func (n *LineBreak) MarshalJSON() ([]byte, error) { type a LineBreak; return typed(n.Kind(), (*a)(n)) }
 
 // kindOf reads the "type" member of a node's JSON.
 func kindOf(raw json.RawMessage) (string, error) {
@@ -80,6 +81,8 @@ func decodeInline(raw json.RawMessage) (Inline, error) {
 		return into(raw, new(Emphasis))
 	case "monospace":
 		return into(raw, new(Monospace))
+	case "line-break":
+		return into(raw, new(LineBreak))
 	}
 	return nil, fmt.Errorf("ast: %q is not an inline type", kind)
 }

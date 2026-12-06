@@ -14,9 +14,7 @@ func (p *parser) metadata(l preprocessor.Line) bool {
 		m := anchorRx.FindStringSubmatch(l.Text)
 		p.meta.ID, p.meta.Reftext = m[1], m[2]
 	case blockTRx.MatchString(l.Text):
-		s := lineSpan(l)
-		s.Start.Col = 2
-		p.meta.Title = text(s, strings.TrimSpace(l.Text[1:]))
+		p.meta.Title = p.inlines(l, 2, strings.TrimSpace(l.Text[1:]))
 	case attrsRx.MatchString(l.Text):
 		p.attributeList(l.Text[1 : len(l.Text)-1])
 	default:

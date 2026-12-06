@@ -153,7 +153,7 @@ To get a PDF/UA (universal accessibility) document, insert the following lines b
 
 ```bash
 galley version -v                  # about this build
-galley document convert doc.adoc   # header, sections and paragraphs so far: writes doc.txt
+galley document convert doc.adoc   # header, sections, paragraphs and inline quotes so far: writes doc.txt
 galley document convert -o - -a draft doc.adoc   # to standard output, with an attribute
 galley document parse doc.adoc     # the syntax tree as JSON
 galley renderer list               # the output formats

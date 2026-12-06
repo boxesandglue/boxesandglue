@@ -9,12 +9,14 @@ import (
 	"fmt"
 	"os"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 	"unicode"
 
 	"github.com/dihedron/galley/internal/preprocessor"
 	"github.com/dihedron/galley/pkg/asciidoc/ast"
+	"github.com/dihedron/galley/pkg/asciidoc/inline"
 )
 
 // Default limits (threat T-03).
@@ -64,6 +66,7 @@ type parser struct {
 	ctx   context.Context
 	o     Options
 	pre   *preprocessor.Reader
+	inl   *inline.Parser
 	attrs map[string]string
 	diags []Diagnostic
 	file  string
@@ -116,6 +119,7 @@ func Parse(ctx context.Context, name string, src []byte, o Options) (doc *ast.Do
 	po := o.Preprocessor
 	po.Attrs, po.Root, po.Mode = attrView{p}, o.Root, o.Mode
 	p.pre = preprocessor.New(name, src, po)
+	p.inl = inline.New(attrView{p}, inline.Options{})
 
 	p.header(doc)
 	doc.Attributes = copyMap(p.attrs)
@@ -272,7 +276,20 @@ func (p *parser) offset() int {
 	return n
 }
 
-func text(s ast.Span, v string) ast.Inlines { return ast.Inlines{&ast.Text{Span: s, Value: v}} }
+// inlines reads the inline text v, which starts at the given column of line l.
+func (p *parser) inlines(l preprocessor.Line, col int, v string) ast.Inlines {
+	return p.inlinesAt(v, func(off int) ast.Position {
+		return ast.Position{File: l.File, Line: l.No, Col: col + off}
+	})
+}
+
+func (p *parser) inlinesAt(v string, pos func(int) ast.Position) ast.Inlines {
+	in, diags := p.inl.Parse(v, pos)
+	for _, d := range diags {
+		p.diags = append(p.diags, Diagnostic{Span: d.Span, Code: d.Code, Message: d.Message})
+	}
+	return in
+}
 
 // header reads the title, the author and revision lines and the entries.
 func (p *parser) header(doc *ast.Document) {
@@ -293,9 +310,7 @@ func (p *parser) header(doc *ast.Document) {
 	if m := titleRx.FindStringSubmatch(l.Text); m != nil && len(m[1]) == 1 {
 		p.next()
 		title := strings.TrimSpace(m[2])
-		s := lineSpan(l)
-		s.Start.Col = 3
-		doc.Title = text(s, title)
+		doc.Title = p.inlines(l, len(l.Text)-len(m[2])+1, title)
 		for _, key := range []string{"author", "revision"} {
 			n, ok := p.peek()
 			if !ok || isBlank(n.Text) || entryRx.MatchString(n.Text) || commentRx.MatchString(n.Text) {
@@ -376,8 +391,6 @@ func (p *parser) section(l preprocessor.Line, m []string, level, parent int) *as
 		p.diag(lineSpan(l), "section.sequence", "section title is out of sequence: level %d follows level %d", level, max(parent, 0))
 	}
 	title := strings.TrimSpace(trailerRx.ReplaceAllString(m[2], ""))
-	ts := lineSpan(l)
-	ts.Start.Col = len(m[1]) + 2
 	meta := p.takeMeta()
 	if meta.ID == "" {
 		meta.ID = p.freshID(title)
@@ -385,7 +398,7 @@ func (p *parser) section(l preprocessor.Line, m []string, level, parent int) *as
 		p.ids[meta.ID] = true
 	}
 	s := &ast.Section{Span: lineSpan(l), BlockMeta: meta, Level: level}
-	s.Title = text(ts, title)
+	s.Title = p.inlines(l, len(l.Text)-len(m[2])+1, title)
 	s.Blocks = p.sectionBlocks(level)
 	s.Span.End = p.lastSpan().End
 	return s
@@ -419,6 +432,9 @@ func (p *parser) freshID(title string) string {
 func (p *parser) paragraph() *ast.Paragraph {
 	first, _ := p.peek()
 	var lines []string
+	var origin []preprocessor.Line
+	var starts []int
+	size := 0
 	var end preprocessor.Line
 	for {
 		l, ok := p.peek()
@@ -430,6 +446,9 @@ func (p *parser) paragraph() *ast.Paragraph {
 			continue
 		}
 		lines = append(lines, l.Text)
+		origin = append(origin, l)
+		starts = append(starts, size)
+		size += len(l.Text) + 1
 		end = l
 	}
 	span := ast.Span{Start: lineSpan(first).Start, End: lineSpan(end).End}
@@ -437,6 +456,12 @@ func (p *parser) paragraph() *ast.Paragraph {
 		span.End = span.Start
 	}
 	para := &ast.Paragraph{Span: span, BlockMeta: p.takeMeta()}
-	para.Content = text(span, strings.Join(lines, "\n"))
+	para.Content = p.inlinesAt(strings.Join(lines, "\n"), func(off int) ast.Position {
+		i := sort.Search(len(starts), func(i int) bool { return starts[i] > off }) - 1
+		if i < 0 {
+			return span.Start
+		}
+		return ast.Position{File: origin[i].File, Line: origin[i].No, Col: 1 + off - starts[i]}
+	})
 	return para
 }

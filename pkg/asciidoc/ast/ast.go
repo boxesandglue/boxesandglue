@@ -119,6 +119,11 @@ type Monospace struct {
 	Content Inlines `json:"content,omitempty"`
 }
 
+// LineBreak is a forced line break inside a paragraph.
+type LineBreak struct {
+	Span Span `json:"span"`
+}
+
 func (n *Document) Kind() string  { return "document" }
 func (n *Section) Kind() string   { return "section" }
 func (n *Paragraph) Kind() string { return "paragraph" }
@@ -126,6 +131,7 @@ func (n *Text) Kind() string      { return "text" }
 func (n *Strong) Kind() string    { return "strong" }
 func (n *Emphasis) Kind() string  { return "emphasis" }
 func (n *Monospace) Kind() string { return "monospace" }
+func (n *LineBreak) Kind() string { return "line-break" }
 
 func (n *Document) Pos() Span  { return n.Span }
 func (n *Section) Pos() Span   { return n.Span }
@@ -134,10 +140,12 @@ func (n *Text) Pos() Span      { return n.Span }
 func (n *Strong) Pos() Span    { return n.Span }
 func (n *Emphasis) Pos() Span  { return n.Span }
 func (n *Monospace) Pos() Span { return n.Span }
+func (n *LineBreak) Pos() Span { return n.Span }
 
 func (*Section) block()    {}
 func (*Paragraph) block()  {}
 func (*Text) inline()      {}
+func (*LineBreak) inline() {}
 func (*Strong) inline()    {}
 func (*Emphasis) inline()  {}
 func (*Monospace) inline() {}
@@ -157,6 +165,8 @@ func PlainText(in Inlines) string {
 				walk(n.Content)
 			case *Monospace:
 				walk(n.Content)
+			case *LineBreak:
+				b = append(b, '\n')
 			}
 		}
 	}

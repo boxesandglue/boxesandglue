@@ -240,3 +240,36 @@ func TestLimits(t *testing.T) {
 		t.Errorf("cancelled: %v", d)
 	}
 }
+
+func TestInlineMarkupAndAttributes(t *testing.T) {
+	src := "= The *Big* {who}\n:who: Book\n\n== About {who}\n\nSome *bold*\nand _soft_ text, `code`.\n\n:who: Other\n\nBy {who}. +\nNext.\n\n.A *titled* block\nbody"
+	doc, d := parse(t, src, Options{})
+	if len(d) != 0 {
+		t.Errorf("diagnostics %v", d)
+	}
+	// the title is read when it is met: {who} is not yet defined
+	if got := ast.PlainText(doc.Title); got != "The Big {who}" {
+		t.Errorf("title %q", got)
+	}
+	sec := doc.Blocks[0].(*ast.Section)
+	if got := ast.PlainText(sec.Title); got != "About Book" {
+		t.Errorf("section title %q", got)
+	}
+	p := sec.Blocks[0].(*ast.Paragraph)
+	if len(p.Content) != 7 {
+		t.Fatalf("content has %d nodes", len(p.Content))
+	}
+	// "_soft_" is on the second line: line 7, column 5
+	em := p.Content[3].(*ast.Emphasis)
+	if em.Span.Start.Line != 7 || em.Span.Start.Col != 5 {
+		t.Errorf("emphasis span %v", em.Span)
+	}
+	q := sec.Blocks[1].(*ast.Paragraph)
+	if got := ast.PlainText(q.Content); got != "By Other.\nNext." {
+		t.Errorf("second paragraph %q", got)
+	}
+	r := sec.Blocks[2].(*ast.Paragraph)
+	if _, ok := r.Title[1].(*ast.Strong); !ok || r.Title[1].Pos().Start.Col != 4 {
+		t.Errorf("block title %+v", r.Title)
+	}
+}

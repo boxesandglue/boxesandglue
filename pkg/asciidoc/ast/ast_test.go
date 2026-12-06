@@ -25,6 +25,7 @@ func sample() *Document {
 						&Text{Span: sp(5), Value: "Some "},
 						&Strong{Span: sp(5), Content: Inlines{&Text{Span: sp(5), Value: "bold"}}},
 						&Emphasis{Span: sp(5), Content: Inlines{&Monospace{Span: sp(5), Content: Inlines{&Text{Span: sp(5), Value: "code"}}}}},
+						&LineBreak{Span: sp(5)},
 					}},
 				},
 			},
@@ -100,7 +101,7 @@ func TestKindsAndSpans(t *testing.T) {
 
 func TestPlainText(t *testing.T) {
 	p := sample().Blocks[0].(*Section).Blocks[0].(*Paragraph)
-	if got := PlainText(p.Content); got != "Some boldcode" {
+	if got := PlainText(p.Content); got != "Some boldcode\n" {
 		t.Errorf("PlainText = %q", got)
 	}
 }
