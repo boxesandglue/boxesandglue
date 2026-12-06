@@ -51,8 +51,8 @@ replaces, narrows or removes them.
 | HarfBuzz, of which textshape is a port: Behdad Esfahbod, Google, Mozilla, Red Hat and others | Old MIT | `harfbuzz-Old-MIT.txt` |
 | pdfdisassembler, Copyright 2026 Patrick Gundlach (`pdfdisassembler`) | MIT | `pdfdisassembler-MIT.txt` |
 | gofpdi, Copyright 2019-2020 David Barnes and 2017 Setasign, Jan Slabon (`gofpdi`) | MIT | `gofpdi-MIT.txt` |
-| gopdf PNG decoder, Copyright 2015 signintech (`pdf/pngdec.go`) | MIT | `gopdf-MIT.txt` |
-| Bidirectional text, Copyright 2009 The Go Authors (`backend/text/bidi`) | BSD 3-Clause | `go-bidi-BSD-3-Clause.txt` |
+| gopdf PNG decoder, Copyright 2015 signintech (`pkg/pdf/pngdec.go`) | MIT | `gopdf-MIT.txt` |
+| Bidirectional text, Copyright 2009 The Go Authors (`pkg/bidi`) | BSD 3-Clause | `go-bidi-BSD-3-Clause.txt` |
 | speedata/hyphenation (`hyphenation`) | CC0 1.0 | `speedata-hyphenation-CC0-1.0.txt` |
 | TeX hyph-utf8 hyphenation patterns (`patterns/`, not built in); each set has the licence of its authors | various | `hyph-utf8-patterns.md`, and `patterns/LICENSE-<tag>.md` |
 | Fonts used by the tests: Noto, Crimson Pro | SIL OFL 1.1 | `SIL-OFL-1.1.txt` |
@@ -68,7 +68,7 @@ library:
   its own `LICENSE-<tag>.md`. Their licences differ: some are GPL, LGPL or MPL,
   and one states none. They are data files, not built into the library, and
   each is under its own licence.
-- The test fonts and the font files in `textshape/` are fixtures, each under
+- The test fonts and the font files in `pkg/textshape/` are fixtures, each under
   its own licence. They are not part of the library.
 
 The names of the authors of these works are not used to promote galley, and

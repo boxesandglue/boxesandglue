@@ -31,16 +31,16 @@
 * **Logging:** Use structured logging (with `log/slog`) with contextual keys (`tenant_id`, `request_id`). Never log raw secrets, tokens, or PII.
 
 ## Project Structure Overview
-galley is a library: there is no application entrypoint yet.
-* `backend/`, `frontend/` - the typesetting packages inherited from upstream (to be redesigned; see `.specs/`).
-* `pdf/` - the PDF writer. `svgreader/` - the SVG reader. `hyphenation/` - the hyphenation engine.
-* `internal/` - Private library code.
-* `testdata/` - font fixtures used by tests.
+One module with the typesetting library and, to come, a publishing command with one plugin per output format (`.specs/galley-restructure.md`).
+* `pkg/` - the public library: `frontend`, `flow`, `document`, `node`, `font`, `bag`, `color`, `lang`, `bidi`, `pdf`, `svgreader`, `hyphenation`, `textshape` (the inherited typesetting packages, to be redesigned; see `.specs/`).
+* `internal/` - private code: `gofpdi`, `pdfdisassembler`, `nodearena`.
+* `cmd/` - the command and the renderer plugins (to come).
+* `patterns/` - hyphenation pattern files, each language with its licence. `testdata/` - font fixtures used by tests. `licenses/` - the licence of each third-party contribution.
 * `.specs/` - Feature design documents and architectural specifications.
 * `NOTICE.md` - the origin and licence of every part that is not original; keep it current whenever third-party code is added.
 
 ## Command line
-This applies to any program under `cmd/` (there is none now; a tool such as a font inspector would be one).
+This applies to any program under `cmd/` (there is none yet).
 Each application supports command line switches.
 The command line arguments parsing is based on `github.com/jessevdk/go-flags`. Where applicable, the command line follows the simple convention:
 ```bash

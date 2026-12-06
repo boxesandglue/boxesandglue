@@ -31,11 +31,14 @@ Go 1.27 or later.
 
 | Package | |
 | :-- | :-- |
-| `frontend` | Paragraphs, tables, fonts, languages: the high-level API. |
-| `flow` | The page builder. |
-| `backend/...` | Documents, pages, node lists, fonts, colours, bidi. |
-| `pdf` | The PDF writer. |
-| `textshape`, `svgreader`, `hyphenation`, `gofpdi`, `pdfdisassembler` | Shaping, SVG, hyphenation, PDF import and PDF reading; each usable on its own. |
+| `pkg/frontend` | Paragraphs, tables, fonts, languages: the high-level API. |
+| `pkg/flow` | The page builder. |
+| `pkg/document`, `pkg/node`, `pkg/font`, `pkg/bag`, `pkg/color`, `pkg/lang`, `pkg/bidi` | Documents, pages, node lists, fonts, units, colours, languages, bidi. |
+| `pkg/pdf` | The PDF writer. |
+| `pkg/textshape`, `pkg/svgreader`, `pkg/hyphenation` | Shaping, SVG and hyphenation; each usable on its own. |
+| `internal/` | PDF import and reading, and other private parts. |
+
+The repository will also hold a publishing command, `galley`, and one plugin for each output format; see [.specs/galley-restructure.md](.specs/galley-restructure.md).
 
 The [Go reference](https://pkg.go.dev/github.com/dihedron/galley) lists every type and function.
 
@@ -56,8 +59,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/dihedron/galley/backend/bag"
-	"github.com/dihedron/galley/frontend"
+	"github.com/dihedron/galley/pkg/bag"
+	"github.com/dihedron/galley/pkg/frontend"
 )
 
 var (
@@ -128,7 +131,7 @@ func main() {
 ```
 
 
-To get a PDF/UA (universal accessibility) document, insert the following lines before `.OutputAt...` and add `"github.com/dihedron/galley/backend/document"` to the import section.
+To get a PDF/UA (universal accessibility) document, insert the following lines before `.OutputAt...` and add `"github.com/dihedron/galley/pkg/document"` to the import section.
 
 ```go
 	f.Doc.RootStructureElement = &document.StructureElement{
