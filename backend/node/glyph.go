@@ -1,8 +1,8 @@
 package node
 
 import (
-	"github.com/boxesandglue/boxesandglue/backend/bag"
-	"github.com/boxesandglue/boxesandglue/backend/font"
+	"github.com/dihedron/galley/backend/bag"
+	"github.com/dihedron/galley/backend/font"
 )
 
 // Glyph nodes represents a single visible entity such as a letter or a

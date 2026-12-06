@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/boxesandglue/boxesandglue/backend/bag"
+	"github.com/dihedron/galley/backend/bag"
 )
 
 // glyphRun appends one Glyph per rune of s with the given per-glyph width.

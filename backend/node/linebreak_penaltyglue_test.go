@@ -4,7 +4,7 @@ import (
 	"math/rand"
 	"testing"
 
-	"github.com/boxesandglue/boxesandglue/backend/bag"
+	"github.com/dihedron/galley/backend/bag"
 )
 
 // TestLineAfterAPenaltyIsSetAsPlanned checks that every line is set with the

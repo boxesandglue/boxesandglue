@@ -3,7 +3,7 @@ package node
 import (
 	"testing"
 
-	"github.com/boxesandglue/boxesandglue/backend/bag"
+	"github.com/dihedron/galley/backend/bag"
 )
 
 // buildHyphenatedWords builds words of 10pt glyphs with 6pt spaces and a Disc

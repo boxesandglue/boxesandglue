@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/boxesandglue/boxesandglue/backend/bag"
-	"github.com/boxesandglue/boxesandglue/backend/color"
+	"github.com/dihedron/galley/backend/bag"
+	"github.com/dihedron/galley/backend/color"
 )
 
 // Object represents a set of PDF instructions to draw a PDF graphic

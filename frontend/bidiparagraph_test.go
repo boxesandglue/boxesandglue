@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/boxesandglue/boxesandglue/backend/bag"
-	"github.com/boxesandglue/boxesandglue/backend/node"
+	"github.com/dihedron/galley/backend/bag"
+	"github.com/dihedron/galley/backend/node"
 )
 
 // visualLine formats te in one line and reads the line from left to right:

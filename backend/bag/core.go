@@ -10,7 +10,7 @@ import (
 	"strconv"
 	"strings"
 
-	pdf "github.com/boxesandglue/baseline-pdf"
+	pdf "github.com/dihedron/galley/pdf"
 )
 
 var (

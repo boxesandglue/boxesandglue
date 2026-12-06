@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/boxesandglue/boxesandglue/backend/bag"
+	"github.com/dihedron/galley/backend/bag"
 )
 
 // raggedWords is a paragraph of n five-glyph words, 30pt each, set ragged

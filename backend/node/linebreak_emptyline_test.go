@@ -3,7 +3,7 @@ package node
 import (
 	"testing"
 
-	"github.com/boxesandglue/boxesandglue/backend/bag"
+	"github.com/dihedron/galley/backend/bag"
 )
 
 // markedList builds a paragraph with nothing to set: each glue sits between

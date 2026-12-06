@@ -5,9 +5,9 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/boxesandglue/boxesandglue/backend/bag"
-	"github.com/boxesandglue/boxesandglue/backend/font"
-	"github.com/boxesandglue/boxesandglue/backend/node"
+	"github.com/dihedron/galley/backend/bag"
+	"github.com/dihedron/galley/backend/font"
+	"github.com/dihedron/galley/backend/node"
 )
 
 // recordingModel sets each line 20pt + 5pt with no glue between, and keeps

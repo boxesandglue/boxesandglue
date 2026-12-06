@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/boxesandglue/boxesandglue/backend/bag"
+	"github.com/dihedron/galley/backend/bag"
 )
 
 // breakIndexes returns the position of each break in the list at head.

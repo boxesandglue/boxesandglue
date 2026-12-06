@@ -4,8 +4,8 @@ import (
 	"io"
 	"testing"
 
-	"github.com/boxesandglue/boxesandglue/backend/bag"
-	"github.com/boxesandglue/boxesandglue/backend/node"
+	"github.com/dihedron/galley/backend/bag"
+	"github.com/dihedron/galley/backend/node"
 )
 
 // A destination in a line sits at the top of the line box, where a

@@ -3,7 +3,7 @@ package frontend
 import (
 	"sort"
 
-	"github.com/boxesandglue/boxesandglue/backend/node"
+	"github.com/dihedron/galley/backend/node"
 )
 
 // isBidiMarker reports whether n is a marker that the bidi reorder moves with

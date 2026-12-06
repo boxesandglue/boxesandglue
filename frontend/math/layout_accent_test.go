@@ -3,7 +3,7 @@ package math
 import (
 	"testing"
 
-	"github.com/boxesandglue/boxesandglue/backend/node"
+	"github.com/dihedron/galley/backend/node"
 )
 
 // TestAccentTop — hat over x. The output must contain both glyphs; the

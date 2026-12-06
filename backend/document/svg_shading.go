@@ -4,10 +4,10 @@ import (
 	"fmt"
 	"strings"
 
-	pdf "github.com/boxesandglue/baseline-pdf"
-	"github.com/boxesandglue/boxesandglue/backend/bag"
-	"github.com/boxesandglue/boxesandglue/backend/color"
-	"github.com/boxesandglue/svgreader"
+	"github.com/dihedron/galley/backend/bag"
+	"github.com/dihedron/galley/backend/color"
+	pdf "github.com/dihedron/galley/pdf"
+	"github.com/dihedron/galley/svgreader"
 )
 
 // pendingShading holds everything needed to materialise a PDF Pattern object

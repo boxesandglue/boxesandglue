@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/boxesandglue/boxesandglue/backend/bag"
+	"github.com/dihedron/galley/backend/bag"
 )
 
 // ligatureWord builds "Schi[fff]ahrt b" with a Disc before the fff ligature

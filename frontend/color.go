@@ -5,8 +5,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/boxesandglue/boxesandglue/backend/bag"
-	"github.com/boxesandglue/boxesandglue/backend/color"
+	"github.com/dihedron/galley/backend/bag"
+	"github.com/dihedron/galley/backend/color"
 )
 
 // DefineColor associates a color with a name for later use. A spot color is

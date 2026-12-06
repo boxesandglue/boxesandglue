@@ -1,8 +1,8 @@
 package node
 
 import (
-	pdf "github.com/boxesandglue/baseline-pdf"
-	"github.com/boxesandglue/boxesandglue/backend/bag"
+	"github.com/dihedron/galley/backend/bag"
+	pdf "github.com/dihedron/galley/pdf"
 )
 
 // An Image contains a reference to the image object.

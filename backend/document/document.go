@@ -15,16 +15,16 @@ import (
 	"strings"
 	"time"
 
-	pdf "github.com/boxesandglue/baseline-pdf"
-	"github.com/boxesandglue/boxesandglue/backend/bag"
-	"github.com/boxesandglue/boxesandglue/backend/color"
-	"github.com/boxesandglue/boxesandglue/backend/font"
-	"github.com/boxesandglue/boxesandglue/backend/lang"
-	"github.com/boxesandglue/boxesandglue/backend/node"
-	"github.com/boxesandglue/boxesandglue/frontend/pdfdraw"
-	"github.com/boxesandglue/boxesandglue/internal/nodearena"
-	"github.com/boxesandglue/svgreader"
 	"github.com/boxesandglue/textshape/ot"
+	"github.com/dihedron/galley/backend/bag"
+	"github.com/dihedron/galley/backend/color"
+	"github.com/dihedron/galley/backend/font"
+	"github.com/dihedron/galley/backend/lang"
+	"github.com/dihedron/galley/backend/node"
+	"github.com/dihedron/galley/frontend/pdfdraw"
+	"github.com/dihedron/galley/internal/nodearena"
+	pdf "github.com/dihedron/galley/pdf"
+	"github.com/dihedron/galley/svgreader"
 )
 
 const (

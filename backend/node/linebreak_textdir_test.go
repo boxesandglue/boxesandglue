@@ -3,7 +3,7 @@ package node
 import (
 	"testing"
 
-	"github.com/boxesandglue/boxesandglue/backend/bag"
+	"github.com/dihedron/galley/backend/bag"
 )
 
 func edgeGlues(hl *HList) (leftskip, lineend *Glue) {

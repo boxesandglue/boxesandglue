@@ -1,7 +1,7 @@
 package math
 
 import (
-	"github.com/boxesandglue/boxesandglue/backend/bag"
+	"github.com/dihedron/galley/backend/bag"
 )
 
 // Spacing codes used inside spacingTable. Stored as int8 so a single byte

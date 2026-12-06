@@ -4,9 +4,9 @@ import (
 	"maps"
 	"math"
 
-	"github.com/boxesandglue/boxesandglue/backend/bag"
-	"github.com/boxesandglue/boxesandglue/backend/font"
-	"github.com/boxesandglue/boxesandglue/frontend/pdfdraw"
+	"github.com/dihedron/galley/backend/bag"
+	"github.com/dihedron/galley/backend/font"
+	"github.com/dihedron/galley/frontend/pdfdraw"
 )
 
 // Direction represents the direction of the node list. This can be horizontal or vertical.

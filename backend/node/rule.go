@@ -1,7 +1,7 @@
 package node
 
 import (
-	"github.com/boxesandglue/boxesandglue/backend/bag"
+	"github.com/dihedron/galley/backend/bag"
 )
 
 // A Rule is a node represents a colored rectangular area.

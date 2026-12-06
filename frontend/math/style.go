@@ -1,8 +1,8 @@
 package math
 
 import (
-	"github.com/boxesandglue/boxesandglue/backend/bag"
 	"github.com/boxesandglue/textshape/ot"
+	"github.com/dihedron/galley/backend/bag"
 )
 
 // MathStyle is the 4-way (display/text/script/scriptscript) × 2-way

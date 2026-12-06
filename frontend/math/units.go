@@ -1,8 +1,8 @@
 package math
 
 import (
-	"github.com/boxesandglue/boxesandglue/backend/bag"
-	"github.com/boxesandglue/boxesandglue/backend/font"
+	"github.com/dihedron/galley/backend/bag"
+	"github.com/dihedron/galley/backend/font"
 )
 
 // fuToSP converts a raw font-unit value (an int16 from the MATH table) to

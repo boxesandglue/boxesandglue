@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	pdf "github.com/boxesandglue/baseline-pdf"
+	pdf "github.com/dihedron/galley/pdf"
 )
 
 func TestFormatPDFVersionMapping(t *testing.T) {

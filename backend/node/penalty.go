@@ -1,7 +1,7 @@
 package node
 
 import (
-	"github.com/boxesandglue/boxesandglue/backend/bag"
+	"github.com/dihedron/galley/backend/bag"
 )
 
 // A Penalty is a valid horizontal or vertical break point. The higher the

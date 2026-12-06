@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/boxesandglue/boxesandglue/backend/bag"
-	"github.com/boxesandglue/boxesandglue/backend/document"
-	"github.com/boxesandglue/boxesandglue/backend/node"
+	"github.com/dihedron/galley/backend/bag"
+	"github.com/dihedron/galley/backend/document"
+	"github.com/dihedron/galley/backend/node"
 )
 
 // markerLine builds the line of a bidi marker test. A string item is a glyph

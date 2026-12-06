@@ -1,6 +1,6 @@
 package frontend
 
-import "github.com/boxesandglue/boxesandglue/backend/color"
+import "github.com/dihedron/galley/backend/color"
 
 var (
 	csscolors = map[string]*color.Color{

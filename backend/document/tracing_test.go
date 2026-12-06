@@ -4,9 +4,9 @@ import (
 	"strings"
 	"testing"
 
-	pdf "github.com/boxesandglue/baseline-pdf"
-	"github.com/boxesandglue/boxesandglue/backend/bag"
-	"github.com/boxesandglue/boxesandglue/backend/node"
+	"github.com/dihedron/galley/backend/bag"
+	"github.com/dihedron/galley/backend/node"
+	pdf "github.com/dihedron/galley/pdf"
 )
 
 // TestHboxTraceRule checks the hbox trace drawing: translucent height and

@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"strings"
 
-	pdf "github.com/boxesandglue/baseline-pdf"
-	"github.com/boxesandglue/boxesandglue/backend/bag"
+	"github.com/dihedron/galley/backend/bag"
+	pdf "github.com/dihedron/galley/pdf"
 )
 
 var (

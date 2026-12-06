@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/boxesandglue/boxesandglue/backend/node"
+	"github.com/dihedron/galley/backend/node"
 )
 
 // emptySequence matches a marked-content sequence with an MCID and nothing in

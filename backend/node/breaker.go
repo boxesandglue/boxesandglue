@@ -1,6 +1,6 @@
 package node
 
-import "github.com/boxesandglue/boxesandglue/backend/bag"
+import "github.com/dihedron/galley/backend/bag"
 
 // A Breaker chooses where a paragraph breaks. Linebreak finds the legal
 // breakpoints, measures, packs and sets the lines, and asks the LineModel,

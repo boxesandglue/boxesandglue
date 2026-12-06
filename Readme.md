@@ -1,4 +1,6 @@
-[![Go reference documentation](https://img.shields.io/badge/doc-go%20reference-73FA79)](https://pkg.go.dev/github.com/boxesandglue/boxesandglue)&nbsp;[![Homepage](https://img.shields.io/badge/homepage-boxesandglue.dev-blue)](https://boxesandglue.dev)&nbsp;[![Explore in Constellation](https://img.shields.io/badge/Explore%20in-Constellation-blue)](https://constellation.speedata.de/#boxesandglue)
+> **galley** is a fork of [boxes and glue](https://github.com/boxesandglue/boxesandglue) by Patrick Gundlach (speedata), developed on its own from here on. See [NOTICE.md](NOTICE.md).
+
+[![Go reference documentation](https://img.shields.io/badge/doc-go%20reference-73FA79)](https://pkg.go.dev/github.com/dihedron/galley)&nbsp;[![Homepage](https://img.shields.io/badge/homepage-boxesandglue.dev-blue)](https://boxesandglue.dev)&nbsp;[![Explore in Constellation](https://img.shields.io/badge/Explore%20in-Constellation-blue)](https://constellation.speedata.de/#boxesandglue)
 
 
 # boxes and glue
@@ -36,12 +38,12 @@ See the [architecture overview](https://boxesandglue.dev/goapi/architecture/) fo
 ## Installation
 
 ```bash
-go get github.com/boxesandglue/boxesandglue
+go get github.com/dihedron/galley
 ```
 
 ## Documentation
 
-The [Go API manual](https://boxesandglue.dev/goapi/) explains fonts, paragraphs, tables, images and the node lists, the [Go reference](https://pkg.go.dev/github.com/boxesandglue/boxesandglue) lists every type and function.
+The [Go API manual](https://boxesandglue.dev/goapi/) explains fonts, paragraphs, tables, images and the node lists, the [Go reference](https://pkg.go.dev/github.com/dihedron/galley) lists every type and function.
 
 ## Contact
 
@@ -50,7 +52,7 @@ mastodon: [@speedata](https://typo.social/@speedata), [@boxesandglue](https://ty
 
 ## Sample code
 
-See the [boxesandglue-examples](https://github.com/boxesandglue/boxesandglue-examples) for code using boxes and glue.
+See the [boxesandglue-examples](https://github.com/dihedron/galley-examples) for code using boxes and glue.
 
 For a starter here is a simple `main.go` to play with. The result is
 
@@ -67,8 +69,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/boxesandglue/boxesandglue/backend/bag"
-	"github.com/boxesandglue/boxesandglue/frontend"
+	"github.com/dihedron/galley/backend/bag"
+	"github.com/dihedron/galley/frontend"
 )
 
 var (
@@ -139,7 +141,7 @@ func main() {
 ```
 
 
-To get a PDF/UA (universal accessibility) document, insert the following lines before `.OutputAt...` and add `"github.com/boxesandglue/boxesandglue/backend/document"` to the import section.
+To get a PDF/UA (universal accessibility) document, insert the following lines before `.OutputAt...` and add `"github.com/dihedron/galley/backend/document"` to the import section.
 
 ```go
 	f.Doc.RootStructureElement = &document.StructureElement{

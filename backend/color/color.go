@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	pdf "github.com/boxesandglue/baseline-pdf"
+	pdf "github.com/dihedron/galley/pdf"
 )
 
 // formatColorComponent renders a 0..1 color component for PDF content

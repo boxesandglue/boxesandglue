@@ -3,7 +3,7 @@ package math
 import (
 	"testing"
 
-	"github.com/boxesandglue/boxesandglue/backend/node"
+	"github.com/dihedron/galley/backend/node"
 )
 
 // TestRadicalWithDegree — ∛x: the degree must be (a) in script-script style

@@ -1,11 +1,11 @@
 package document
 
 import (
-	pdf "github.com/boxesandglue/baseline-pdf"
-	"github.com/boxesandglue/boxesandglue/backend/bag"
-	"github.com/boxesandglue/boxesandglue/backend/color"
-	"github.com/boxesandglue/boxesandglue/backend/node"
-	"github.com/boxesandglue/boxesandglue/frontend/pdfdraw"
+	"github.com/dihedron/galley/backend/bag"
+	"github.com/dihedron/galley/backend/color"
+	"github.com/dihedron/galley/backend/node"
+	"github.com/dihedron/galley/frontend/pdfdraw"
+	pdf "github.com/dihedron/galley/pdf"
 )
 
 // VTrace determines the type of visual tracing

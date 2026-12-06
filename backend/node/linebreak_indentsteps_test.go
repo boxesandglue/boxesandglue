@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/boxesandglue/boxesandglue/backend/bag"
+	"github.com/dihedron/galley/backend/bag"
 )
 
 // leftskipWidths returns each line's leftskip, which carries the left inset

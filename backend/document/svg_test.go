@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/boxesandglue/boxesandglue/backend/bag"
-	"github.com/boxesandglue/boxesandglue/backend/node"
-	"github.com/boxesandglue/svgreader"
+	"github.com/dihedron/galley/backend/bag"
+	"github.com/dihedron/galley/backend/node"
+	"github.com/dihedron/galley/svgreader"
 )
 
 // overflowingSVG has a square that runs past its 100 × 100 viewBox.

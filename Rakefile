@@ -5,7 +5,7 @@ ENV['GOBIN'] = installdir.join("bin").to_s
 
 desc "Build helper program"
 task :helper do
-	sh "go install github.com/boxesandglue/boxesandglue/helper"
+	sh "go install github.com/dihedron/galley/helper"
 end
 
 desc "Create pattern map"

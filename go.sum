@@ -1,11 +1,7 @@
 github.com/andybalholm/brotli v1.2.7 h1:UgafRPGMam5ySHfRkhthMqOFA6IFoeF3D7mWIDLjG5A=
 github.com/andybalholm/brotli v1.2.7/go.mod h1:rzTDkvFWvIrjDXZHkuS16NPggd91W3kUSvPlQ1pLaKY=
-github.com/boxesandglue/baseline-pdf v1.1.37 h1:kIbq+fR/IhdFxz+iicee3TGxLu2DrbL6DtBAPFIpJVQ=
-github.com/boxesandglue/baseline-pdf v1.1.37/go.mod h1:ovezxOuRuw4wb7qREQ/LvPioNIQ/gx8lRMeceVR0vjk=
 github.com/boxesandglue/gofpdi v1.0.26 h1:OGmo9+8bt7pvROmBapIU3CySAKIzOkMWxjsCeMm+bb4=
 github.com/boxesandglue/gofpdi v1.0.26/go.mod h1:UW30y0gG63duS5HQwI0HbKZcYVf1YUU5J4ceiVF0JAc=
-github.com/boxesandglue/svgreader v0.0.10 h1:ZQrTtqVN33Yp182gKTHfGWuGNh20OewDQ2dzGId8W2w=
-github.com/boxesandglue/svgreader v0.0.10/go.mod h1:EGGvqEiNQsKBrnLYqDfMznN044fFcKkCHrXDLYJ56IY=
 github.com/boxesandglue/textshape v0.0.23 h1:i/uiEounH4I5oOkuXFN8Uhv5ak/FM1BWC9/jGFwTLIM=
 github.com/boxesandglue/textshape v0.0.23/go.mod h1:GFrtrbTDuWyIXn0g2p0skIsa/ZPmroRhibmh1SKxPuE=
 github.com/clipperhouse/uax29/v2 v2.7.0 h1:+gs4oBZ2gPfVrKPthwbMzWZDaAFPGYK72F0NJv2v7Vk=
