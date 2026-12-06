@@ -101,6 +101,10 @@ func (p *parser) delimited(open preprocessor.Line) ast.Block {
 			break
 		}
 		b.Name = map[byte]string{'-': "listing", '.': "literal", '+': "pass"}[delim[0]]
+		if delim[0] == '+' && stemStyle(meta.Style) {
+			b.Name = "stem"
+			p.stemNotation(&meta)
+		}
 		if delim[0] != '+' { // the style overrides the delimiter
 			switch meta.Style {
 			case "source", "listing":
@@ -211,6 +215,9 @@ func (p *parser) finishParagraph(first preprocessor.Line, lines []preprocessor.L
 		return verbatim("literal")
 	case style == "pass":
 		return verbatim("pass")
+	case stemStyle(style):
+		p.stemNotation(&meta)
+		return verbatim("stem")
 	case style == "" && len(lines) > 0 && (lines[0].Text[0] == ' ' || lines[0].Text[0] == '\t'):
 		return dedent(span, meta, lines)
 	}
@@ -272,4 +279,24 @@ func dedent(span ast.Span, meta ast.BlockMeta, lines []preprocessor.Line) ast.Bl
 		out[i] = t[min(least, len(t)):]
 	}
 	return &ast.BlockNode{Span: span, BlockMeta: meta, Name: "literal", Lines: strings.Join(out, "\n")}
+}
+
+func stemStyle(style string) bool {
+	return style == "stem" || style == "latexmath" || style == "asciimath"
+}
+
+// stemNotation records the notation of a stem block: the style, or for "stem"
+// the value of the stem attribute (asciimath when it is empty).
+func (p *parser) stemNotation(meta *ast.BlockMeta) {
+	n := meta.Style
+	if n == "stem" {
+		n = "asciimath"
+		if v := p.attrs["stem"]; v == "latexmath" || v == "tex" || v == "latex" {
+			n = "latexmath"
+		}
+	}
+	if meta.Attributes == nil {
+		meta.Attributes = map[string]string{}
+	}
+	meta.Attributes["notation"] = n
 }

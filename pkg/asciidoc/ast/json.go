@@ -93,6 +93,8 @@ func decodeInline(raw json.RawMessage) (Inline, error) {
 		return into(raw, new(Monospace))
 	case "line-break":
 		return into(raw, new(LineBreak))
+	case "ui":
+		return into(raw, new(UI))
 	case "mark":
 		return into(raw, new(Mark))
 	case "superscript":

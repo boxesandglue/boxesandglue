@@ -10,6 +10,8 @@
 // renderer (FR-7).
 package ast
 
+import "strings"
+
 import "fmt"
 
 // MaxDepth is the deepest nesting of nodes Decode accepts.
@@ -190,6 +192,12 @@ func PlainText(in Inlines) string {
 				if n.Visible && len(n.Terms) > 0 {
 					b = append(b, n.Terms[len(n.Terms)-1]...)
 				}
+			case *UI:
+				sep := "+"
+				if n.Name == "menu" {
+					sep = "\u00a0› "
+				}
+				b = append(b, strings.Join(n.Items, sep)...)
 			case *Passthrough:
 				b = append(b, n.Value...)
 			case *Stem:

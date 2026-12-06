@@ -206,6 +206,14 @@ func (p *parser) attach(it *ast.ListItem) {
 			it.Blocks = append(it.Blocks, p.list(m))
 			continue
 		}
+		if n > 0 && (l.Text[0] == ' ' || l.Text[0] == '\t') { // an indented paragraph after a blank line
+			for ; n > 0; n-- {
+				p.next()
+			}
+			p.blocks++
+			it.Blocks = append(it.Blocks, p.block(l))
+			continue
+		}
 		if n > 0 || l.Text != "+" {
 			return
 		}

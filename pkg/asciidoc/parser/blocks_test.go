@@ -167,7 +167,7 @@ func TestLists(t *testing.T) {
 		"delim ends":    {"* a\n----\ncode\n----", "ul([p[a]]) listing<code>"},
 		"attr ends":     {"* a\n[quote]\nq", "ul([p[a]]) quote{p[q]}"},
 		"list attr":     {"[square]\n* a", "ul([p[a]])"},
-		"literal item":  {"* a\n\n  literal", "ul([p[a]]) literal<literal>"},
+		"literal item":  {"* a\n\n  literal", "ul([p[a] literal<literal>])"},
 		"star text":     {"* a *b*", "ul([p[a b]])"},
 	} {
 		t.Run(name, func(t *testing.T) {

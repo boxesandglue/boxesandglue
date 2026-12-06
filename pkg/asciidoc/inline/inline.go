@@ -119,7 +119,7 @@ func (b *builder) node(n ast.Inline) {
 	b.out = append(b.out, n)
 }
 
-const specials = "\\*_`+{(.-<='\n:@[#^~$"
+const specials = "\\*_`+{(.-<='\n:@[#^~$\""
 
 func isWord(r rune) bool { return r == '_' || unicode.IsLetter(r) || unicode.IsDigit(r) }
 
@@ -271,7 +271,13 @@ func (sc *scan) special(b *builder, i, hi, depth int) int {
 			b.node(&ast.LineBreak{Span: sc.span(i-2, i+1)})
 			return i + 1
 		}
-	case '\'':
+	case '"', '\'':
+		if end, ok := sc.curly(b, i, hi, depth); ok {
+			return end
+		}
+		if c == '"' {
+			break
+		}
 		if isWord(sc.prev(i)) && sc.prev(i) != '_' && isWord(sc.at(i+1)) && sc.at(i+1) != '_' {
 			b.add("’", i, i+1)
 			return i + 1

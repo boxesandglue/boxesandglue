@@ -46,6 +46,7 @@ func sample() *Document {
 						&IndexTerm{Span: sp(5), Terms: []string{"a", "b"}, Visible: true},
 						&Passthrough{Span: sp(5), Value: "<b>", Subs: "q"},
 						&Stem{Span: sp(5), Notation: "latexmath", Value: "x^2"},
+						&UI{Span: sp(5), Name: "menu", Items: []string{"F", "S"}},
 					}},
 				},
 			},
@@ -121,7 +122,7 @@ func TestKindsAndSpans(t *testing.T) {
 
 func TestPlainText(t *testing.T) {
 	p := sample().Blocks[0].(*Section).Blocks[6].(*Paragraph)
-	if got := PlainText(p.Content); got != "Some boldcode\n2ixseeAltb<b>x^2" {
+	if got := PlainText(p.Content); got != "Some boldcode\n2ixseeAltb<b>x^2F\u00a0› S" {
 		t.Errorf("PlainText = %q", got)
 	}
 }

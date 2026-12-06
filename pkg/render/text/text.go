@@ -78,7 +78,7 @@ func blocks(ctx context.Context, host render.Host, bs ast.Blocks, parts *[]strin
 			}
 		case *ast.BlockNode:
 			switch b.Name {
-			case "listing", "literal", "pass":
+			case "listing", "literal", "pass", "stem":
 				*parts = append(*parts, b.Lines)
 			default:
 				if b.Name == "admonition" {

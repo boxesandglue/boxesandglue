@@ -325,8 +325,15 @@ func (p *parser) header(doc *ast.Document) {
 			break
 		}
 	}
+	for { // an anchor or attribute list before the title
+		l, ok := p.peek()
+		if !ok || (!anchorRx.MatchString(l.Text) && !attrsRx.MatchString(l.Text)) || !p.metadata(l) {
+			break
+		}
+	}
 	l, _ := p.peek()
 	if m := titleRx.FindStringSubmatch(l.Text); m != nil && len(m[1]) == 1 {
+		p.takeMeta()
 		p.next()
 		title := strings.TrimSpace(m[2])
 		doc.Title = p.inlines(l, len(l.Text)-len(m[2])+1, title)
@@ -408,14 +415,21 @@ func (p *parser) takeMeta() ast.BlockMeta {
 	return m
 }
 
+// specialStyles are the section styles that stand at chapter level in a book.
+var specialStyles = map[string]bool{
+	"preface": true, "colophon": true, "dedication": true, "appendix": true, "glossary": true,
+	"bibliography": true, "index": true, "abstract": true, "chapter": true,
+}
+
 func (p *parser) section(l preprocessor.Line, m []string, level, parent int) *ast.Section {
 	p.next()
 	p.blocks++
 	discrete := p.meta.Style == "discrete" || p.meta.Style == "float"
 	switch {
-	case level == 0 && p.attrs["doctype"] != "book":
-		p.diag(lineSpan(l), "section.level0", "a level 0 section is only for the doctype book: read as level 1")
+	case level == 0 && p.attrs["doctype"] == "book" && specialStyles[p.meta.Style]:
 		level = 1
+	case level == 0 && p.attrs["doctype"] != "book":
+		p.diag(lineSpan(l), "section.level0", "a level 0 section is only for the doctype book")
 	case level < 0 || level > maxSectionLevel:
 		p.diag(lineSpan(l), "section.level", "section level %d is out of range: clamped", level)
 		level = max(0, min(maxSectionLevel, level))

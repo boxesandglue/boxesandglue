@@ -135,3 +135,16 @@ func (n *Passthrough) MarshalJSON() ([]byte, error) {
 	return typed(n.Kind(), (*a)(n))
 }
 func (n *Stem) MarshalJSON() ([]byte, error) { type a Stem; return typed(n.Kind(), (*a)(n)) }
+
+// UI is a user interface macro: kbd (Items are the keys), btn (one label) or
+// menu (the menu, then its items).
+type UI struct {
+	Span  Span     `json:"span"`
+	Name  string   `json:"name"`
+	Items []string `json:"items"`
+}
+
+func (n *UI) Kind() string                 { return "ui" }
+func (n *UI) Pos() Span                    { return n.Span }
+func (*UI) inline()                        {}
+func (n *UI) MarshalJSON() ([]byte, error) { type a UI; return typed(n.Kind(), (*a)(n)) }

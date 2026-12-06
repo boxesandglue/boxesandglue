@@ -23,7 +23,7 @@ var builtin = map[string]string{
 // one name ends another.
 var macroNames = []string{
 	"footnoteref", "footnote", "indexterm2", "indexterm", "latexmath", "asciimath",
-	"mailto", "anchor", "https", "image", "xref", "link", "http", "file", "pass", "stem", "ftp", "irc",
+	"mailto", "anchor", "kbd", "btn", "menu", "https", "image", "xref", "link", "http", "file", "pass", "stem", "ftp", "irc",
 }
 
 // charge takes n from the work budget; false means it is spent.
@@ -249,6 +249,11 @@ func (sc *scan) macro(name string, start, i, hi, depth int) (int, ast.Inline) {
 			return 0, nil
 		}
 		return end, &ast.IndexTerm{Span: sp, Terms: terms, Visible: name == "indexterm2"}
+	case "kbd", "btn", "menu":
+		if _, ok := sc.lookup("experimental"); !ok {
+			return 0, nil
+		}
+		return end, uiNode(sp, name, target, unescapeBracket(body))
 	case "pass":
 		return end, &ast.Passthrough{Span: sp, Value: unescapeBracket(body), Subs: target}
 	case "stem", "latexmath", "asciimath":
@@ -573,3 +578,55 @@ func (sc *scan) dash(b *builder, i, hi int) (int, bool) {
 }
 
 func asciiAlnum(r rune) bool { return r < 128 && (unicode.IsLetter(r) || unicode.IsDigit(r)) }
+
+// curly handles "`text`" and '`text`': curved quotes (F-4).
+func (sc *scan) curly(b *builder, i, hi, depth int) (int, bool) {
+	s := sc.s
+	q := s[i]
+	if i+2 >= hi || s[i+1] != '`' || isWord(sc.prev(i)) || unicode.IsSpace(sc.at(i+2)) {
+		return 0, false
+	}
+	j := sc.find("`"+string(q), i+2, hi)
+	for j >= 0 && (unicode.IsSpace(sc.prev(j)) || isWord(sc.at(j+2))) {
+		j = sc.find("`"+string(q), j+1, hi)
+	}
+	if j < 0 {
+		return 0, false
+	}
+	open, shut := "“", "”"
+	if q == '\'' {
+		open, shut = "‘", "’"
+	}
+	b.add(open, i, i+2)
+	for _, n := range sc.run(i+2, j, depth+1) {
+		b.node(n)
+	}
+	b.add(shut, j, j+2)
+	return j + 2, true
+}
+
+// uiNode reads kbd:[Ctrl+T], btn:[OK] and menu:File[Save > Open].
+func uiNode(sp ast.Span, name, target, body string) ast.Inline {
+	u := &ast.UI{Span: sp, Name: name}
+	switch name {
+	case "kbd":
+		for _, k := range strings.Split(body, "+") {
+			if k = strings.TrimSpace(k); k != "" {
+				u.Items = append(u.Items, k)
+			}
+		}
+		if len(u.Items) == 0 && strings.TrimSpace(body) != "" { // a lone "+"
+			u.Items = []string{strings.TrimSpace(body)}
+		}
+	case "btn":
+		u.Items = []string{strings.TrimSpace(body)}
+	default:
+		u.Items = []string{target}
+		for _, k := range strings.Split(body, ">") {
+			if k = strings.TrimSpace(k); k != "" {
+				u.Items = append(u.Items, k)
+			}
+		}
+	}
+	return u
+}

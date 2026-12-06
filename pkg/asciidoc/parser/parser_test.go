@@ -100,12 +100,24 @@ func TestSectionProblems(t *testing.T) {
 		t.Errorf("skip: %v", d)
 	}
 	doc, d := parse(t, "text\n\n= Zero\n\nx", Options{})
-	if len(d) != 1 || d[0].Code != "section.level0" || doc.Blocks[1].(*ast.Section).Level != 1 {
+	if len(d) != 1 || d[0].Code != "section.level0" || doc.Blocks[1].(*ast.Section).Level != 0 {
 		t.Errorf("level 0: %v", d)
 	}
 	_, d = parse(t, "text\n\n= Zero\n\nx", Options{Doctype: "book"})
 	if len(d) != 0 {
 		t.Errorf("level 0 in a book: %v", d)
+	}
+	// F-1: a special section at level 0 in a book is a chapter-level section
+	for _, style := range []string{"preface", "appendix", "colophon", "chapter"} {
+		doc, d = parse(t, "= T\n\n["+style+"]\n= Special\n\n=== Sub\n\nx", Options{Doctype: "book"})
+		sec, ok := doc.Blocks[0].(*ast.Section)
+		if !ok || sec.Level != 1 || len(d) != 0 {
+			t.Errorf("%s at level 0 in a book: %v", style, d)
+		}
+	}
+	doc, _ = parse(t, "= T\n\n[appendix]\n= Special\n\nx", Options{})
+	if sec := doc.Blocks[0].(*ast.Section); sec.Level != 0 {
+		t.Errorf("outside a book the level stays: %d", sec.Level)
 	}
 	doc, d = parse(t, ":leveloffset: 10\n\n== A", Options{})
 	if len(d) != 1 || doc.Blocks[0].(*ast.Section).Level != 5 {

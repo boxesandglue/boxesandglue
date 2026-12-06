@@ -121,6 +121,14 @@ func TestMacros(t *testing.T) {
 		{"M-12", `\+++x+++`, "+++x+++"},
 		{"M-12", `\$$x$$`, "$$x$$"},
 		{"M-12", `\ok`, `\ok`},
+		// F-4 curved quotes
+		{"F-4", "\"`a b`\"", "“a b”"},
+		{"F-4", "'`a`' and \"`*b*`\"", "‘a’ and “[strong b]”"},
+		{"F-4", "\"`open", "\"`open"},
+		{"F-4", "say \"` x`\"", "say \"` x`\""},
+		{"F-4", "a\"`b`\"", "a\"[code b]\""},
+		{"F-4", "\"`a`\"b", "\"[code a]\"b"},
+		{"F-4", "plain \"quotes\" and 'single'", "plain \"quotes\" and 'single'"},
 		// M-13 bounds
 		{"M-13", `link:x[a\]b]`, "[link x a]b]"},
 	} {
@@ -128,6 +136,26 @@ func TestMacros(t *testing.T) {
 		if got != tc.want {
 			t.Errorf("%s %q = %q, want %q (diagnostics %v)", tc.name, tc.in, got, tc.want, d)
 		}
+	}
+}
+
+func TestUIMacros(t *testing.T) {
+	on := attrs{"experimental": ""}
+	for _, tc := range []struct{ in, want string }{
+		{"press kbd:[Ctrl+Alt+T]", "press [kbd Ctrl|Alt|T]"},
+		{"kbd:[+]", "[kbd +]"},
+		{"btn:[OK]", "[btn OK]"},
+		{"menu:File[Save > Save As]", "[menu File|Save|Save As]"},
+		{"menu:File[]", "[menu File]"},
+		{`\kbd:[x]`, "kbd:[x]"},
+		{"kbd:[]", "[kbd ]"},
+	} {
+		if got, _ := parse(t, tc.in, on); got != tc.want {
+			t.Errorf("%q = %q, want %q", tc.in, got, tc.want)
+		}
+	}
+	if got, _ := parse(t, "kbd:[x] btn:[y]", nil); got != "kbd:[x] btn:[y]" {
+		t.Errorf("without experimental: %q", got)
 	}
 }
 

@@ -64,6 +64,8 @@ func show(in ast.Inlines) string {
 				nt = ":" + n.Notation
 			}
 			sb.WriteString("[stem" + nt + " " + n.Value + "]")
+		case *ast.UI:
+			sb.WriteString("[" + n.Name + " " + strings.Join(n.Items, "|") + "]")
 		case *ast.LineBreak:
 			sb.WriteString("<br>")
 		}
