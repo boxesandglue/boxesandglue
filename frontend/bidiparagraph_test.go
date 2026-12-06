@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/boxesandglue/boxesandglue/backend/bag"
-	"github.com/boxesandglue/boxesandglue/backend/node"
+	"github.com/dihedron/galley/backend/bag"
+	"github.com/dihedron/galley/backend/node"
 )
 
 // visualLine formats te in one line and reads the line from left to right:
@@ -93,7 +93,7 @@ func TestBidiParagraphLevels(t *testing.T) {
 		// with the number is reversed as a whole.
 		{"number in RTL run", paragraph(DirectionLTR, "abc אבג 123 דהו xyz"), "abc והד 123 גבא xyz"},
 		{"number after a span", paragraph(DirectionLTR, "abc ", span("אבג"), " 123 דהו xyz"), "abc והד 123 גבא xyz"},
-		{"soft hyphen in the number", paragraph(DirectionLTR, "abc אבג 1­23 דהו xyz"), "abc והד 123 גבא xyz"},
+		{"soft hyphen in the number", paragraph(DirectionLTR, "abc אבג 1\u00ad23 דהו xyz"), "abc והד 123 גבא xyz"},
 		{"LTR with number in RTL", paragraph(DirectionRTL, "אבג abc 123 דהו"), "והד abc 123 גבא"},
 		// A box and the padding of an inline box take the level of
 		// the text around them.
@@ -121,7 +121,7 @@ func TestDetectParagraphDirectionFirstStrong(t *testing.T) {
 		{"123 abc", DirectionLTR},
 		{"123\nאבג", DirectionRTL},
 		{"123", DirectionLTR},
-		{"⁧abc⁩ אבג", DirectionRTL},
+		{"\u2067abc\u2069 אבג", DirectionRTL},
 	} {
 		te := NewText()
 		te.Items = append(te.Items, tc.text)

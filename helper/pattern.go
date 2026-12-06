@@ -60,9 +60,7 @@ var filemapping = map[string]string{
 
 func langNameToVarName(lang string) string {
 	ret := []string{}
-	for _, ln := range strings.Split(lang, "_") {
-		ret = append(ret, ln)
-	}
+	ret = append(ret, strings.Split(lang, "_")...)
 	return strings.Join(ret, "")
 }
 

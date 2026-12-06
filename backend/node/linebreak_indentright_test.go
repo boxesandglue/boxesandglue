@@ -3,7 +3,7 @@ package node
 import (
 	"testing"
 
-	"github.com/boxesandglue/boxesandglue/backend/bag"
+	"github.com/dihedron/galley/backend/bag"
 )
 
 // buildWords lays out words of uniform glyphs separated by interword glue.

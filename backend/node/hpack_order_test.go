@@ -3,7 +3,7 @@ package node
 import (
 	"testing"
 
-	"github.com/boxesandglue/boxesandglue/backend/bag"
+	"github.com/dihedron/galley/backend/bag"
 )
 
 // glueRow is two glues of 10pt that shrink by 4pt each. The first one also

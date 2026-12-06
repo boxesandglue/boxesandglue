@@ -1,8 +1,8 @@
 package document
 
 import (
+	"bytes"
 	"fmt"
-	"io"
 	"strings"
 )
 
@@ -10,11 +10,11 @@ import (
 // It supports elements, attributes, text content, processing instructions,
 // and automatic indentation.
 type xmlWriter struct {
-	w     io.Writer
+	w     *bytes.Buffer
 	depth int
 }
 
-func newXMLWriter(w io.Writer) *xmlWriter {
+func newXMLWriter(w *bytes.Buffer) *xmlWriter {
 	return &xmlWriter{w: w}
 }
 

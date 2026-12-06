@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/boxesandglue/boxesandglue/backend/font"
-	"github.com/boxesandglue/boxesandglue/backend/node"
+	"github.com/dihedron/galley/backend/font"
+	"github.com/dihedron/galley/backend/node"
 )
 
 // A font with a synthetic slant shears its glyphs through the text matrix, and

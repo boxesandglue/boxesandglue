@@ -4,8 +4,8 @@ import (
 	"bytes"
 	"testing"
 
-	"github.com/boxesandglue/boxesandglue/backend/bag"
-	"github.com/boxesandglue/boxesandglue/backend/node"
+	"github.com/dihedron/galley/backend/bag"
+	"github.com/dihedron/galley/backend/node"
 )
 
 // gapsOf returns the empty room left and right of the glyphs of a line.

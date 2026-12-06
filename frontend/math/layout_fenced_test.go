@@ -3,7 +3,7 @@ package math
 import (
 	"testing"
 
-	"github.com/boxesandglue/boxesandglue/backend/node"
+	"github.com/dihedron/galley/backend/node"
 )
 
 // countGlyphs walks a node list and counts Glyph nodes.

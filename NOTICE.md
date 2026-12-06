@@ -1,0 +1,20 @@
+# Notice
+
+galley is a fork of [boxes and glue](https://github.com/boxesandglue/boxesandglue), a PDF typesetting library in the spirit of TeX's algorithms, written by Patrick Gundlach (speedata). Its line breaking, node model, tables, tagged PDF, PDF/A and PDF/UA support, and much more, are his work, and galley would not exist without it. Thank you.
+
+From the fork point on, galley is developed independently: it takes no upstream pull requests and keeps no API compatibility. The upstream history is kept in the git log.
+
+## Origins and licences
+
+| Part | Origin | Licence | Where |
+| :--- | :--- | :--- | :--- |
+| Typesetting library | [boxesandglue/boxesandglue](https://github.com/boxesandglue/boxesandglue), Copyright 2022 Patrick Gundlach, speedata | Modified BSD | `License.md` |
+| PDF writer | [boxesandglue/baseline-pdf](https://github.com/boxesandglue/baseline-pdf) v1.1.37, same author; its PNG decoder is adapted from [gopdf](https://github.com/signintech/gopdf) (MIT) | Modified BSD | `pdf/License.md`, `pdf/pngdec.go` |
+| SVG reader | [boxesandglue/svgreader](https://github.com/boxesandglue/svgreader) v0.0.10, same author | Modified BSD | `svgreader/License.md` |
+| Bidirectional text | Adapted from the Go project's `golang.org/x/text/unicode/bidi`, Copyright 2015 The Go Authors | BSD-3-Clause | `backend/text/bidi/LICENSE` |
+| Hyphenation engine | Copied from [speedata/hyphenation](https://github.com/speedata/hyphenation) v1.0.5 (Patrick Gundlach), then changed to match single-letter patterns | CC0 | `hyphenation/LICENCE.md` |
+| Hyphenation patterns | TeX `hyph-utf8` collection, via CTAN; the licence differs by language | to be listed per language | `frontend/hyphenationpatterns.go` (see the audit, finding 5) |
+
+## Dependencies kept outside the repository
+
+`github.com/boxesandglue/textshape` (a HarfBuzz port, MIT), `github.com/boxesandglue/gofpdi` (MIT), `github.com/speedata/pdfdisassembler` (MIT), `github.com/speedata/optionparser` (MIT), `github.com/clipperhouse/uax29` (MIT), `github.com/google/uuid` (BSD-3-Clause), `github.com/andybalholm/brotli` (MIT). The Go module cache holds each licence file.

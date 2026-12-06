@@ -1,14 +1,14 @@
 package document
 
 import (
+	"bytes"
 	"fmt"
-	"io"
 	"maps"
 	"slices"
 
-	pdf "github.com/boxesandglue/baseline-pdf"
-	"github.com/boxesandglue/boxesandglue/backend/bag"
-	"github.com/boxesandglue/boxesandglue/backend/node"
+	"github.com/dihedron/galley/backend/bag"
+	"github.com/dihedron/galley/backend/node"
+	pdf "github.com/dihedron/galley/pdf"
 )
 
 // Opacity is the attribute key of a VList that is painted as one object with
@@ -35,7 +35,7 @@ type groupForm struct {
 // objectContext knows about the graphics state, which the Do of the form
 // restores.
 type groupState struct {
-	s                 io.Writer
+	s                 *bytes.Buffer
 	form              *groupForm
 	usedFaces         map[*pdf.Face]bool
 	usedImages        map[*pdf.Imagefile]bool
@@ -230,11 +230,9 @@ func (oc *objectContext) paintDeferredFrom(start int) {
 // as well.
 func (oc *objectContext) materializeGroupResources(form *pdf.Form) error {
 	d := oc.p.document
-	for _, f := range slices.SortedFunc(maps.Keys(oc.usedFaces), func(a, b *pdf.Face) int {
+	form.Faces = append(form.Faces, slices.SortedFunc(maps.Keys(oc.usedFaces), func(a, b *pdf.Face) int {
 		return a.FaceID - b.FaceID
-	}) {
-		form.Faces = append(form.Faces, f)
-	}
+	})...)
 	for img := range oc.usedImages {
 		form.Images = append(form.Images, img)
 		d.placedImages[img] = true

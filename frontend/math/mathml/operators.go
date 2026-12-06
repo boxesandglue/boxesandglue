@@ -1,6 +1,6 @@
 package mathml
 
-import "github.com/boxesandglue/boxesandglue/frontend/math"
+import "github.com/dihedron/galley/frontend/math"
 
 // opClasses is the minimal operator dictionary that drives <mo> classification.
 // Entries follow the W3C MathML Operator Dictionary (Appendix C of MathML 3),

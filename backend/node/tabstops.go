@@ -4,7 +4,7 @@ import (
 	"cmp"
 	"slices"
 
-	"github.com/boxesandglue/boxesandglue/backend/bag"
+	"github.com/dihedron/galley/backend/bag"
 )
 
 // TabAlign is how the text after a tab lines up with the stop.

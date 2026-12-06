@@ -26,10 +26,10 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/boxesandglue/boxesandglue/backend/font"
-	"github.com/boxesandglue/boxesandglue/backend/node"
-	"github.com/boxesandglue/boxesandglue/frontend/math"
 	"github.com/boxesandglue/textshape/ot"
+	"github.com/dihedron/galley/backend/font"
+	"github.com/dihedron/galley/backend/node"
+	"github.com/dihedron/galley/frontend/math"
 )
 
 // Parse reads a MathML <math> fragment from src and returns the math-item

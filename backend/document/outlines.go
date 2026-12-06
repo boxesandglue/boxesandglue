@@ -1,6 +1,6 @@
 package document
 
-import pdf "github.com/boxesandglue/baseline-pdf"
+import pdf "github.com/dihedron/galley/pdf"
 
 // GetNumDest returns the PDF destination object with the internal number.
 func (pw *PDFDocument) GetNumDest(num int) NumDest {
@@ -14,5 +14,4 @@ type NumDest struct {
 	Num              int
 	X                float64
 	Y                float64
-	objectnumber     pdf.Objectnumber
 }

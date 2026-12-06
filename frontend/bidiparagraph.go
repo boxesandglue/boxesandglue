@@ -4,10 +4,10 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/boxesandglue/boxesandglue/backend/font"
-	"github.com/boxesandglue/boxesandglue/backend/node"
-	"github.com/boxesandglue/boxesandglue/backend/text/bidi"
 	"github.com/boxesandglue/textshape/ot"
+	"github.com/dihedron/galley/backend/font"
+	"github.com/dihedron/galley/backend/node"
+	"github.com/dihedron/galley/backend/text/bidi"
 )
 
 // The bidi levels of a paragraph are resolved once, over the whole text of

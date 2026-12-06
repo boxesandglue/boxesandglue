@@ -7,11 +7,11 @@ import (
 	"strings"
 	"testing"
 
-	pdf "github.com/boxesandglue/baseline-pdf"
-	"github.com/boxesandglue/boxesandglue/backend/bag"
-	"github.com/boxesandglue/boxesandglue/backend/font"
-	"github.com/boxesandglue/boxesandglue/frontend/math"
 	"github.com/boxesandglue/textshape/ot"
+	"github.com/dihedron/galley/backend/bag"
+	"github.com/dihedron/galley/backend/font"
+	"github.com/dihedron/galley/frontend/math"
+	pdf "github.com/dihedron/galley/pdf"
 )
 
 // loadMathFont mirrors the helper in the parent math package — re-implemented

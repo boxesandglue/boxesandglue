@@ -6,10 +6,10 @@ import (
 	"testing"
 	"weak"
 
-	pdf "github.com/boxesandglue/baseline-pdf"
-	"github.com/boxesandglue/boxesandglue/backend/bag"
-	"github.com/boxesandglue/boxesandglue/backend/document"
-	"github.com/boxesandglue/boxesandglue/backend/font"
+	"github.com/dihedron/galley/backend/bag"
+	"github.com/dihedron/galley/backend/document"
+	"github.com/dihedron/galley/backend/font"
+	pdf "github.com/dihedron/galley/pdf"
 )
 
 // TestGlyphHasInkKeepsNoFace checks that asking a font for the ink of its

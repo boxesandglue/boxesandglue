@@ -65,9 +65,9 @@ func TestRunLevels(t *testing.T) {
 		},
 		{
 			name: "explicit isolate",
-			text: "abc ⁧אבג ⁦xyz⁩⁩ def",
+			text: "abc \u2067אבג \u2066xyz\u2069\u2069 def",
 			opts: []Option{DefaultDirection(LeftToRight)},
-			runs: []wantRun{{"abc ⁧", 0}, {"אבג ⁦", 1}, {"xyz", 2}, {"⁩", 1}, {"⁩ def", 0}},
+			runs: []wantRun{{"abc \u2067", 0}, {"אבג \u2066", 1}, {"xyz", 2}, {"\u2069", 1}, {"\u2069 def", 0}},
 		},
 	}
 	for _, tc := range testcases {
@@ -92,7 +92,7 @@ func TestParagraphLevel(t *testing.T) {
 		{"אבג", nil, 1},
 		{"2026 שנה טובה", nil, 1},
 		{"123 abc", nil, 0},
-		{"⁧abc⁩ אבג", nil, 1}, // isolates are skipped
+		{"\u2067abc\u2069 אבג", nil, 1}, // isolates are skipped
 		{"123", nil, 0},
 		{"123", []Option{DefaultDirection(RightToLeft)}, 1},
 		{"abc", []Option{DefaultDirection(RightToLeft)}, 1},
@@ -110,9 +110,9 @@ func TestParagraphLevel(t *testing.T) {
 		{"abc", LeftToRight},
 		{"2026 שנה", RightToLeft},
 		{"123 !", Neutral},
-		{"⁧abc⁩", Neutral},
-		{"⁧abc⁩ אבג", RightToLeft},
-		{"⁧abc", Neutral}, // an isolate without PDI runs to the end
+		{"\u2067abc\u2069", Neutral},
+		{"\u2067abc\u2069 אבג", RightToLeft},
+		{"\u2067abc", Neutral}, // an isolate without PDI runs to the end
 	} {
 		var p Paragraph
 		p.SetString(tc.text)

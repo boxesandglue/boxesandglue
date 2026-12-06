@@ -4,8 +4,8 @@ import (
 	"io"
 	"testing"
 
-	"github.com/boxesandglue/boxesandglue/backend/bag"
-	"github.com/boxesandglue/boxesandglue/backend/node"
+	"github.com/dihedron/galley/backend/bag"
+	"github.com/dihedron/galley/backend/node"
 )
 
 // inkSpaceNodes returns the node list of text set in testdata/ink-space.ttf,

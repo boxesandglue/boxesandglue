@@ -1,9 +1,9 @@
 package math
 
 import (
-	"github.com/boxesandglue/boxesandglue/backend/bag"
-	"github.com/boxesandglue/boxesandglue/backend/node"
 	"github.com/boxesandglue/textshape/ot"
+	"github.com/dihedron/galley/backend/bag"
+	"github.com/dihedron/galley/backend/node"
 )
 
 // layoutAtom lowers a MathAtom (nucleus + optional sub/sup) to an HList.
@@ -466,7 +466,7 @@ func placeSubSup(a *MathAtom, nuc *node.HList, style MathStyle, ctx *engineCtx) 
 	if spaceAfter > 0 {
 		k := node.NewKern()
 		k.Kern = spaceAfter
-		head, tail = appendNode(head, tail, k)
+		head, _ = appendNode(head, tail, k)
 		width += spaceAfter
 	}
 

@@ -3,8 +3,8 @@ package frontend
 import (
 	"testing"
 
-	"github.com/boxesandglue/boxesandglue/backend/bag"
-	"github.com/boxesandglue/boxesandglue/backend/node"
+	"github.com/dihedron/galley/backend/bag"
+	"github.com/dihedron/galley/backend/node"
 )
 
 // spaceNode is a glue or rule of a node list, the way a space is set.

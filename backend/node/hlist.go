@@ -1,7 +1,7 @@
 package node
 
 import (
-	"github.com/boxesandglue/boxesandglue/backend/bag"
+	"github.com/dihedron/galley/backend/bag"
 )
 
 // A HList is a container for a list which items are placed horizontally next to

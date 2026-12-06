@@ -6,10 +6,10 @@ import (
 	"os"
 	"testing"
 
-	"github.com/boxesandglue/boxesandglue/backend/bag"
-	"github.com/boxesandglue/boxesandglue/backend/document"
-	"github.com/boxesandglue/boxesandglue/backend/font"
 	"github.com/boxesandglue/textshape/ot"
+	"github.com/dihedron/galley/backend/bag"
+	"github.com/dihedron/galley/backend/document"
+	"github.com/dihedron/galley/backend/font"
 )
 
 // TestInterwordSpaceFromFont checks that a font's interword glue comes from its

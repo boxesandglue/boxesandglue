@@ -1,6 +1,6 @@
 package node
 
-import "github.com/boxesandglue/boxesandglue/backend/bag"
+import "github.com/dihedron/galley/backend/bag"
 
 // A Disc represents a hyphenation point. A line that breaks here ends with
 // Pre and the next one starts with Post. Without a break the Disc sets

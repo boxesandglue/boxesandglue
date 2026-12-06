@@ -11,12 +11,12 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/boxesandglue/boxesandglue/backend/bag"
-	"github.com/boxesandglue/boxesandglue/backend/document"
-	"github.com/boxesandglue/boxesandglue/backend/font"
-	"github.com/boxesandglue/boxesandglue/backend/lang"
-	"github.com/boxesandglue/boxesandglue/backend/node"
-	"github.com/speedata/hyphenation"
+	"github.com/dihedron/galley/backend/bag"
+	"github.com/dihedron/galley/backend/document"
+	"github.com/dihedron/galley/backend/font"
+	"github.com/dihedron/galley/backend/lang"
+	"github.com/dihedron/galley/backend/node"
+	"github.com/dihedron/galley/hyphenation"
 )
 
 func TestLoadLang(t *testing.T) {
@@ -618,5 +618,65 @@ func TestSplitLigatureShapesLikeItsRun(t *testing.T) {
 	lig := d.Next().(*node.Glyph)
 	if sh := d.Pre.(*node.Glyph).Shaping; sh == nil || sh != lig.Shaping || sh.LetterSpacing != bag.MustSP("1pt") {
 		t.Errorf("Pre has shaping %+v, want the ligature's %+v", sh, lig.Shaping)
+	}
+}
+
+// Language tags come as BCP 47 ("it-IT"), as POSIX ("it_IT") and in any case.
+// Each must reach the pattern set of its language: before, the hyphen form
+// found none and gave a hyphenator that never hyphenates, without a word.
+func TestLanguageTagsFindTheirPatterns(t *testing.T) {
+	for tag, want := range map[string]string{
+		"it": "it", "it-IT": "it", "it_IT": "it", "IT-it": "it", "It": "it",
+		"en": "en", "en-US": "enus", "en_us": "enus", "en-GB": "engb", "en-AU": "en",
+		"de-AT": "de", "pt-BR": "pt", "nb-NO": "nb", "de-DE-1996": "de",
+	} {
+		if got, ok := patternSet(tag); !ok || got != want {
+			t.Errorf("patternSet(%q) = %q, %v; want %q", tag, got, ok, want)
+		}
+		if !IsHyphenationSupported(tag) {
+			t.Errorf("IsHyphenationSupported(%q) = false", tag)
+		}
+	}
+	for _, tag := range []string{"", "xx", "xx-YY", "-", "_it", "zh-Hans"} {
+		if got, ok := patternSet(tag); ok {
+			t.Errorf("patternSet(%q) = %q; want no patterns", tag, got)
+		}
+		if IsHyphenationSupported(tag) {
+			t.Errorf("IsHyphenationSupported(%q) = true", tag)
+		}
+	}
+}
+
+func TestRegionalTagHyphenatesLikeItsLanguage(t *testing.T) {
+	const word = "nazionalizzazione"
+	plain, err := GetLanguage("it")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := plain.Hyphenate(word)
+	if len(want) == 0 {
+		t.Fatal("the Italian patterns find no break in the test word")
+	}
+	for _, tag := range []string{"it-IT", "it_IT", "IT-it"} {
+		l, err := GetLanguage(tag)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := l.Hyphenate(word); !slices.Equal(got, want) {
+			t.Errorf("GetLanguage(%q).Hyphenate = %v, want %v", tag, got, want)
+		}
+	}
+	if l, err := GetLanguage("xx-YY"); err != nil || len(l.Hyphenate(word)) != 0 {
+		t.Errorf("an unknown language must give a hyphenator that never breaks, got %v, %v", l, err)
+	}
+}
+
+// A debug dump of a structure it does not know says so; it used to panic.
+func TestDebugTextDoesNotPanicOnUnknownItems(t *testing.T) {
+	ts := NewText()
+	ts.Items = []any{"a", 42}
+	out := DebugText(ts)
+	if !strings.Contains(out, "unknown item type int") {
+		t.Fatalf("no reason in the dump:\n%s", out)
 	}
 }

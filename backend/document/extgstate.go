@@ -1,7 +1,7 @@
 package document
 
 import (
-	pdf "github.com/boxesandglue/baseline-pdf"
+	pdf "github.com/dihedron/galley/pdf"
 )
 
 // materializeExtGStates writes each requested graphics state as an indirect

@@ -6,8 +6,8 @@ import (
 	"os"
 	"testing"
 
-	"github.com/boxesandglue/boxesandglue/backend/bag"
-	"github.com/boxesandglue/boxesandglue/backend/font"
+	"github.com/dihedron/galley/backend/bag"
+	"github.com/dihedron/galley/backend/font"
 )
 
 // A source's MetricsOverride replaces its face's ascent, descent and line gap

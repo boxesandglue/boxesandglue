@@ -3,7 +3,7 @@ package frontend
 import (
 	"fmt"
 
-	"github.com/boxesandglue/boxesandglue/backend/node"
+	"github.com/dihedron/galley/backend/node"
 )
 
 type callbackType int

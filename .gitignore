@@ -1,3 +1,14 @@
 /.vscode
 /playground
 /bin
+
+# build output
+dist/
+build/
+coverage.txt
+coverage.html
+*.test
+*.out
+.env
+go.work
+go.work.sum

@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/boxesandglue/boxesandglue/backend/bag"
-	"github.com/boxesandglue/boxesandglue/backend/font"
-	"github.com/boxesandglue/boxesandglue/backend/node"
+	"github.com/dihedron/galley/backend/bag"
+	"github.com/dihedron/galley/backend/font"
+	"github.com/dihedron/galley/backend/node"
 )
 
 // vbox stacks nodes in a VList.
@@ -92,7 +92,7 @@ func TestPaintLastPaintsAfterSiblings(t *testing.T) {
 	first, firstAt := fillPos(t, marked, "1cm")
 	second, secondAt := fillPos(t, marked, "2cm")
 	third, thirdAt := fillPos(t, marked, "3cm")
-	if !(second < third && third < first) {
+	if second >= third || third >= first {
 		t.Errorf("paint order: want 2cm, 3cm, then the marked 1cm; got positions %d, %d, %d in\n%s", first, second, third, marked)
 	}
 	for wd, got := range map[string]string{"1cm": firstAt, "2cm": secondAt, "3cm": thirdAt} {
@@ -110,7 +110,7 @@ func TestPaintLastNested(t *testing.T) {
 	inner, _ := fillPos(t, stream, "1cm")
 	rest, _ := fillPos(t, stream, "2cm")
 	sibling, _ := fillPos(t, stream, "3cm")
-	if !(sibling < rest && rest < inner) {
+	if sibling >= rest || rest >= inner {
 		t.Errorf("paint order: want 3cm, the outer box's 2cm, then the inner 1cm; got positions %d, %d, %d in\n%s", sibling, rest, inner, stream)
 	}
 }

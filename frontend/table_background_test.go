@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/boxesandglue/boxesandglue/backend/color"
-	"github.com/boxesandglue/boxesandglue/backend/node"
+	"github.com/dihedron/galley/backend/color"
+	"github.com/dihedron/galley/backend/node"
 )
 
 // cellBackground returns the operators of the background of a cell, "" if it

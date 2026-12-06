@@ -1,8 +1,8 @@
 package math
 
 import (
-	"github.com/boxesandglue/boxesandglue/backend/bag"
-	"github.com/boxesandglue/boxesandglue/backend/font"
+	"github.com/dihedron/galley/backend/bag"
+	"github.com/dihedron/galley/backend/font"
 )
 
 // fuToSP converts a raw font-unit value (an int16 from the MATH table) to
@@ -39,15 +39,6 @@ func spToFU(sp, size bag.ScaledPoint, upem int) uint16 {
 		return 65535
 	}
 	return uint16(fu)
-}
-
-// mu computes 1 math-unit in scaled points at the given body size: by TeX
-// convention 1 mu = 1/18 em. The em is the unscaled body size, NOT the
-// style-scaled size — TeX's `\thinmuskip` etc. use the surrounding text size,
-// which for math means the math-list's nominal Size (= the font's Size in
-// our setup, since the user picks one math font instance per list).
-func mu(size bag.ScaledPoint) bag.ScaledPoint {
-	return size / 18
 }
 
 // upemOf is a small accessor that hides the lookup chain

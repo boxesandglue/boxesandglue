@@ -1,7 +1,7 @@
 package node
 
 import (
-	"github.com/boxesandglue/boxesandglue/backend/lang"
+	"github.com/dihedron/galley/backend/lang"
 )
 
 // A Lang is a node that sets the current language.

@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/boxesandglue/boxesandglue/backend/bag"
-	"github.com/boxesandglue/boxesandglue/backend/color"
+	"github.com/dihedron/galley/backend/bag"
+	"github.com/dihedron/galley/backend/color"
 )
 
 // Object represents a set of PDF instructions to draw a PDF graphic
@@ -90,8 +90,7 @@ func (pd *Object) Lineto(x, y bag.ScaledPoint) *Object {
 func (pd *Object) Circle(x, y, radiusX, radiusY bag.ScaledPoint) *Object {
 	circleBezier := 0.551915024494
 
-	shiftDown, shiftRight := -1*radiusY-y, -radiusX+x
-	shiftDown = y - radiusY
+	shiftDown, shiftRight := y-radiusY, -radiusX+x
 	dx := bag.ScaledPointFromFloat(radiusX.ToPT() * (1 - circleBezier))
 	dy := bag.ScaledPointFromFloat(radiusY.ToPT() * (1 - circleBezier))
 

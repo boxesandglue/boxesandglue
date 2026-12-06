@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/boxesandglue/boxesandglue/backend/bag"
+	"github.com/dihedron/galley/backend/bag"
 )
 
 // trailingModel and halfModel are the built-in leading as LineModels.

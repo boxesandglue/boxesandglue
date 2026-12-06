@@ -4,9 +4,9 @@ import (
 	"sync"
 	"unicode"
 
-	pdf "github.com/boxesandglue/baseline-pdf"
-	"github.com/boxesandglue/boxesandglue/backend/bag"
 	"github.com/boxesandglue/textshape/ot"
+	"github.com/dihedron/galley/backend/bag"
+	pdf "github.com/dihedron/galley/pdf"
 )
 
 var bufPool = sync.Pool{

@@ -4,9 +4,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/boxesandglue/boxesandglue/backend/bag"
-	"github.com/boxesandglue/boxesandglue/backend/font"
-	"github.com/boxesandglue/boxesandglue/backend/node"
+	"github.com/dihedron/galley/backend/bag"
+	"github.com/dihedron/galley/backend/font"
+	"github.com/dihedron/galley/backend/node"
 )
 
 // hyphenKernLines sets text in TeX Gyre Heros at 60pt on 150pt in English
@@ -66,7 +66,7 @@ func lineEnd(hl *node.HList) (string, *node.Glyph) {
 // the next one on the next line. In Heros r and hyphen kern, r and s too
 // (bag#109).
 func TestHyphenKernsWithGlyphBefore(t *testing.T) {
-	for _, word := range []string{"international", "person", "inter­national"} {
+	for _, word := range []string{"international", "person", "inter\u00adnational"} {
 		lines := hyphenKernLines(t, word, nil)
 		if len(lines) < 2 {
 			t.Fatalf("%s: %d lines, want a break", word, len(lines))

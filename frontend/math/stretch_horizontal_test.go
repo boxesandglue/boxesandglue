@@ -3,7 +3,7 @@ package math
 import (
 	"testing"
 
-	"github.com/boxesandglue/boxesandglue/backend/node"
+	"github.com/dihedron/galley/backend/node"
 )
 
 // TestStretchedHorizontalArrow — requesting an arrow at three times its

@@ -3,7 +3,7 @@ package math
 import (
 	"testing"
 
-	"github.com/boxesandglue/boxesandglue/backend/bag"
+	"github.com/dihedron/galley/backend/bag"
 )
 
 // 18 sp at body size = 18 sp = 1 mu. Easy arithmetic for the tests below.

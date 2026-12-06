@@ -1,7 +1,7 @@
 package math
 
 import (
-	"github.com/boxesandglue/boxesandglue/backend/node"
+	"github.com/dihedron/galley/backend/node"
 )
 
 // walkAll recursively visits every node reachable from the given root,

@@ -6,11 +6,11 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	pdf "github.com/boxesandglue/baseline-pdf"
-	"github.com/boxesandglue/boxesandglue/backend/bag"
-	"github.com/boxesandglue/boxesandglue/backend/font"
 	"github.com/boxesandglue/textshape/ot"
 	"github.com/clipperhouse/uax29/v2/graphemes"
+	"github.com/dihedron/galley/backend/bag"
+	"github.com/dihedron/galley/backend/font"
+	pdf "github.com/dihedron/galley/pdf"
 )
 
 // shapeFontFor resolves a FontSource to the (font, size, features) tuple
@@ -449,7 +449,7 @@ func (fe *Document) shapeForBuild(
 			atoms = append(atoms, a)
 			levels = append(levels, runLevels[i])
 			switch {
-			case a.Components == "­":
+			case a.Components == "\u00ad":
 				atomFonts = append(atomFonts, primaryFnt)
 				atomShapings = append(atomShapings, primary)
 			case a.IsSpace:

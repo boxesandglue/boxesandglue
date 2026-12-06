@@ -28,7 +28,7 @@ package node
 import (
 	"sync"
 
-	"github.com/boxesandglue/boxesandglue/internal/nodearena"
+	"github.com/dihedron/galley/internal/nodearena"
 )
 
 const chunkSize = 8192

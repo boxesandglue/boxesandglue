@@ -15,16 +15,16 @@ import (
 	"strings"
 	"time"
 
-	pdf "github.com/boxesandglue/baseline-pdf"
-	"github.com/boxesandglue/boxesandglue/backend/bag"
-	"github.com/boxesandglue/boxesandglue/backend/color"
-	"github.com/boxesandglue/boxesandglue/backend/font"
-	"github.com/boxesandglue/boxesandglue/backend/lang"
-	"github.com/boxesandglue/boxesandglue/backend/node"
-	"github.com/boxesandglue/boxesandglue/frontend/pdfdraw"
-	"github.com/boxesandglue/boxesandglue/internal/nodearena"
-	"github.com/boxesandglue/svgreader"
 	"github.com/boxesandglue/textshape/ot"
+	"github.com/dihedron/galley/backend/bag"
+	"github.com/dihedron/galley/backend/color"
+	"github.com/dihedron/galley/backend/font"
+	"github.com/dihedron/galley/backend/lang"
+	"github.com/dihedron/galley/backend/node"
+	"github.com/dihedron/galley/frontend/pdfdraw"
+	"github.com/dihedron/galley/internal/nodearena"
+	pdf "github.com/dihedron/galley/pdf"
+	"github.com/dihedron/galley/svgreader"
 )
 
 const (
@@ -302,7 +302,7 @@ const (
 // objectContext contains information about the current position of the cursor
 // and about the images and faces used in the object.
 type objectContext struct {
-	s                 io.Writer
+	s                 *bytes.Buffer
 	p                 *Page
 	text              textState // text state the PDF has, see syncText
 	usedFaces         map[*pdf.Face]bool
@@ -598,7 +598,7 @@ func (oc *objectContext) writeContent(str string) {
 	if strings.TrimSpace(str) != "" {
 		oc.flushRun()
 	}
-	io.WriteString(oc.s, str)
+	oc.s.WriteString(str)
 	oc.hasNewline = false
 }
 
@@ -959,12 +959,15 @@ func (od outputDebug) MarshalXML(e *xml.Encoder, start xml.StartElement) error {
 		startElt.Attr = append(startElt.Attr,
 			xml.Attr{Name: xml.Name{Local: key}, Value: fmt.Sprint(od.Attributes[key])})
 	}
-	e.EncodeToken(startElt)
-	for _, itm := range od.Items {
-		e.Encode(itm)
+	if err := e.EncodeToken(startElt); err != nil {
+		return err
 	}
-	e.EncodeToken(startElt.End())
-	return nil
+	for _, itm := range od.Items {
+		if err := e.Encode(itm); err != nil {
+			return err
+		}
+	}
+	return e.EncodeToken(startElt.End())
 }
 
 // gotoTextMode inserts PDF instructions to switch to an inner/outer text mode.
@@ -2691,9 +2694,7 @@ func (p *Page) Shipout() {
 		page.Dict["StructParents"] = fmt.Sprintf("%d", po.id)
 		p.document.pdfStructureObjects = append(p.document.pdfStructureObjects, po)
 	}
-	for _, s := range p.document.Spotcolors {
-		p.Spotcolors = append(p.Spotcolors, s)
-	}
+	p.Spotcolors = append(p.Spotcolors, p.document.Spotcolors...)
 }
 
 // CallbackShipout gets called before the shipout process starts.

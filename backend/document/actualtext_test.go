@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/boxesandglue/boxesandglue/backend/bag"
+	"github.com/dihedron/galley/backend/bag"
 )
 
 // A color glyph extracts as its source characters (issue #104): it is drawn
@@ -14,7 +14,7 @@ import (
 func TestActualTextSpan(t *testing.T) {
 	oc, out, g := glyphContext(t)
 	// U+1F469 U+200D U+1F4BB, a ZWJ sequence: one glyph, three characters.
-	g.Components = "\U0001F469‍\U0001F4BB"
+	g.Components = "\U0001F469\u200d\U0001F4BB"
 	if !oc.beginActualText(g) {
 		t.Fatal("no sequence opened for a glyph with components")
 	}

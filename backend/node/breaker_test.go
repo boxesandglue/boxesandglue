@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/boxesandglue/boxesandglue/backend/bag"
+	"github.com/dihedron/galley/backend/bag"
 )
 
 const breakerText = "a bb ccc dddd eeeee ffffff ggggggg hh iii jjjj kkkkk l mm nnn oooo ppppp qqqqqq rr sss tttt uuuuu vvvvvv w xx yyy zzzz"

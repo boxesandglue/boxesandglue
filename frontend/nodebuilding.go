@@ -13,13 +13,13 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/boxesandglue/boxesandglue/backend/bag"
-	"github.com/boxesandglue/boxesandglue/backend/color"
-	"github.com/boxesandglue/boxesandglue/backend/document"
-	"github.com/boxesandglue/boxesandglue/backend/font"
-	"github.com/boxesandglue/boxesandglue/backend/lang"
-	"github.com/boxesandglue/boxesandglue/backend/node"
 	"github.com/boxesandglue/textshape/ot"
+	"github.com/dihedron/galley/backend/bag"
+	"github.com/dihedron/galley/backend/color"
+	"github.com/dihedron/galley/backend/document"
+	"github.com/dihedron/galley/backend/font"
+	"github.com/dihedron/galley/backend/lang"
+	"github.com/dihedron/galley/backend/node"
 )
 
 // FormatToVList is a function that gets collects typesetting material and gets
@@ -858,33 +858,39 @@ func NewText() *Text {
 	return &te
 }
 
-// DebugTextToFile writes an XML representation of the Text to the filename. It
-// overwrites the file if it already exists.
-func DebugTextToFile(filename string, ts *Text) error {
-	w, err := os.Create(filename)
-	if err != nil {
-		return err
-	}
-	enc := xml.NewEncoder(w)
-	enc.Indent("", "  ")
-	debugText(ts, enc)
-	enc.Flush()
-	return w.Close()
-}
-
-// DebugText returns an XML representation of the Text structure.
-func DebugText(ts *Text) string {
+// dumpText encodes the Text as indented XML.
+func dumpText(ts *Text) (string, error) {
 	w := new(bytes.Buffer)
 	enc := xml.NewEncoder(w)
 	enc.Indent("", "  ")
-	debugText(ts, enc)
-	enc.Flush()
-	w.WriteString("\n")
-	return w.String()
+	err := debugText(ts, enc)
+	if err == nil {
+		err = enc.Flush()
+	}
+	return w.String(), err
 }
 
-func debugText(ts *Text, enc *xml.Encoder) {
-	var err error
+// DebugTextToFile writes an XML representation of the Text to the filename. It
+// overwrites the file if it already exists.
+func DebugTextToFile(filename string, ts *Text) error {
+	s, err := dumpText(ts)
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(filename, []byte(s), 0o600)
+}
+
+// DebugText returns an XML representation of the Text structure. If the
+// structure cannot be shown, the output ends in an XML comment with the reason.
+func DebugText(ts *Text) string {
+	s, err := dumpText(ts)
+	if err != nil {
+		s += fmt.Sprintf("<!-- debug text: %v -->", err)
+	}
+	return s + "\n"
+}
+
+func debugText(ts *Text, enc *xml.Encoder) error {
 	start := xml.StartElement{}
 	start.Name = xml.Name{Local: "text"}
 	if dbg, ok := ts.Settings[SettingDebug]; ok {
@@ -971,55 +977,58 @@ func debugText(ts *Text, enc *xml.Encoder) {
 			start.Attr = append(start.Attr, xml.Attr{Name: xml.Name{Local: strings.TrimPrefix(fmt.Sprint(k), "Setting")}, Value: fmt.Sprint(v)})
 		}
 	}
-	if err = enc.EncodeToken(start); err != nil {
-		panic(err)
-	}
-	for _, itm := range ts.Items {
-		switch t := itm.(type) {
-		case *Text:
-			debugText(t, enc)
-		case *Table:
-			startTable := xml.StartElement{Name: xml.Name{Local: "Table"}}
-			enc.EncodeToken(startTable)
-			for _, row := range t.Rows {
-				startRow := xml.StartElement{Name: xml.Name{Local: "Row"}}
-				enc.EncodeToken(startRow)
-
-				for _, col := range row.Cells {
-					startCell := xml.StartElement{Name: xml.Name{Local: "Cell"}}
-					enc.EncodeToken(startCell)
-					for _, v := range col.Contents {
-						switch t := v.(type) {
-						case *Text:
-							debugText(t, enc)
-						default:
-							startUnknown := xml.StartElement{Name: xml.Name{Local: "Unknown"}}
-							enc.EncodeToken(startUnknown)
-							enc.EncodeToken(startUnknown.End())
-
-						}
-					}
-					enc.EncodeToken(startCell.End())
-				}
-				enc.EncodeToken(startRow.End())
-			}
-			enc.EncodeToken(startTable.End())
-		case string:
-			enc.EncodeToken(xml.CharData(t))
-		case *node.VList:
-			enc.EncodeToken(xml.CharData(node.DebugToString(t)))
-		case *node.Image:
-			startImg := xml.StartElement{}
-			startImg.Name = xml.Name{Local: "Image"}
-			enc.EncodeToken(startImg)
-			enc.EncodeToken(startImg.End())
-		default:
-			panic(fmt.Sprintf("unknown type %T", t))
+	// the first error stops the output; the later tokens are not written
+	var err error
+	put := func(t xml.Token) {
+		if err == nil {
+			err = enc.EncodeToken(t)
 		}
 	}
-	if err = enc.EncodeToken(start.End()); err != nil {
-		panic(err)
+	put(start)
+	for _, itm := range ts.Items {
+		if err != nil {
+			return err
+		}
+		switch t := itm.(type) {
+		case *Text:
+			err = debugText(t, enc)
+		case *Table:
+			startTable := xml.StartElement{Name: xml.Name{Local: "Table"}}
+			put(startTable)
+			for _, row := range t.Rows {
+				startRow := xml.StartElement{Name: xml.Name{Local: "Row"}}
+				put(startRow)
+				for _, col := range row.Cells {
+					startCell := xml.StartElement{Name: xml.Name{Local: "Cell"}}
+					put(startCell)
+					for _, v := range col.Contents {
+						if t, ok := v.(*Text); ok && err == nil {
+							err = debugText(t, enc)
+							continue
+						}
+						startUnknown := xml.StartElement{Name: xml.Name{Local: "Unknown"}}
+						put(startUnknown)
+						put(startUnknown.End())
+					}
+					put(startCell.End())
+				}
+				put(startRow.End())
+			}
+			put(startTable.End())
+		case string:
+			put(xml.CharData(t))
+		case *node.VList:
+			put(xml.CharData(node.DebugToString(t)))
+		case *node.Image:
+			startImg := xml.StartElement{Name: xml.Name{Local: "Image"}}
+			put(startImg)
+			put(startImg.End())
+		default:
+			return fmt.Errorf("unknown item type %T", t)
+		}
 	}
+	put(start.End())
+	return err
 }
 
 func (ts *Text) String() string {
@@ -1191,7 +1200,7 @@ type ParagraphInfo struct {
 // padding kerns, and StartStop nodes (colors, hyperlinks) are preserved and
 // stepped over so that whitespace inside spans at the paragraph's edge is
 // removed without losing inline padding or span markers.
-func stripLeadingTrailingGlue(head, tail node.Node, keepTabs bool) (node.Node, node.Node) {
+func stripLeadingTrailingGlue(head node.Node, keepTabs bool) (node.Node, node.Node) {
 	isTab := func(n node.Node) bool {
 		g, ok := n.(*node.Glue)
 		return keepTabs && ok && g.Subtype == node.GlueTab
@@ -1231,7 +1240,7 @@ leadingLoop:
 	if head == nil {
 		return nil, nil
 	}
-	tail = node.Tail(head)
+	tail := node.Tail(head)
 
 	// Strip trailing Glue/Kern, stepping over StartStop nodes and padding
 	// kerns. If a Glue is preceded by a Penalty(10000), it is a
@@ -1296,7 +1305,7 @@ func preventBreakBeforeClosingPunctuation(head node.Node) node.Node {
 			case *node.Glyph:
 				break walkBack
 			case *node.Glue, *node.Disc:
-				if pn, ok := prev.(*node.Penalty); !(ok && pn.Penalty >= 10000) {
+				if pn, ok := prev.(*node.Penalty); !ok || pn.Penalty < 10000 {
 					pen := node.NewPenalty()
 					pen.Penalty = 10000
 					head = node.InsertBefore(head, p, pen)
@@ -1620,7 +1629,7 @@ func (fe *Document) prepareParagraph(te *Text, hsize bag.ScaledPoint, opts ...Ty
 	var hlist, tail node.Node
 	var err error
 
-	hlist, tail, err = fe.Mknodes(te)
+	hlist, _, err = fe.Mknodes(te)
 	if err != nil {
 		return &paragraphPrep{}, err
 	}
@@ -1637,7 +1646,7 @@ func (fe *Document) prepareParagraph(te *Text, hsize bag.ScaledPoint, opts ...Ty
 	// behavior: spaces at the start/end of a paragraph should not appear.
 	// With tab stops a tab at either end positions text, or a leader.
 	_, hasTabStops := te.Settings[SettingTabStops]
-	hlist, tail = stripLeadingTrailingGlue(hlist, tail, hasTabStops)
+	hlist, tail = stripLeadingTrailingGlue(hlist, hasTabStops)
 	if hlist == nil {
 		return &paragraphPrep{done: true, early: node.NewVList()}, nil
 	}
@@ -2451,9 +2460,7 @@ func (fe *Document) buildNodelistFromString(ts TypesettingSettings, str string, 
 	var decorationColor *color.Color
 	var decorations []TextDecoration
 	fontfeatures := make([]ot.Feature, 0, len(fe.DefaultFeatures))
-	for _, f := range fe.DefaultFeatures {
-		fontfeatures = append(fontfeatures, f)
-	}
+	fontfeatures = append(fontfeatures, fe.DefaultFeatures...)
 	preserveWhitespace := false
 	whiteSpace := WhiteSpaceNormal
 	letterSpacing := bag.ScaledPoint(0)
@@ -2606,7 +2613,7 @@ func (fe *Document) buildNodelistFromString(ts TypesettingSettings, str string, 
 			// consumed at the paragraph level (FormatParagraph); the glyph
 			// builder ignores them.
 		default:
-			return nil, fmt.Errorf("Unknown setting %v", k)
+			return nil, fmt.Errorf("unknown setting %v", k)
 		}
 	}
 
@@ -2981,7 +2988,7 @@ func (fe *Document) buildNodelistFromString(ts TypesettingSettings, str string, 
 			cur = g
 			// A space after the zero width space still counts.
 			lastglue = nil
-		} else if r.Components == "­" {
+		} else if r.Components == "\u00ad" {
 			// Soft hyphen (U+00AD). CSS Text 3 §6:
 			//   * `hyphens: none`   → never break here, drop the codepoint
 			//   * `hyphens: manual` → only break here (no pattern breaks)
@@ -3101,7 +3108,6 @@ func (fe *Document) buildNodelistFromString(ts TypesettingSettings, str string, 
 		hyperlinkStop = node.NewStartStop()
 		hyperlinkStop.StartNode = hyperlinkStart
 		head = node.InsertAfter(head, cur, hyperlinkStop)
-		cur = hyperlinkStop
 	}
 	if textStructure != nil {
 		setTextStructure(head, textStructure)
@@ -3220,7 +3226,6 @@ func (fe *Document) mknodes(ts *Text, pb *paragraphBidi, top bool) (head node.No
 	newSettings := ts.Settings
 	var nl, end node.Node
 	var hyperlinkStartNode *node.StartStop
-	var hyperlinkDest string
 
 	// Insert a destination anchor if SettingDest is set on this text block.
 	// The strings below must not repeat it, so they get a copy of the
@@ -3349,7 +3354,6 @@ func (fe *Document) mknodes(ts *Text, pb *paragraphBidi, top bool) (head node.No
 				if hlSetting, ok := t.Settings[SettingHyperlink]; ok {
 					hl := hlSetting.(document.Hyperlink)
 					// insert a startstop with the hyperlink
-					hyperlinkDest = hl.URI
 					startHL := node.NewStartStop()
 					startHL.Action = node.ActionHyperlink
 					startHL.Value = &hl
@@ -3357,13 +3361,9 @@ func (fe *Document) mknodes(ts *Text, pb *paragraphBidi, top bool) (head node.No
 					head = node.InsertAfter(head, tail, startHL)
 					tail = startHL
 				}
-			} else {
-				if hlSetting, ok := t.Settings[SettingHyperlink]; ok && hlSetting.(document.Hyperlink).URI == hyperlinkDest {
-					// same destination
-				} else {
-					// probably no hyperlink, TODO: insert end startstop here?
-				}
 			}
+			// TODO: a child without a hyperlink of its own should end the
+			// current one with a StartStop
 			// copy current settings to the child if not already set.
 			for k, v := range newSettings {
 				if _, found := t.Settings[k]; !found && !isParagraphIndentSetting(k) && k != SettingUnicodeBidi {

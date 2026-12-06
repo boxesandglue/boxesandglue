@@ -6,7 +6,7 @@ import (
 	"slices"
 	"unicode"
 
-	"github.com/speedata/hyphenation"
+	"github.com/dihedron/galley/hyphenation"
 )
 
 // Lang represents a language for for hyphenation
