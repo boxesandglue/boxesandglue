@@ -1,12 +1,42 @@
 name: CI
 
+# One workflow, parallel jobs: the tests on both architectures and both Go
+# versions; the build (gofmt, go vet, golangci-lint with gosec through
+# "make lint", govulncheck through "make vuln", coverage to Codecov and the
+# SonarQube Cloud analysis of the same checkout); the secret scans; and, on
+# pull requests, the dependency review. CodeQL keeps a workflow of its own.
+#
+# Branch pushes run the tests, the build and the scans; their checks show on
+# a pull request for the same commit, so pull requests only add the
+# dependency review. The daily schedule re-runs the secret scans with
+# current rules.
+
 on:
   push:
+    branches:
+      - "**"
   pull_request:
+    branches:
+      - main
+  schedule:
+    - cron: "0 4 * * *"
   workflow_dispatch:
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+permissions:
+  contents: read
+
+# a newer push to the same branch cancels the run it supersedes, except on
+# main, where every commit keeps its run
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   test:
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     # Both architectures: a float to int conversion of NaN gave 0 on arm64
     # and MinInt64 on amd64 (#50), and Go may fuse x*y+z into one FMA
     # instruction on arm64 and not on amd64. Both Go versions: the go line
@@ -18,17 +48,18 @@ jobs:
         go: [go.mod, stable]
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v7
+      - name: Checkout source code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Go from go.mod
         if: matrix.go == 'go.mod'
-        uses: actions/setup-go@v7
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
 
       - name: Set up the latest Go
         if: matrix.go == 'stable'
-        uses: actions/setup-go@v7
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: stable
 
@@ -46,5 +77,105 @@ jobs:
 
       - name: go test
         # The node arena guards its slabs with a mutex each, so run the
-        # race detector as well.
+        # race detector as well. The seeds of the fuzz targets run here.
         run: go test -race ./...
+
+  build:
+    name: Lint, vulnerabilities and coverage
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # Codecov upload via OIDC, no CODECOV_TOKEN secret
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # Sonar blames new code
+
+      - name: Set up Go compiler
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: "go.mod"
+
+      - name: Install golangci-lint (make lint)
+        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+        with:
+          version: v2.14
+          install-only: true
+
+      - name: Lint (make lint)
+        run: make lint
+
+      - name: Known vulnerabilities (make vuln)
+        run: make vuln
+
+      - name: Test with coverage
+        run: go test -count=1 ./... -coverprofile=coverage.txt
+
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          use_oidc: true
+
+      # skipped where the secret is not available (Dependabot, forks)
+      - name: Check for the SonarQube token
+        id: sonar
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: echo "enabled=${SONAR_TOKEN:+yes}" >> "$GITHUB_OUTPUT"
+
+      - name: Cache SonarQube packages
+        if: steps.sonar.outputs.enabled == 'yes'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.sonar/cache
+          key: ${{ runner.os }}-sonar
+          restore-keys: ${{ runner.os }}-sonar
+
+      # settings and coverage report in sonar-project.properties
+      - name: Analyse with SonarQube Cloud
+        if: steps.sonar.outputs.enabled == 'yes'
+        uses: SonarSource/sonarqube-scan-action@59202af334b4ba7b5db01b701b8e79f8b3bef0f4 # v8.5.0
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
+  secrets:
+    name: Secret scans
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # both scanners read the whole history
+
+      # with the repository's .gitleaks.toml; "make scanners" compares these
+      # pinned versions with the latest releases, which "make secrets" runs:
+      # bump the pins when they fall behind
+      - name: Gitleaks
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_VERSION: 8.30.1
+
+      # reports only secrets it can verify as live, or cannot rule out
+      - name: TruffleHog
+        uses: trufflesecurity/trufflehog@4ef51f69ca6347aaa76a5e64a87eac9c0c909f71 # v3.100.1
+        with:
+          base: ""
+          head: ${{ github.ref_name }}
+          extra_args: --results=verified,unknown
+
+  dependency-review:
+    name: Dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Dependency review
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
