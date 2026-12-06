@@ -1,6 +1,6 @@
-// Package style is the "style" command: dump the default style of a renderer,
-// a file the user edits, and compile (check) a style the user wrote.
-package style
+// Package theme is the "theme" command: dump the default theme of a renderer,
+// a file the user edits, and compile (check) a theme the user wrote.
+package theme
 
 import (
 	"context"
@@ -13,28 +13,28 @@ import (
 	"github.com/dihedron/galley/pkg/render"
 )
 
-// maxStyle is the largest style file read.
-const maxStyle = 16 << 20
+// maxTheme is the largest theme file read.
+const maxTheme = 16 << 20
 
-// Style groups the commands on styles.
-type Style struct {
-	Dump  Dump  `command:"dump" description:"Write the default style of an output format: the file to copy and edit."`
-	Check Check `command:"check" description:"Compile styles: parse and validate them."`
+// Theme groups the commands on themes.
+type Theme struct {
+	Dump  Dump  `command:"dump" description:"Write the default theme of an output format: the file to copy and edit."`
+	Check Check `command:"check" description:"Compile themes: parse and validate them."`
 }
 
-func styler(env *cli.Env, format string) (render.Styler, error) {
+func themer(env *cli.Env, format string) (render.Themer, error) {
 	r, err := env.Renderer(format)
 	if err != nil {
 		return nil, err
 	}
-	s, ok := r.(render.Styler)
+	s, ok := r.(render.Themer)
 	if !ok {
-		return nil, fmt.Errorf("the %s format has no style", format)
+		return nil, fmt.Errorf("the %s format has no theme", format)
 	}
 	return s, nil
 }
 
-// Dump writes the default style.
+// Dump writes the default theme.
 type Dump struct {
 	cli.Holder
 	Format string `short:"b" long:"backend" required:"true" description:"The output format (galley renderer list)."`
@@ -48,13 +48,13 @@ func (c *Dump) Execute([]string) error {
 	if err != nil {
 		return err
 	}
-	s, err := styler(env, c.Format)
+	s, err := themer(env, c.Format)
 	if err != nil {
 		return err
 	}
-	b, err := s.DefaultStyle(context.Background())
+	b, err := s.DefaultTheme(context.Background())
 	if err != nil {
-		return fmt.Errorf("the default style of %s: %w", c.Format, err)
+		return fmt.Errorf("the default theme of %s: %w", c.Format, err)
 	}
 	if c.Output == "" || c.Output == "-" {
 		_, err = env.Stdout.Write(b)
@@ -78,12 +78,12 @@ func (c *Dump) Execute([]string) error {
 	return f.Close()
 }
 
-// Check compiles styles.
+// Check compiles themes.
 type Check struct {
 	cli.Holder
 	Format string `short:"b" long:"backend" required:"true" description:"The output format (galley renderer list)."`
 	Args   struct {
-		Files []string `positional-arg-name:"FILE" required:"1" description:"The style files."`
+		Files []string `positional-arg-name:"FILE" required:"1" description:"The theme files."`
 	} `positional-args:"yes"`
 }
 
@@ -93,7 +93,7 @@ func (c *Check) Execute([]string) error {
 	if err != nil {
 		return err
 	}
-	s, err := styler(env, c.Format)
+	s, err := themer(env, c.Format)
 	if err != nil {
 		return err
 	}
@@ -104,19 +104,19 @@ func (c *Check) Execute([]string) error {
 		}
 	}
 	if failed > 0 {
-		return fmt.Errorf("%d of %d styles do not compile", failed, len(c.Args.Files))
+		return fmt.Errorf("%d of %d themes do not compile", failed, len(c.Args.Files))
 	}
 	return nil
 }
 
 // checkOne compiles one file, prints its diagnostics and reports whether it is good.
-func (c *Check) checkOne(env *cli.Env, s render.Styler, file string) bool {
+func (c *Check) checkOne(env *cli.Env, s render.Themer, file string) bool {
 	b, err := readLimited(file)
 	if err != nil {
 		_, _ = fmt.Fprintf(env.Stderr, "%s: %v\n", file, err)
 		return false
 	}
-	diags, err := s.CheckStyle(context.Background(), b)
+	diags, err := s.CheckTheme(context.Background(), b)
 	if err != nil {
 		_, _ = fmt.Fprintf(env.Stderr, "%s: %v\n", file, err)
 		return false
@@ -140,12 +140,12 @@ func readLimited(file string) ([]byte, error) {
 		return nil, err
 	}
 	defer func() { _ = f.Close() }()
-	b, err := io.ReadAll(io.LimitReader(f, maxStyle+1))
+	b, err := io.ReadAll(io.LimitReader(f, maxTheme+1))
 	if err != nil {
 		return nil, err
 	}
-	if len(b) > maxStyle {
-		return nil, fmt.Errorf("the style is larger than %d bytes", maxStyle)
+	if len(b) > maxTheme {
+		return nil, fmt.Errorf("the theme is larger than %d bytes", maxTheme)
 	}
 	return b, nil
 }

@@ -12,7 +12,7 @@ import (
 	"github.com/dihedron/galley/pkg/render"
 )
 
-// Plain is a renderer with no style.
+// Plain is a renderer with no theme.
 type Plain struct{}
 
 func (Plain) Info(context.Context) (render.Info, error) {
@@ -20,22 +20,22 @@ func (Plain) Info(context.Context) (render.Info, error) {
 }
 func (Plain) Render(context.Context, render.Request, render.Host) error { return nil }
 
-// Styled is a renderer with a style: a file of lines "key: value", of which
+// Themed is a renderer with a theme: a file of lines "key: value", of which
 // "color" is the only key it knows; any other key is an error at its line.
-type Styled struct{}
+type Themed struct{}
 
-func (Styled) Info(context.Context) (render.Info, error) {
+func (Themed) Info(context.Context) (render.Info, error) {
 	return render.Info{
-		Name: "styled", Version: "2", Extensions: []string{".sty"},
+		Name: "themed", Version: "2", Extensions: []string{".sty"},
 		Options: []render.OptionInfo{{Name: "output", Description: "output file", Default: "out.sty"}},
 	}, nil
 }
-func (Styled) Render(context.Context, render.Request, render.Host) error { return nil }
-func (Styled) StyleFormat() string                                       { return ".yaml" }
-func (Styled) DefaultStyle(context.Context) ([]byte, error) {
-	return []byte("# the default style of the styled renderer\ncolor: black\n"), nil
+func (Themed) Render(context.Context, render.Request, render.Host) error { return nil }
+func (Themed) ThemeFormat() string                                       { return ".yaml" }
+func (Themed) DefaultTheme(context.Context) ([]byte, error) {
+	return []byte("# the default theme of the themed renderer\ncolor: black\n"), nil
 }
-func (Styled) CheckStyle(_ context.Context, b []byte) ([]render.Diagnostic, error) {
+func (Themed) CheckTheme(_ context.Context, b []byte) ([]render.Diagnostic, error) {
 	if bytes.Contains(b, []byte{0}) {
 		return nil, errors.New("not a text file")
 	}
@@ -46,7 +46,7 @@ func (Styled) CheckStyle(_ context.Context, b []byte) ([]render.Diagnostic, erro
 			continue
 		}
 		if key, _, _ := strings.Cut(line, ":"); key != "color" {
-			d := render.Diagnostic{Severity: render.SeverityError, Code: "style.key", Message: "unknown key " + key}
+			d := render.Diagnostic{Severity: render.SeverityError, Code: "theme.key", Message: "unknown key " + key}
 			d.Span.Start.Line, d.Span.Start.Col = i+1, 1
 			out = append(out, d)
 		}
@@ -58,7 +58,7 @@ func (Styled) CheckStyle(_ context.Context, b []byte) ([]render.Diagnostic, erro
 // buffers that hold what the command wrote.
 func New() (env *cli.Env, stdout, stderr *bytes.Buffer) {
 	reg := render.NewRegistry()
-	for _, r := range []render.Renderer{Plain{}, Styled{}} {
+	for _, r := range []render.Renderer{Plain{}, Themed{}} {
 		if err := reg.Register(r); err != nil {
 			panic(err)
 		}

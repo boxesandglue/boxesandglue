@@ -160,27 +160,27 @@ type Host interface {
 - **FR-25** A `text` renderer ships as the reference implementation and test double.
 - FR-26 to FR-29 are withdrawn: they described out-of-process plugins, which are not built (ADR-5). Adding them later means a second registration path and an adapter that implements `Renderer` by calling a remote one; the built-in renderers do not change.
 
-### 6.5 Styles
+### 6.5 Themes
 
-The look of the output is set by a **style** that is supplied from outside, not compiled in: a YAML theme for PDF (FR-21), a CSS stylesheet for HTML (FR-17), and so on. A renderer that is styled implements `render.Styler` (an optional interface next to `Renderer`).
+The look of the output is set by a **theme** that is supplied from outside, not compiled in: a YAML theme for PDF (FR-21), a CSS stylesheet for HTML (FR-17), and so on. A renderer that is themed implements `render.Themer` (an optional interface next to `Renderer`).
 
-- **FR-34** A styled renderer returns its **default style** (`DefaultStyle`): a complete, commented, valid file in the renderer's style format, which a user copies and edits. It is the **facsimile** of what the renderer does with no style given: rendering with it must give the same output as rendering with none.
-- **FR-35** A styled renderer **compiles** a style (`CheckStyle`): it parses and validates the file, and returns diagnostics with line and column. A style that does not compile is refused, never half applied. The default style always compiles (conformance suite).
-- **FR-36** A style reaches the renderer as bytes in `Request.Style`; the renderer's options may refer to further files (fonts, images) only through `Host.Asset` (FR-14). A style cannot widen the safe mode.
-- **FR-37** A renderer with no style says so; asking it for a style is a clear error, not an empty file.
+- **FR-34** A themed renderer returns its **default theme** (`DefaultTheme`): a complete, commented, valid file in the renderer's theme format, which a user copies and edits. It is the **facsimile** of what the renderer does with no theme given: rendering with it must give the same output as rendering with none.
+- **FR-35** A themed renderer **compiles** a theme (`CheckTheme`): it parses and validates the file, and returns diagnostics with line and column. A theme that does not compile is refused, never half applied. The default theme always compiles (conformance suite).
+- **FR-36** A theme reaches the renderer as bytes in `Request.Theme`; the renderer's options may refer to further files (fonts, images) only through `Host.Asset` (FR-14). A theme cannot widen the safe mode.
+- **FR-37** A renderer with no theme says so; asking it for a theme is a clear error, not an empty file.
 
 ## 7. Command line
 
 `<object> <verb>`, with `go-flags`, as in the sibling projects.
 
 ```
-galley document convert [-b html5] [-o OUT | -D DIR] [-a name[=value]] [-S MODE] [--style FILE] FILE...
+galley document convert [-b html5] [-o OUT | -D DIR] [-a name[=value]] [-S MODE] [--theme FILE] FILE...
 galley document parse   [--format ast|asg] FILE
 galley document check   [--failure-level warn|error] FILE...
 galley renderer list
 galley renderer show NAME
-galley style dump  -b FORMAT [-o FILE]
-galley style check -b FORMAT FILE...
+galley theme dump  -b FORMAT [-o FILE]
+galley theme check -b FORMAT FILE...
 galley version [--verbose]
 ```
 
@@ -278,7 +278,7 @@ Safe modes follow Asciidoctor: `unsafe`, `safe`, `server`, `secure`. The propose
 | AC-03 | The Asciidoctor documentation sources and `data/reference/syntax.adoc` convert to HTML and PDF without panic or unexplained diagnostic |
 | AC-04 | A sample book converts to a PDF with every FR-20 feature, checked by text extraction and page inspection |
 | AC-05 | `galley renderer list` lists `html5`, `pdf` and `text`; an unknown format is a clear error |
-| AC-06a | `galley style dump -b FORMAT` writes a style that `galley style check` accepts, for every styled renderer; for a renderer with no style it fails with a clear error |
+| AC-06a | `galley theme dump -b FORMAT` writes a theme that `galley theme check` accepts, for every themed renderer; for a renderer with no theme it fails with a clear error |
 | AC-06 | A renderer that fails leaves no partial output and the command exits with 1 |
 | AC-07 | Hostile documents for T-01 to T-06 are refused or bounded at each safe mode |
 

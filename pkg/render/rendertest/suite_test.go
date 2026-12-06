@@ -36,27 +36,27 @@ func TestSuiteAcceptsAConformingRenderer(t *testing.T) {
 	Run(t, func() render.Renderer { return mini{} })
 }
 
-// styledMini is mini with a style: a first line "title: X" is the prefix of the output.
-type styledMini struct{ mini }
+// themedMini is mini with a theme: a first line "title: X" is the prefix of the output.
+type themedMini struct{ mini }
 
-func (styledMini) StyleFormat() string { return ".style" }
-func (styledMini) DefaultStyle(context.Context) ([]byte, error) {
-	return []byte("# the default style\nprefix: \n"), nil
+func (themedMini) ThemeFormat() string { return ".theme" }
+func (themedMini) DefaultTheme(context.Context) ([]byte, error) {
+	return []byte("# the default theme\nprefix: \n"), nil
 }
-func (styledMini) CheckStyle(_ context.Context, b []byte) ([]render.Diagnostic, error) {
+func (themedMini) CheckTheme(_ context.Context, b []byte) ([]render.Diagnostic, error) {
 	if !bytes.Contains(b, []byte("prefix:")) {
-		return []render.Diagnostic{{Severity: render.SeverityError, Code: "style.missing", Message: "no prefix"}}, nil
+		return []render.Diagnostic{{Severity: render.SeverityError, Code: "theme.missing", Message: "no prefix"}}, nil
 	}
 	return nil, nil
 }
 
-func (m styledMini) Render(ctx context.Context, req render.Request, h render.Host) error {
+func (m themedMini) Render(ctx context.Context, req render.Request, h render.Host) error {
 	if req.Document == nil {
 		return errors.New("mini: no document")
 	}
 	prefix := ""
-	if req.Style != nil {
-		if _, v, ok := bytes.Cut(req.Style, []byte("prefix:")); ok {
+	if req.Theme != nil {
+		if _, v, ok := bytes.Cut(req.Theme, []byte("prefix:")); ok {
 			prefix = string(bytes.TrimSpace(bytes.SplitN(v, []byte("\n"), 2)[0]))
 		}
 	}
@@ -70,6 +70,6 @@ func (m styledMini) Render(ctx context.Context, req render.Request, h render.Hos
 	return w.Close()
 }
 
-func TestSuiteChecksAStyledRenderer(t *testing.T) {
-	Run(t, func() render.Renderer { return styledMini{} })
+func TestSuiteChecksAThemedRenderer(t *testing.T) {
+	Run(t, func() render.Renderer { return themedMini{} })
 }

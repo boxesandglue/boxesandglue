@@ -155,11 +155,11 @@ To get a PDF/UA (universal accessibility) document, insert the following lines b
 galley version -v                  # about this build
 galley renderer list               # the output formats
 galley renderer show pdf
-galley style dump -b pdf -o my.yaml   # the default style: copy it and edit it
-galley style check -b pdf my.yaml     # compile your style
+galley theme dump -b pdf -o my.yaml   # the default theme: copy it and edit it
+galley theme check -b pdf my.yaml     # compile your theme
 ```
 
-The look of an output format is set by a style file that you supply: `style dump` writes the default one, the facsimile to start from, and `style check` compiles yours and reports its errors with line and column. Only the `text` format is built in so far; HTML and PDF come with the parser ([.specs/galley_specification.md](.specs/galley_specification.md)).
+The look of an output format is set by a theme file that you supply: `theme dump` writes the default one, the facsimile to start from, and `theme check` compiles yours and reports its errors with line and column. Only the `text` format is built in so far; HTML and PDF come with the parser ([.specs/galley_specification.md](.specs/galley_specification.md)).
 
 ## Build
 

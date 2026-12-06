@@ -26,7 +26,7 @@ func TestRenderer(t *testing.T) {
 		t.Errorf("plain: %v, %v", r, err)
 	}
 	for name, want := range map[string]string{"": "no output format", "nope": "unknown output format"} {
-		if _, err := env.Renderer(name); err == nil || !strings.Contains(err.Error(), want) || !strings.Contains(err.Error(), "styled") {
+		if _, err := env.Renderer(name); err == nil || !strings.Contains(err.Error(), want) || !strings.Contains(err.Error(), "themed") {
 			t.Errorf("%q: %v, want %q and the list of formats", name, err, want)
 		}
 	}

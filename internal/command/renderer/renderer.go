@@ -15,7 +15,7 @@ import (
 // Renderer groups the commands on renderers.
 type Renderer struct {
 	List List `command:"list" description:"List the output formats."`
-	Show Show `command:"show" description:"Show one output format: its options and its style."`
+	Show Show `command:"show" description:"Show one output format: its options and its theme."`
 }
 
 // List prints one line for each renderer.
@@ -34,11 +34,11 @@ func (c *List) Execute([]string) error {
 		if err != nil {
 			return fmt.Errorf("renderer %s: %w", name, err)
 		}
-		style := ""
-		if s, ok := r.(render.Styler); ok {
-			style = "style " + s.StyleFormat()
+		theme := ""
+		if s, ok := r.(render.Themer); ok {
+			theme = "theme " + s.ThemeFormat()
 		}
-		_, _ = fmt.Fprintf(tw, "%s\t%s\t%s\n", name, strings.Join(info.Extensions, ","), style)
+		_, _ = fmt.Fprintf(tw, "%s\t%s\t%s\n", name, strings.Join(info.Extensions, ","), theme)
 	}
 	return tw.Flush()
 }
@@ -67,10 +67,10 @@ func (c *Show) Execute([]string) error {
 	}
 	w := env.Stdout
 	_, _ = fmt.Fprintf(w, "Name        : %s\nVersion     : %s\nExtensions  : %s\n", info.Name, info.Version, strings.Join(info.Extensions, ", "))
-	if s, ok := r.(render.Styler); ok {
-		_, _ = fmt.Fprintf(w, "Style       : %s (galley style dump -b %s)\n", s.StyleFormat(), info.Name)
+	if s, ok := r.(render.Themer); ok {
+		_, _ = fmt.Fprintf(w, "Theme       : %s (galley theme dump -b %s)\n", s.ThemeFormat(), info.Name)
 	} else {
-		_, _ = fmt.Fprintf(w, "Style       : none\n")
+		_, _ = fmt.Fprintf(w, "Theme       : none\n")
 	}
 	for _, o := range info.Options {
 		_, _ = fmt.Fprintf(w, "Option      : %s (default %q): %s\n", o.Name, o.Default, o.Description)

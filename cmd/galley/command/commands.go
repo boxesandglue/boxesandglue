@@ -12,7 +12,7 @@ import (
 
 	"github.com/dihedron/galley/internal/cli"
 	"github.com/dihedron/galley/internal/command/renderer"
-	"github.com/dihedron/galley/internal/command/style"
+	"github.com/dihedron/galley/internal/command/theme"
 	"github.com/dihedron/galley/internal/command/version"
 	"github.com/dihedron/galley/internal/renderers"
 )
@@ -28,7 +28,7 @@ const (
 type Commands struct {
 	Version  version.Version   `command:"version" alias:"v" description:"Print program version information."`
 	Renderer renderer.Renderer `command:"renderer" description:"The output formats: list, show."`
-	Style    style.Style       `command:"style" description:"Styles of the output formats: dump the default one, check yours."`
+	Theme    theme.Theme       `command:"theme" description:"Themes of the output formats: dump the default one, check yours."`
 }
 
 // Run runs the command line args (without the program name) with the
