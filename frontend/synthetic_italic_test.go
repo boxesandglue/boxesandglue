@@ -23,7 +23,7 @@ func TestMissingItalicIsSynthesised(t *testing.T) {
 	}
 	ff := fe.NewFontFamily("upright only")
 	ff.SetSynthesizeStyle(true)
-	upright := &FontSource{Location: "../qa/fonts/upem/fonts/texgyreheros-regular.otf"}
+	upright := &FontSource{Location: "../testdata/fonts/texgyreheros-regular.otf"}
 	if err := ff.AddMember(upright, FontWeight400, FontStyleNormal); err != nil {
 		t.Fatal(err)
 	}
@@ -85,7 +85,7 @@ func TestMissingItalicIsTheUprightByDefault(t *testing.T) {
 		t.Fatal(err)
 	}
 	ff := fe.NewFontFamily("upright only")
-	upright := &FontSource{Location: "../qa/fonts/upem/fonts/texgyreheros-regular.otf"}
+	upright := &FontSource{Location: "../testdata/fonts/texgyreheros-regular.otf"}
 	if err := ff.AddMember(upright, FontWeight400, FontStyleNormal); err != nil {
 		t.Fatal(err)
 	}
@@ -102,7 +102,7 @@ func TestSyntheticObliqueSources(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	data, err := os.ReadFile("../qa/fonts/upem/fonts/texgyreheros-regular.otf")
+	data, err := os.ReadFile("../testdata/fonts/texgyreheros-regular.otf")
 	if err != nil {
 		t.Fatal(err)
 	}

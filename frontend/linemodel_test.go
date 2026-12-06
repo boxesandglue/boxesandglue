@@ -37,7 +37,7 @@ func lineModelDocument(t *testing.T) (*Document, *FontFamily) {
 	}
 	ff := fe.NewFontFamily("test")
 	if err := ff.AddMember(
-		&FontSource{Location: "../qa/fonts/upem/fonts/texgyreheros-regular.otf"},
+		&FontSource{Location: "../testdata/fonts/texgyreheros-regular.otf"},
 		FontWeight400, FontStyleNormal,
 	); err != nil {
 		t.Fatal(err)
@@ -209,7 +209,7 @@ func TestParagraphTrimsWithoutItsFace(t *testing.T) {
 	document := func() (*Document, *FontFamily) {
 		fe, ff := lineModelDocument(t)
 		if err := ff.AddMember(
-			&FontSource{Location: "../qa/fonts/upem/fonts/texgyreheros-regular.otf"},
+			&FontSource{Location: "../testdata/fonts/texgyreheros-regular.otf"},
 			FontWeight700, FontStyleNormal,
 		); err != nil {
 			t.Fatal(err)
@@ -258,7 +258,7 @@ func TestParagraphFontVariations(t *testing.T) {
 	}
 	ff := fe.NewFontFamily("vf")
 	ff.AddMemberRange(
-		&FontSource{Location: "../qa/fonts/upem/fonts/texgyreheros-regular.otf"},
+		&FontSource{Location: "../testdata/fonts/texgyreheros-regular.otf"},
 		200, 900, FontStyleNormal,
 	)
 	te := trimParagraph(ff, bag.MustSP("20pt"), true, "Text")

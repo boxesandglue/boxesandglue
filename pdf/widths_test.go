@@ -13,7 +13,7 @@ import (
 // CFF font whose units per em are not 1000. The fixture has 4000 units per
 // em; unscaled widths made every glyph advance four times too far.
 func TestWidthsCFFNot1000Upem(t *testing.T) {
-	const fontFile = "../qa/fonts/upem/fonts/ArugulaLAB20231005-Regular.otf"
+	const fontFile = "../testdata/fonts/ArugulaLAB20231005-Regular.otf"
 	if _, err := os.Stat(fontFile); err != nil {
 		t.Skipf("font fixture missing: %v", err)
 	}

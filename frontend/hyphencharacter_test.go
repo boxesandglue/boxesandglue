@@ -54,7 +54,7 @@ func TestHyphenCharacterIsMeasured(t *testing.T) {
 		t.Fatal(err)
 	}
 	ff := fe.NewFontFamily("text")
-	if err = ff.AddMember(&FontSource{Location: "../qa/fonts/upem/fonts/texgyreheros-regular.otf"}, FontWeight400, FontStyleNormal); err != nil {
+	if err = ff.AddMember(&FontSource{Location: "../testdata/fonts/texgyreheros-regular.otf"}, FontWeight400, FontStyleNormal); err != nil {
 		t.Fatal(err)
 	}
 	l, err := GetLanguage("en")

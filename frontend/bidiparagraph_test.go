@@ -57,7 +57,7 @@ func TestBidiParagraphLevels(t *testing.T) {
 		t.Fatal(err)
 	}
 	ff := fe.NewFontFamily("test")
-	if err := ff.AddMember(&FontSource{Location: "../qa/fonts/upem/fonts/texgyreheros-regular.otf"}, FontWeight400, FontStyleNormal); err != nil {
+	if err := ff.AddMember(&FontSource{Location: "../testdata/fonts/texgyreheros-regular.otf"}, FontWeight400, FontStyleNormal); err != nil {
 		t.Fatal(err)
 	}
 	paragraph := func(dir Direction, items ...any) *Text {
@@ -139,7 +139,7 @@ func TestUnicodeBidi(t *testing.T) {
 		t.Fatal(err)
 	}
 	ff := fe.NewFontFamily("test")
-	if err := ff.AddMember(&FontSource{Location: "../qa/fonts/upem/fonts/texgyreheros-regular.otf"}, FontWeight400, FontStyleNormal); err != nil {
+	if err := ff.AddMember(&FontSource{Location: "../testdata/fonts/texgyreheros-regular.otf"}, FontWeight400, FontStyleNormal); err != nil {
 		t.Fatal(err)
 	}
 	paragraph := func(dir Direction, ub UnicodeBidi, items ...any) *Text {

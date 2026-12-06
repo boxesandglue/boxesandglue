@@ -23,7 +23,7 @@ func TestSVGTextLigatureHasSourceText(t *testing.T) {
 	fe.Doc.CompressLevel = 0
 	ff := fe.NewFontFamily("test")
 	if err := ff.AddMember(
-		&FontSource{Location: "../qa/fonts/upem/fonts/CrimsonPro-Regular.ttf"},
+		&FontSource{Location: "../testdata/fonts/CrimsonPro-Regular.ttf"},
 		FontWeight400, FontStyleNormal,
 	); err != nil {
 		t.Fatal(err)

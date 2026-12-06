@@ -60,7 +60,7 @@ func renderWithColorFont(t *testing.T, build func(text, color *font.Font) [][]no
 	var buf bytes.Buffer
 	d := NewDocument(&buf)
 	d.CompressLevel = 0
-	textFace, err := d.LoadFace("../../qa/fonts/upem/fonts/CrimsonPro-Regular.ttf", 0)
+	textFace, err := d.LoadFace("../../testdata/fonts/CrimsonPro-Regular.ttf", 0)
 	if err != nil {
 		t.Fatal(err)
 	}

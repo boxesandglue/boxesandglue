@@ -34,10 +34,10 @@ func TestMetadataDeclaresPDFUAIDForPDFA(t *testing.T) {
 }
 
 // The XMP values of dc:title and dc:creator are exactly the title and the
-// author, without surrounding white space. Otherwise Acrobat's PDF/X-4
+// author, without surrounding white space. Otherwise Acrobat's
 // preflight reports that the document properties and the XMP disagree.
 func TestMetadataLanguageAlternativeValue(t *testing.T) {
-	for _, format := range []string{"PDF/A-3b", "PDF/UA-1", "PDF/X-3", "PDF/X-4"} {
+	for _, format := range []string{"PDF/A-3b", "PDF/UA-1"} {
 		f, err := ParseFormat(format)
 		if err != nil {
 			t.Fatal(err)

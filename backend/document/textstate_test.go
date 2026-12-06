@@ -50,7 +50,7 @@ func renderLines(t *testing.T, lines func(*font.Font) []*node.VList) string {
 	var buf bytes.Buffer
 	d := NewDocument(&buf)
 	d.CompressLevel = 0
-	face, err := d.LoadFace("../../qa/fonts/upem/fonts/CrimsonPro-Regular.ttf", 0)
+	face, err := d.LoadFace("../../testdata/fonts/CrimsonPro-Regular.ttf", 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -140,7 +140,7 @@ func TestKernBetweenBoxesShowsNothing(t *testing.T) {
 	var buf bytes.Buffer
 	d := NewDocument(&buf)
 	d.CompressLevel = 0
-	face, err := d.LoadFace("../../qa/fonts/upem/fonts/CrimsonPro-Regular.ttf", 0)
+	face, err := d.LoadFace("../../testdata/fonts/CrimsonPro-Regular.ttf", 0)
 	if err != nil {
 		t.Fatal(err)
 	}

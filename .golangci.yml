@@ -47,7 +47,6 @@ linters:
       - ^pdfdisassembler/
       # developer tools, to be reworked or removed (audit findings 5 and 6)
       - ^helper/
-      - ^qa/
     rules:
       # the library opens the files its caller names: that is the API
       # (fonts, images, colour profiles, hyphenation patterns)

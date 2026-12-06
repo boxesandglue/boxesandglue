@@ -17,7 +17,7 @@ func TestChildTextDestination(t *testing.T) {
 	}
 	ff := fe.NewFontFamily("test")
 	if err := ff.AddMember(
-		&FontSource{Location: "../qa/fonts/upem/fonts/texgyreheros-regular.otf"},
+		&FontSource{Location: "../testdata/fonts/texgyreheros-regular.otf"},
 		FontWeight400, FontStyleNormal,
 	); err != nil {
 		t.Fatal(err)

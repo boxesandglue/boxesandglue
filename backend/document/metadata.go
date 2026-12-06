@@ -82,33 +82,15 @@ func (d *PDFDocument) getMetadata(w *bytes.Buffer) {
 		"xmlns:pdfaid", "http://www.aiim.org/pdfa/ns/id/",
 	}
 	f := d.Format
-	if f.IsPDFX3() {
-		descAttrs = append(descAttrs, "xmlns:pdfx", "http://ns.adobe.com/pdfx/1.3/")
-	}
-	if f.IsPDFX4() {
-		descAttrs = append(descAttrs, "xmlns:pdfxid", "http://www.npes.org/pdfx/ns/id/")
-	}
 	x.start("rdf:Description", descAttrs...)
 
-	// xmpMM:RenditionClass originates in print/archival workflows and is
-	// shared between PDF/A and PDF/X declarations. Emit once when either
-	// sub-conformance is active.
-	if f.IsPDFA() || f.IsPDFX() {
+	// xmpMM:RenditionClass originates in print/archival workflows.
+	if f.IsPDFA() {
 		x.textElement("xmpMM:RenditionClass", "default")
 	}
 	if f.PDFA != nil {
 		x.textElement("pdfaid:part", strconv.Itoa(f.PDFA.Part))
 		x.textElement("pdfaid:conformance", string(f.PDFA.Level))
-	}
-	if f.PDFX != nil {
-		x.textElement("xmpMM:VersionID", "1")
-		x.textElement("pdf:Trapped", "False")
-		switch f.PDFX.Variant {
-		case "X-3":
-			x.textElement("pdfx:GTS_PDFXVersion", "PDF/X-3:2002")
-		case "X-4":
-			x.textElement("pdfxid:GTS_PDFXVersion", "PDF/X-4")
-		}
 	}
 	if f.PDFUA != nil {
 		// ISO 14289 §5 requires both pdfuaid:part (1 or 2) and pdfuaid:rev
@@ -127,10 +109,10 @@ func (d *PDFDocument) getMetadata(w *bytes.Buffer) {
 	x.textElement("pdf:Producer", d.producer)
 
 	if t := d.Title; t != "" {
-		// PDF/A, PDF/UA and PDF/X require dc:title as a language-alternative
+		// PDF/A and PDF/UA require dc:title as a language-alternative
 		// (rdf:Alt with x-default); plain dc:title text is non-conformant
 		// for these standards.
-		if f.IsPDFA() || f.IsPDFUA() || f.IsPDFX() {
+		if f.IsPDFA() || f.IsPDFUA() {
 			x.start("dc:title")
 			x.start("rdf:Alt")
 			x.textElement("rdf:li", t, "xml:lang", "x-default")

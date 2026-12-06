@@ -12,7 +12,7 @@ import (
 // font's units per em. Unscaled, a 2048-unit font declared an ascent of 1836
 // instead of 896.
 func TestFontDescriptorInGlyphSpace(t *testing.T) {
-	const dir = "../qa/fonts/upem/fonts/"
+	const dir = "../testdata/fonts/"
 	tests := []struct {
 		file string
 		want map[string]string

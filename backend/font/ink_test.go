@@ -18,7 +18,7 @@ import (
 func TestGlyphHasInkKeepsNoFace(t *testing.T) {
 	face := func() weak.Pointer[pdf.Face] {
 		doc := document.NewDocument(io.Discard)
-		face, err := doc.LoadFace("../../qa/fonts/upem/fonts/texgyreheros-regular.otf", 0)
+		face, err := doc.LoadFace("../../testdata/fonts/texgyreheros-regular.otf", 0)
 		if err != nil {
 			t.Fatal(err)
 		}
