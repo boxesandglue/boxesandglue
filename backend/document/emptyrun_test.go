@@ -57,7 +57,7 @@ func TestInlineFigureAtLineEdges(t *testing.T) {
 	firstAt := strings.Index(stream, "/Figure <</MCID 0>> BDC")
 	paraAt := strings.Index(stream, "/P <</MCID 1>> BDC")
 	lastAt := strings.Index(stream, "/Figure <</MCID 2>> BDC")
-	if firstAt < 0 || paraAt < 0 || lastAt < 0 || !(firstAt < paraAt && paraAt < lastAt) {
+	if firstAt < 0 || paraAt < 0 || lastAt < 0 || firstAt >= paraAt || paraAt >= lastAt {
 		t.Fatalf("want Figure, P, Figure sequences in order, got\n%s", stream)
 	}
 	if _, at := fillPos(t, stream, "2cm"); at == "" || !strings.Contains(stream[paraAt:lastAt], at) {

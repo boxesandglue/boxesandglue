@@ -118,6 +118,7 @@ type Outline struct {
 // PDF is the central point of writing a PDF file.
 type PDF struct {
 	outfile          io.Writer
+	sticky           *stickyWriter // outfile; remembers the first write error
 	Catalog          Dict
 	InfoDict         Dict
 	NameDestinations map[String]*NameDest
@@ -178,7 +179,8 @@ func NewPDFWriter(file io.Writer) *PDF {
 		names:            make(Dict),
 		InfoDict:         make(Dict),
 	}
-	pw.outfile = file
+	pw.sticky = &stickyWriter{w: file}
+	pw.outfile = pw.sticky
 	pw.nextobject = 1
 	pw.objectlocations[0] = 0
 	pw.pages = &Pages{}
@@ -609,6 +611,32 @@ func (pw *PDF) writeOutline(parentObj *Object, outlines []*Outline) (first Objec
 
 // Finish writes the trailer and xref section but does not close the file.
 func (pw *PDF) Finish() error {
+	err := pw.finish()
+	// a failed write is the cause of whatever came after it
+	if pw.sticky.err != nil {
+		return pw.sticky.err
+	}
+	return err
+}
+
+// stickyWriter passes writes on until one fails, then fails every write with
+// that error, so that a failure in the middle of the file is not lost when
+// the later writes of the xref table and trailer seem to work.
+type stickyWriter struct {
+	w   io.Writer
+	err error
+}
+
+func (s *stickyWriter) Write(p []byte) (int, error) {
+	if s.err != nil {
+		return 0, s.err
+	}
+	n, err := s.w.Write(p)
+	s.err = err
+	return n, err
+}
+
+func (pw *PDF) finish() error {
 	dc, err := pw.writeDocumentCatalogAndPages()
 	if err != nil {
 		return err
@@ -695,7 +723,7 @@ func (pw *PDF) FinishAndClose() error {
 	if err := pw.Finish(); err != nil {
 		return err
 	}
-	if closer, ok := pw.outfile.(io.Closer); ok {
+	if closer, ok := pw.sticky.w.(io.Closer); ok {
 		return closer.Close()
 	}
 	return nil

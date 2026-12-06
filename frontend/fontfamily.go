@@ -2,6 +2,7 @@ package frontend
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"maps"
 	"sort"
@@ -309,7 +310,7 @@ type rangeInstanceKey struct {
 // rules of CSS combine.
 func (ff *FontFamily) AddMember(fontsource *FontSource, weight FontWeight, style FontStyle) error {
 	if fontsource == nil {
-		return fmt.Errorf("Font source is nil")
+		return errors.New("font source is nil")
 	}
 	ff.doc.fontlocal[fontsource.Name] = fontsource
 	bag.Logger.Debug("Add member to font family", "id", ff.ID, "weight", weight, "style", style, "source", fontsource)
@@ -332,7 +333,7 @@ func (ff *FontFamily) AddMember(fontsource *FontSource, weight FontWeight, style
 // Point members (AddMember) take precedence at their exact weight.
 func (ff *FontFamily) AddMemberRange(fontsource *FontSource, weightMin, weightMax FontWeight, style FontStyle) error {
 	if fontsource == nil {
-		return fmt.Errorf("Font source is nil")
+		return errors.New("font source is nil")
 	}
 	if weightMin > weightMax {
 		weightMin, weightMax = weightMax, weightMin

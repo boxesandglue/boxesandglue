@@ -1,7 +1,7 @@
 package document
 
 import (
-	"io"
+	"bytes"
 	"sort"
 	"strconv"
 	"time"
@@ -54,7 +54,7 @@ var pdfuaidExtension = XMPExtension{
 	},
 }
 
-func (d *PDFDocument) getMetadata(w io.Writer) {
+func (d *PDFDocument) getMetadata(w *bytes.Buffer) {
 	var docID, instanceID string
 	formattedDate := d.CreationDate.Format(time.RFC3339)
 	if d.SuppressInfo {

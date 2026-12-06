@@ -20,7 +20,7 @@ func TestSerializeDictDeterministicOrder(t *testing.T) {
 	ai := strings.Index(s1, "/A")
 	bi := strings.Index(s1, "/B")
 	zi := strings.Index(s1, "/Z")
-	if !(ai < bi && bi < zi) {
+	if ai >= bi || bi >= zi {
 		t.Fatalf("unexpected key order in %q", s1)
 	}
 }

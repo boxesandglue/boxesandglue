@@ -99,9 +99,10 @@ func (p *pathParser) parse() ([]PathCommand, error) {
 			lastCmd = cmd
 
 			// After first M, implicit commands become L
-			if cmd == 'M' {
+			switch cmd {
+			case 'M':
 				cmd = 'L'
-			} else if cmd == 'm' {
+			case 'm':
 				cmd = 'l'
 			}
 

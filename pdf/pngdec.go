@@ -86,7 +86,7 @@ func (imgf *Imagefile) parsePNG() error {
 		return err
 	}
 	if !bytes.Equal(b, []byte{0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a}) {
-		return errors.New("Not a PNG file")
+		return errors.New("not a PNG file")
 	}
 
 	imgf.r.Seek(4, io.SeekCurrent) // skip header chunk
@@ -96,7 +96,7 @@ func (imgf *Imagefile) parsePNG() error {
 	}
 	// IHDR
 	if !bytes.Equal(b, []byte{0x49, 0x48, 0x44, 0x52}) {
-		return errors.New("Incorrect PNG file")
+		return errors.New("incorrect PNG file")
 	}
 
 	w, err := readInt(imgf.r)
@@ -129,7 +129,7 @@ func (imgf *Imagefile) parsePNG() error {
 	case colIndexedColor:
 		colspace = "Indexed"
 	default:
-		return errors.New("Unknown color type")
+		return errors.New("unknown color type")
 	}
 	if !validBitDepth(ct, bpc) {
 		return fmt.Errorf("bit depth %d not allowed for PNG color type %d", bpc, ct)
@@ -140,7 +140,7 @@ func (imgf *Imagefile) parsePNG() error {
 		return err
 	}
 	if compressionMethod != 0 {
-		return errors.New("Unknown compression method")
+		return errors.New("unknown compression method")
 	}
 
 	filterMethod, err := readByte(imgf.r)
@@ -148,7 +148,7 @@ func (imgf *Imagefile) parsePNG() error {
 		return err
 	}
 	if filterMethod != 0 {
-		return errors.New("Unknown filter method")
+		return errors.New("unknown filter method")
 	}
 
 	interlacing, err := readByte(imgf.r)
@@ -194,12 +194,12 @@ func (imgf *Imagefile) parsePNG() error {
 			switch ct {
 			case colGrayScale:
 				if len(t) < 2 {
-					return errors.New("Invalid tRNS chunk")
+					return errors.New("invalid tRNS chunk")
 				}
 				trns = []int{int(binary.BigEndian.Uint16(t))}
 			case colTrueColor:
 				if len(t) < 6 {
-					return errors.New("Invalid tRNS chunk")
+					return errors.New("invalid tRNS chunk")
 				}
 				trns = []int{
 					int(binary.BigEndian.Uint16(t[0:])),
@@ -248,7 +248,7 @@ func (imgf *Imagefile) parsePNG() error {
 	imgf.pal = pal
 
 	if colspace == "Indexed" && strings.TrimSpace(string(pal)) == "" {
-		return errors.New("Missing palette")
+		return errors.New("missing palette")
 	}
 
 	if interlacing != 0 || colspace == "Indexed" && paletteNeedsDecoding(bpc, paletteAlpha) {

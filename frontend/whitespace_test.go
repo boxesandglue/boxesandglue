@@ -87,7 +87,7 @@ func TestStripLeadingTrailingGlueInSpans(t *testing.T) {
 	node.InsertAfter(s1, glyph, gTrail)
 	node.InsertAfter(s1, gTrail, s2)
 
-	head, tail := stripLeadingTrailingGlue(s1, s2, false)
+	head, tail := stripLeadingTrailingGlue(s1, false)
 	if head != s1 || tail != s2 {
 		t.Fatalf("head = %v, tail = %v; want s1, s2", head, tail)
 	}
@@ -107,7 +107,7 @@ func TestStripLeadingTrailingGlueInSpans(t *testing.T) {
 	node.InsertAfter(g, sB, sp)
 	node.InsertAfter(g, sp, sC)
 
-	head, tail = stripLeadingTrailingGlue(g, sC, false)
+	head, tail = stripLeadingTrailingGlue(g, false)
 	if head != g || tail != sC {
 		t.Fatalf("head = %v, tail = %v; want g, sC", head, tail)
 	}
@@ -133,7 +133,7 @@ func TestStripLeadingTrailingGlueInSpans(t *testing.T) {
 	node.InsertAfter(sOpen, p2, gNBSP2)
 	node.InsertAfter(sOpen, gNBSP2, sClose)
 
-	head, tail = stripLeadingTrailingGlue(sOpen, sClose, false)
+	head, tail = stripLeadingTrailingGlue(sOpen, false)
 	if head != sOpen || tail != sClose {
 		t.Fatalf("head = %v, tail = %v; want sOpen, sClose", head, tail)
 	}
@@ -152,7 +152,7 @@ func TestStripLeadingTrailingGlueInSpans(t *testing.T) {
 	node.InsertAfter(sTabOpen, tabGlue, tabGlyph)
 	node.InsertAfter(sTabOpen, tabGlyph, sTabClose)
 
-	head, tail = stripLeadingTrailingGlue(sTabOpen, sTabClose, true)
+	head, tail = stripLeadingTrailingGlue(sTabOpen, true)
 	if head != sTabOpen || tail != sTabClose {
 		t.Fatalf("head = %v, tail = %v; want sTabOpen, sTabClose", head, tail)
 	}
@@ -180,7 +180,7 @@ func TestStripLeadingTrailingGlueInSpans(t *testing.T) {
 	node.InsertAfter(sP1, gPTrail, kPR)
 	node.InsertAfter(sP1, kPR, sP2)
 
-	head, tail = stripLeadingTrailingGlue(sP1, sP2, false)
+	head, tail = stripLeadingTrailingGlue(sP1, false)
 	if head != sP1 || tail != sP2 {
 		t.Fatalf("head = %v, tail = %v; want sP1, sP2", head, tail)
 	}
@@ -205,7 +205,7 @@ func TestStripLeadingTrailingGlueInSpans(t *testing.T) {
 	node.InsertAfter(kPL2, pGlyph2, gPTrail2)
 	node.InsertAfter(kPL2, gPTrail2, kPR2)
 
-	head, tail = stripLeadingTrailingGlue(kPL2, kPR2, false)
+	head, tail = stripLeadingTrailingGlue(kPL2, false)
 	if head != kPL2 || tail != kPR2 {
 		t.Fatalf("head = %v, tail = %v; want kPL2, kPR2", head, tail)
 	}

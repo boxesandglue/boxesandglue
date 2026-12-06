@@ -16,7 +16,7 @@ import (
 var (
 	unitRE = regexp.MustCompile(`(.*?)\s*(sp|mm|cm|in|pt|px|pc|m)`)
 	// ErrConversion signals an error in unit conversion
-	ErrConversion = errors.New("Conversion error")
+	ErrConversion = errors.New("conversion error")
 	// Logger is initialized to write to io.Discard and the default log level is
 	// math.MaxInt, so it should never write anything. To set, use the
 	// SetLogger() function.

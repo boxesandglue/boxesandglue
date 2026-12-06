@@ -8,39 +8,44 @@ import (
 	"sort"
 )
 
-// Debug shows node list debug output.
-func Debug(n Node) {
+// dump encodes the node list as indented XML.
+func dump(n Node) (string, error) {
 	w := new(bytes.Buffer)
 	enc := xml.NewEncoder(w)
 	enc.Indent("", "    ")
-	debugNode(n, enc)
-	enc.Flush()
-	w.WriteString("\n")
-	w.WriteTo(os.Stdout)
+	err := debugNode(n, enc)
+	if err == nil {
+		err = enc.Flush()
+	}
+	return w.String(), err
 }
 
-// DebugToString returns node list debug output.
+// Debug shows node list debug output.
+func Debug(n Node) {
+	s, err := dump(n)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "node debug:", err)
+	}
+	fmt.Fprintln(os.Stdout, s)
+}
+
+// DebugToString returns node list debug output. If the list cannot be
+// shown, the output ends in an XML comment with the reason.
 func DebugToString(n Node) string {
-	w := new(bytes.Buffer)
-	enc := xml.NewEncoder(w)
-	enc.Indent("", "    ")
-	debugNode(n, enc)
-	enc.Flush()
-	w.WriteString("\n")
-	return w.String()
+	s, err := dump(n)
+	if err != nil {
+		s += fmt.Sprintf("<!-- node debug: %v -->", err)
+	}
+	return s + "\n"
 }
 
 // DebugToFile writes an XML file with the node list.
 func DebugToFile(n Node, fn string) error {
-	w, err := os.Create(fn)
+	s, err := dump(n)
 	if err != nil {
 		return err
 	}
-	enc := xml.NewEncoder(w)
-	enc.Indent("", "    ")
-	debugNode(n, enc)
-	enc.Flush()
-	return w.Close()
+	return os.WriteFile(fn, []byte(s), 0o600)
 }
 
 type kv struct {
@@ -72,21 +77,26 @@ func encodeAttributes(enc *xml.Encoder, start *xml.StartElement, attributes []kv
 	return enc.EncodeToken(*start)
 }
 
-func debugNode(n Node, enc *xml.Encoder) {
+func debugNode(n Node, enc *xml.Encoder) error {
 	for e := n; e != nil; e = e.Next() {
 		start := xml.StartElement{Name: xml.Name{Local: e.Name()}}
 		attrs, extra := e.DebugAttributes()
 		if err := encodeAttributes(enc, &start, attrs, extra); err != nil {
-			panic(err)
+			return err
 		}
+		var err error
 		switch v := e.(type) {
 		case *HList:
-			debugNode(v.List, enc)
+			err = debugNode(v.List, enc)
 		case *VList:
-			debugNode(v.List, enc)
+			err = debugNode(v.List, enc)
+		}
+		if err != nil {
+			return err
 		}
 		if err := enc.EncodeToken(start.End()); err != nil {
-			panic(err)
+			return err
 		}
 	}
+	return nil
 }

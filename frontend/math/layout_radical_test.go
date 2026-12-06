@@ -13,7 +13,6 @@ import (
 // (this is what makes the ⁿ√ visual coherent).
 func TestRadicalWithDegree(t *testing.T) {
 	fnt := loadMathFont(t)
-	c := fnt.MathConstantsFU()
 
 	// U+221A radical sign, U+0033 '3', 'x'.
 	radGid := glyphFor(t, fnt, '√')
@@ -59,10 +58,6 @@ func TestRadicalWithDegree(t *testing.T) {
 	// whose AdvanceFU matches the required size; the base-glyph
 	// pauschal model would give a smaller number, but the raise is
 	// computed in terms of the actually-rendered radical box.
-	raisePercent := int64(c.RadicalDegreeBottomRaisePercent)
-	if raisePercent == 0 {
-		raisePercent = 60
-	}
 	// The degree's Shift was set by layoutRadical against radHL.Height+
 	// radHL.Depth after the variant was selected. We just sanity-check
 	// it is non-zero and proportional — the exact value depends on the

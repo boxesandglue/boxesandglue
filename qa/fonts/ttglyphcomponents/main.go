@@ -62,5 +62,5 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	fmt.Println("finished in ", time.Now().Sub(starttime))
+	fmt.Println("finished in ", time.Since(starttime))
 }

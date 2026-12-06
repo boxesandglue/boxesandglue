@@ -262,7 +262,7 @@ func TestKArrayDocumentOrder(t *testing.T) {
 	if posMCID0 < 0 || posFormula < 0 || posMCID2 < 0 {
 		t.Fatalf("P /K missing an expected entry: %q (formula ref %q)", kStr, formulaRef)
 	}
-	if !(posMCID0 < posFormula && posFormula < posMCID2) {
+	if posMCID0 >= posFormula || posFormula >= posMCID2 {
 		t.Errorf("P /K not in document reading order: want MCID0 < Formula < MCID2, got positions %d, %d, %d in %q",
 			posMCID0, posFormula, posMCID2, kStr)
 	}
@@ -290,13 +290,13 @@ func TestReadingKey(t *testing.T) {
 func TestScopeHierarchy(t *testing.T) {
 	// The code relies on the scope constants being ordered from innermost to outermost.
 	// This test ensures that invariant is maintained.
-	if !(ScopeGlyph < ScopeArray) {
+	if ScopeGlyph >= ScopeArray {
 		t.Error("ScopeGlyph must be less than ScopeArray")
 	}
-	if !(ScopeArray < ScopeText) {
+	if ScopeArray >= ScopeText {
 		t.Error("ScopeArray must be less than ScopeText")
 	}
-	if !(ScopeText < ScopePage) {
+	if ScopeText >= ScopePage {
 		t.Error("ScopeText must be less than ScopePage")
 	}
 }

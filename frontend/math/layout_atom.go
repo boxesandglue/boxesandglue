@@ -466,7 +466,7 @@ func placeSubSup(a *MathAtom, nuc *node.HList, style MathStyle, ctx *engineCtx) 
 	if spaceAfter > 0 {
 		k := node.NewKern()
 		k.Kern = spaceAfter
-		head, tail = appendNode(head, tail, k)
+		head, _ = appendNode(head, tail, k)
 		width += spaceAfter
 	}
 

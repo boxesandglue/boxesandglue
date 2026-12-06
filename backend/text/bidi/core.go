@@ -238,7 +238,7 @@ func (p *paragraph) determineMatchingIsolates() {
 // Determines the paragraph level based on rules P2, P3. This is also used
 // in rule X5c to find if an FSI should resolve to LRI or RLI.
 func (p *paragraph) determineParagraphEmbeddingLevel(start, end int) level {
-	var strongType Class = unknownClass
+	strongType := unknownClass
 
 	// Rule P2.
 	for i := start; i < end; i++ {
@@ -571,8 +571,6 @@ func (s *isolatingRunSequence) resolveWeakTypes() {
 			if t == EN {
 				setTypes(s.types[runStart:runEnd], EN)
 			}
-			// continue at end of sequence
-			i = runEnd
 		}
 	}
 
@@ -649,9 +647,6 @@ func (s *isolatingRunSequence) resolveNeutralTypes() {
 			}
 
 			setTypes(s.types[runStart:runEnd], resolvedType)
-
-			// skip over run of (former) neutrals
-			i = runEnd
 		}
 	}
 }
@@ -680,11 +675,12 @@ func (s *isolatingRunSequence) resolveImplicitLevels() {
 	if (s.level & 1) == 0 { // even level
 		for i, t := range s.types {
 			// Rule I1.
-			if t == L {
+			switch t {
+			case L:
 				// no change
-			} else if t == R {
+			case R:
 				s.resolvedLevels[i] += 1
-			} else { // t == AN || t == EN
+			default: // AN or EN
 				s.resolvedLevels[i] += 2
 			}
 		}
@@ -899,91 +895,6 @@ func (p *paragraph) getLevels(linebreaks []int) []level {
 	return result
 }
 
-// getReordering returns the reordering of lines from a visual index to a
-// logical index for line breaks at the given offsets.
-//
-// Lines are concatenated from left to right. So for example, the fifth
-// character from the left on the third line is
-//
-//	getReordering(linebreaks)[linebreaks[1] + 4]
-//
-// (linebreaks[1] is the position after the last character of the second
-// line, which is also the index of the first character on the third line,
-// and adding four gets the fifth character from the left).
-//
-// The linebreaks array must include at least one value. The values must be
-// in strictly increasing order (no duplicates) between 1 and the length of
-// the text, inclusive. The last value must be the length of the text.
-func (p *paragraph) getReordering(linebreaks []int) []int {
-	validateLineBreaks(linebreaks, p.Len())
-
-	return computeMultilineReordering(p.getLevels(linebreaks), linebreaks)
-}
-
-// Return multiline reordering array for a given level array. Reordering
-// does not occur across a line break.
-func computeMultilineReordering(levels []level, linebreaks []int) []int {
-	result := make([]int, len(levels))
-
-	start := 0
-	for _, limit := range linebreaks {
-		tempLevels := make([]level, limit-start)
-		copy(tempLevels, levels[start:])
-
-		for j, order := range computeReordering(tempLevels) {
-			result[start+j] = order + start
-		}
-		start = limit
-	}
-	return result
-}
-
-// Return reordering array for a given level array. This reorders a single
-// line. The reordering is a visual to logical map. For example, the
-// leftmost char is string.charAt(order[0]). Rule L2.
-func computeReordering(levels []level) []int {
-	result := make([]int, len(levels))
-	// initialize order
-	for i := range result {
-		result[i] = i
-	}
-
-	// locate highest level found on line.
-	// Note the rules say text, but no reordering across line bounds is
-	// performed, so this is sufficient.
-	highestLevel := level(0)
-	lowestOddLevel := level(maxDepth + 2)
-	for _, level := range levels {
-		if level > highestLevel {
-			highestLevel = level
-		}
-		if level&1 != 0 && level < lowestOddLevel {
-			lowestOddLevel = level
-		}
-	}
-
-	for level := highestLevel; level >= lowestOddLevel; level-- {
-		for i := 0; i < len(levels); i++ {
-			if levels[i] >= level {
-				// find range of text at or above this level
-				start := i
-				limit := i + 1
-				for limit < len(levels) && levels[limit] >= level {
-					limit++
-				}
-
-				for j, k := start, limit-1; j < k; j, k = j+1, k-1 {
-					result[j], result[k] = result[k], result[j]
-				}
-				// skip to end of level run
-				i = limit
-			}
-		}
-	}
-
-	return result
-}
-
 // isWhitespace reports whether the type is considered a whitespace type for the
 // line break rules.
 func isWhitespace(c Class) bool {
@@ -1017,7 +928,7 @@ func validateTypes(types []Class) error {
 	}
 	for i, t := range types[:len(types)-1] {
 		if t == B {
-			return fmt.Errorf("B type before end of paragraph at index: %d", i)
+			return fmt.Errorf("class B before end of paragraph at index: %d", i)
 		}
 	}
 	return nil

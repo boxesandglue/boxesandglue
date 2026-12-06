@@ -14,5 +14,4 @@ type NumDest struct {
 	Num              int
 	X                float64
 	Y                float64
-	objectnumber     pdf.Objectnumber
 }

@@ -670,3 +670,13 @@ func TestRegionalTagHyphenatesLikeItsLanguage(t *testing.T) {
 		t.Errorf("an unknown language must give a hyphenator that never breaks, got %v, %v", l, err)
 	}
 }
+
+// A debug dump of a structure it does not know says so; it used to panic.
+func TestDebugTextDoesNotPanicOnUnknownItems(t *testing.T) {
+	ts := NewText()
+	ts.Items = []any{"a", 42}
+	out := DebugText(ts)
+	if !strings.Contains(out, "unknown item type int") {
+		t.Fatalf("no reason in the dump:\n%s", out)
+	}
+}

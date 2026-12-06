@@ -97,7 +97,7 @@ func TestInlineFigureInterruptsRun(t *testing.T) {
 	open := strings.Index(stream, "/P <</MCID 0>> BDC")
 	figAt := strings.Index(stream, "/Figure <</MCID 1>> BDC")
 	resume := strings.Index(stream, "/P <</MCID 2>> BDC")
-	if open < 0 || figAt < 0 || resume < 0 || !(open < figAt && figAt < resume) {
+	if open < 0 || figAt < 0 || resume < 0 || open >= figAt || figAt >= resume {
 		t.Fatalf("want P, Figure, P sequences in order, got\n%s", stream)
 	}
 	if strings.Count(stream[open:figAt], "EMC") != 1 || strings.Count(stream[figAt:resume], "EMC") != 1 {

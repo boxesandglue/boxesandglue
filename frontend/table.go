@@ -111,7 +111,6 @@ type TableCell struct {
 	BorderLeftColor   *color.Color
 	BorderRightColor  *color.Color
 	row               *TableRow
-	vlist             *node.VList
 	Contents          []any
 	nextCell          []*TableCell
 	nextRow           []*TableCell
