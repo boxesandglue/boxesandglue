@@ -682,26 +682,96 @@ func TestDebugTextDoesNotPanicOnUnknownItems(t *testing.T) {
 	}
 }
 
-// Every language tag has a pattern file, and every pattern file a row in the
-// licence table: a set without a stated origin must not slip in.
+// Every language tag has a pattern set, built in or in patterns-extra, and
+// every set a row in the licence table of its directory: a set without a
+// stated origin must not slip in.
 func TestPatternFilesAndLicences(t *testing.T) {
-	licences, err := os.ReadFile("patterns/LICENCES.md")
+	builtin, err := os.ReadFile("patterns/LICENCES.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	extra, err := os.ReadFile("../patterns-extra/LICENCES.md")
 	if err != nil {
 		t.Fatal(err)
 	}
 	for tag, name := range languagecodeVarname {
-		if patternData(name) == "" {
-			t.Errorf("tag %q: no patterns in patterns/%s.txt", tag, name)
-		}
-		if !strings.Contains(string(licences), "| `"+name+".txt` |") {
-			t.Errorf("patterns/%s.txt has no row in LICENCES.md", name)
+		row := "| `" + name + ".txt` |"
+		inBuiltin := patternData(name) != ""
+		_, statErr := os.Stat("../patterns-extra/" + name + ".txt")
+		inExtra := statErr == nil
+		switch {
+		case inBuiltin == inExtra:
+			t.Errorf("tag %q: set %q is built in %t, in patterns-extra %t; it must be in exactly one", tag, name, inBuiltin, inExtra)
+		case inBuiltin && !strings.Contains(string(builtin), row):
+			t.Errorf("patterns/%s.txt has no row in its LICENCES.md", name)
+		case inExtra && !strings.Contains(string(extra), row):
+			t.Errorf("patterns-extra/%s.txt has no row in its LICENCES.md", name)
 		}
 	}
-	files, err := patternFiles.ReadDir("patterns")
+}
+
+// useExternalDir names dir as a pattern directory for the test.
+func useExternalDir(t *testing.T, dir string) {
+	t.Helper()
+	patternDirsMu.Lock()
+	saved := patternDirs
+	patternDirsMu.Unlock()
+	t.Cleanup(func() {
+		patternDirsMu.Lock()
+		patternDirs = saved
+		patternDirsMu.Unlock()
+	})
+	AddPatternDir(dir)
+}
+
+// The sets under copyleft licences are not built in: without the directory a
+// language has no patterns, with it the file is read.
+func TestExternalPatternSets(t *testing.T) {
+	if IsHyphenationSupported("cs") {
+		t.Fatal("Czech is supported without a pattern directory")
+	}
+	l, err := GetLanguage("cs")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(files) != len(languagecodeVarname) {
-		t.Errorf("%d pattern files for %d language tags", len(files), len(languagecodeVarname))
+	if got := l.Hyphenate("abcabc"); len(got) != 0 {
+		t.Errorf("no-op language hyphenates: %v", got)
+	}
+
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "cs.txt"), []byte("a1b\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	useExternalDir(t, dir)
+	if !IsHyphenationSupported("cs") || !IsHyphenationSupported("cs-CZ") {
+		t.Error("Czech is not supported with its file in the directory")
+	}
+	if IsHyphenationSupported("hu") {
+		t.Error("Hungarian is supported without its file")
+	}
+	l, err = GetLanguage("cs-CZ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	l.Lefthyphenmin, l.Righthyphenmin = 1, 1
+	if got := l.Hyphenate("cabcabc"); len(got) == 0 {
+		t.Error("the patterns of the directory are not used")
+	}
+}
+
+// A directory cannot replace a built-in set: what is built in is what was
+// audited.
+func TestExternalDirDoesNotOverrideBuiltInSets(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "it.txt"), []byte("z1z\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	useExternalDir(t, dir)
+	l, err := GetLanguage("it")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(l.Hyphenate("nazionalizzazione")) == 0 {
+		t.Error("the built-in Italian patterns were replaced")
 	}
 }

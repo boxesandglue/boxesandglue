@@ -2,6 +2,9 @@ package frontend
 
 import (
 	"embed"
+	"os"
+	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"unicode/utf8"
@@ -19,14 +22,41 @@ import (
 //go:embed patterns/*.txt
 var patternFiles embed.FS
 
-// patternData returns the patterns of the set called name, empty for "" and
-// for a name without a file.
+var (
+	patternDirsMu sync.Mutex
+	patternDirs   []string
+)
+
+// AddPatternDir names a directory with hyphenation pattern files that are not
+// built in: those of the sets whose licence does not allow embedding them
+// (patterns-extra/ in the repository, shipped as a separate file). A file is
+// called <set>.txt, as in that directory. Built-in sets are never replaced.
+// Call it before the first document is made.
+func AddPatternDir(dir string) {
+	patternDirsMu.Lock()
+	defer patternDirsMu.Unlock()
+	patternDirs = append(patternDirs, dir)
+}
+
+// patternData returns the patterns of the set called name: built in, or from
+// a pattern directory. It is empty for "" and for a set that is not found.
 func patternData(name string) string {
-	b, err := patternFiles.ReadFile("patterns/" + name + ".txt")
-	if err != nil {
+	if name == "" {
 		return ""
 	}
-	return string(b)
+	if b, err := patternFiles.ReadFile("patterns/" + name + ".txt"); err == nil {
+		return string(b)
+	}
+	patternDirsMu.Lock()
+	dirs := slices.Clone(patternDirs)
+	patternDirsMu.Unlock()
+	for _, d := range dirs {
+		// name comes from languagecodeVarname, never from a document
+		if b, err := os.ReadFile(filepath.Join(d, name+".txt")); err == nil {
+			return string(b)
+		}
+	}
+	return ""
 }
 
 var languagecodeVarname = map[string]string{
@@ -85,7 +115,7 @@ var languagecodeVarname = map[string]string{
 func patternSet(tag string) (string, bool) {
 	tag = strings.ReplaceAll(strings.ToLower(tag), "-", "_")
 	for tag != "" {
-		if vn, ok := languagecodeVarname[tag]; ok {
+		if vn, ok := languagecodeVarname[tag]; ok && patternData(vn) != "" {
 			return vn, true
 		}
 		i := strings.LastIndexByte(tag, '_')

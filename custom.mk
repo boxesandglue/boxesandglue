@@ -36,6 +36,12 @@ cover: ## run the tests and write coverage.txt
 clean: ## remove build output and coverage files
 	@rm -rf dist build coverage.txt coverage.html
 
+.PHONY: patterns-extra
+patterns-extra: ## write dist/galley-patterns-extra.tar.gz: the pattern sets that are not built in, with their licences
+	@mkdir -p dist
+	@tar -czf dist/galley-patterns-extra.tar.gz patterns-extra
+	@echo "dist/galley-patterns-extra.tar.gz"
+
 # FUZZTIME is how long make fuzz runs each fuzz target
 FUZZTIME ?= 30s
 
