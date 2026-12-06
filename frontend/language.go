@@ -1,6 +1,7 @@
 package frontend
 
 import (
+	"embed"
 	"strings"
 	"sync"
 	"unicode/utf8"
@@ -12,7 +13,21 @@ import (
 	"github.com/dihedron/galley/backend/node"
 )
 
-//go:generate rake genpatterns
+// patternFiles holds the hyphenation patterns, one file per set (see
+// patterns/LICENCES.md for their origins and licences).
+//
+//go:embed patterns/*.txt
+var patternFiles embed.FS
+
+// patternData returns the patterns of the set called name, empty for "" and
+// for a name without a file.
+func patternData(name string) string {
+	b, err := patternFiles.ReadFile("patterns/" + name + ".txt")
+	if err != nil {
+		return ""
+	}
+	return string(b)
+}
 
 var languagecodeVarname = map[string]string{
 	"bg":    "bg",
@@ -63,7 +78,7 @@ var languagecodeVarname = map[string]string{
 	"uk":    "uk",
 }
 
-// patternSet returns the name, in hyphenationpatterns, of the patterns for a
+// patternSet returns the name, in patterns/, of the patterns for a
 // language tag, and whether there are any. The tag is a BCP 47 tag ("it-IT")
 // or its POSIX form ("it_IT"), in any case. The longest match wins: "en-US"
 // has patterns of its own, "en-AU" falls back to "en", "de-AT" to "de".
@@ -106,7 +121,7 @@ func newNoopLang(langname string) (*lang.Lang, error) {
 var (
 	sharedLangsMu sync.Mutex
 	// sharedLangs holds each pattern set parsed once, by its name in
-	// hyphenationpatterns, "" being the empty set.
+	// patterns/, "" being the empty set.
 	sharedLangs = map[string]*lang.Lang{}
 )
 
@@ -118,7 +133,7 @@ func sharedLang(vn string) (*lang.Lang, error) {
 	l, ok := sharedLangs[vn]
 	if !ok {
 		var err error
-		if l, err = lang.NewFromReader(strings.NewReader(hyphenationpatterns[vn])); err != nil {
+		if l, err = lang.NewFromReader(strings.NewReader(patternData(vn))); err != nil {
 			return nil, err
 		}
 		sharedLangs[vn] = l

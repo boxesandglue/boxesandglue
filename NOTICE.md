@@ -16,8 +16,8 @@ From the fork point on, galley is developed independently: it takes no upstream 
 | Text shaping | [boxesandglue/textshape](https://github.com/boxesandglue/textshape) v0.0.23, Copyright 2026 Patrick Gundlach; a Go port of [HarfBuzz](https://github.com/harfbuzz/harfbuzz) (see `textshape/README.md`). The command line programs were left out | MIT | `textshape/LICENSE` |
 | PDF import | [boxesandglue/gofpdi](https://github.com/boxesandglue/gofpdi) v1.0.26, Copyright 2019-2020 David Barnes | MIT | `gofpdi/LICENSE` |
 | PDF reader | [speedata/pdfdisassembler](https://github.com/speedata/pdfdisassembler) v0.0.9, Copyright 2026 Patrick Gundlach. The command line programs and examples were left out | MIT | `pdfdisassembler/LICENSE` |
-| Hyphenation patterns | TeX `hyph-utf8` collection, via CTAN; the licence differs by language | to be listed per language | `frontend/hyphenationpatterns.go` (see the audit, finding 5) |
+| Hyphenation patterns | TeX [hyph-utf8](https://github.com/hyphenation/tex-hyphen) collection, via CTAN, 46 sets; authors and licences differ by language (some are GPL or LGPL: see the decisions at the end of that file) | per language | `frontend/patterns/LICENCES.md` |
 
 ## Dependencies kept outside the repository
 
-General-purpose libraries that other projects use as they are: `github.com/andybalholm/brotli` (MIT), `github.com/clipperhouse/uax29` (MIT), `github.com/google/uuid` (BSD-3-Clause) and `github.com/speedata/optionparser` (MIT; only the developer tool in `helper/` uses it). The Go module cache holds each licence file.
+General-purpose libraries that other projects use as they are: `github.com/andybalholm/brotli` (MIT), `github.com/clipperhouse/uax29` (MIT) and `github.com/google/uuid` (BSD-3-Clause). The Go module cache holds each licence file.

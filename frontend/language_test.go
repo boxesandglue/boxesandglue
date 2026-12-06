@@ -3,6 +3,7 @@ package frontend
 import (
 	"bytes"
 	"io"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -200,7 +201,7 @@ func TestHyphenateBreaksAsThePatternsOwnMinimumsDid(t *testing.T) {
 		}
 		l.Lefthyphenmin, l.Righthyphenmin = m.left, m.right
 		for _, word := range minimumWords {
-			want := hyphenatedBy(t, hyphenationpatterns["en"], m.left, m.right, word)
+			want := hyphenatedBy(t, patternData("en"), m.left, m.right, word)
 			if got := l.Hyphenate(word); !slices.Equal(got, want) {
 				t.Errorf("%q at minimums %d and %d: %v, want %v", word, m.left, m.right, got, want)
 			}
@@ -285,7 +286,7 @@ func TestTwoLanguagesHyphenateAtOnceByTheirOwnMinimums(t *testing.T) {
 	var wants [2][][]int
 	for i, m := range []int{1, 5} {
 		for _, word := range minimumWords {
-			wants[i] = append(wants[i], hyphenatedBy(t, hyphenationpatterns["en"], m, m, word))
+			wants[i] = append(wants[i], hyphenatedBy(t, patternData("en"), m, m, word))
 		}
 	}
 	var wg sync.WaitGroup
@@ -678,5 +679,29 @@ func TestDebugTextDoesNotPanicOnUnknownItems(t *testing.T) {
 	out := DebugText(ts)
 	if !strings.Contains(out, "unknown item type int") {
 		t.Fatalf("no reason in the dump:\n%s", out)
+	}
+}
+
+// Every language tag has a pattern file, and every pattern file a row in the
+// licence table: a set without a stated origin must not slip in.
+func TestPatternFilesAndLicences(t *testing.T) {
+	licences, err := os.ReadFile("patterns/LICENCES.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for tag, name := range languagecodeVarname {
+		if patternData(name) == "" {
+			t.Errorf("tag %q: no patterns in patterns/%s.txt", tag, name)
+		}
+		if !strings.Contains(string(licences), "| `"+name+".txt` |") {
+			t.Errorf("patterns/%s.txt has no row in LICENCES.md", name)
+		}
+	}
+	files, err := patternFiles.ReadDir("patterns")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(files) != len(languagecodeVarname) {
+		t.Errorf("%d pattern files for %d language tags", len(files), len(languagecodeVarname))
 	}
 }
