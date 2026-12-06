@@ -110,7 +110,7 @@ func (r *resolver) xref(x *ast.Xref) {
 	}
 	id := strings.TrimPrefix(t, "#")
 	if _, ok := r.ids[id]; !ok {
-		if sid, ok := r.titles[id]; ok {
+		if sid, ok := r.titles[id]; ok { // conformance: R-05
 			id = sid
 		}
 	}

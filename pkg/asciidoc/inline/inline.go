@@ -408,15 +408,16 @@ func (sc *scan) tryQuote(i, hi, depth int, roles []string, start int) (ast.Inlin
 	content := sc.run(i+open, j, depth+1)
 	end := j + open
 	sp := sc.span(start, end)
+	un := open == 2
 	switch c {
 	case '*':
-		return &ast.Strong{Span: sp, Roles: roles, Content: content}, end, run
+		return &ast.Strong{Span: sp, Roles: roles, Unconstrained: un, Content: content}, end, run
 	case '_':
-		return &ast.Emphasis{Span: sp, Roles: roles, Content: content}, end, run
+		return &ast.Emphasis{Span: sp, Roles: roles, Unconstrained: un, Content: content}, end, run
 	case '#':
-		return &ast.Mark{Span: sp, Roles: roles, Content: content}, end, run
+		return &ast.Mark{Span: sp, Roles: roles, Unconstrained: un, Content: content}, end, run
 	}
-	return &ast.Monospace{Span: sp, Roles: roles, Content: content}, end, run
+	return &ast.Monospace{Span: sp, Roles: roles, Unconstrained: un, Content: content}, end, run
 }
 
 // escapedMacro returns the length of the construct at i that a backslash

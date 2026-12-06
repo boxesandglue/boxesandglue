@@ -12,6 +12,7 @@ import (
 	"github.com/jessevdk/go-flags"
 
 	"github.com/dihedron/galley/internal/cli"
+	"github.com/dihedron/galley/internal/command/asg"
 	"github.com/dihedron/galley/internal/command/document"
 	"github.com/dihedron/galley/internal/command/renderer"
 	"github.com/dihedron/galley/internal/command/theme"
@@ -31,6 +32,7 @@ type Commands struct {
 	Version  version.Version   `command:"version" alias:"v" description:"Print program version information."`
 	Document document.Document `command:"document" description:"Documents: convert to an output format, parse to the tree."`
 	Renderer renderer.Renderer `command:"renderer" description:"The output formats: list, show."`
+	ASG      asg.ASG           `command:"asg" description:"The AsciiDoc Language ASG: the TCK adapter."`
 	Theme    theme.Theme       `command:"theme" description:"Themes of the output formats: dump the default one, check yours."`
 }
 

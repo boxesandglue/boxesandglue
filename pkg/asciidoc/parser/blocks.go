@@ -94,7 +94,7 @@ func (p *parser) delimited(open preprocessor.Line) ast.Block {
 	}
 	p.next()
 	meta := p.takeMeta()
-	b := &ast.BlockNode{Span: lineSpan(open)}
+	b := &ast.BlockNode{Span: lineSpan(open), Form: "delimited", Delimiter: delim}
 	switch delim[0] {
 	case '-', '.', '+':
 		if delim == "--" {
@@ -205,7 +205,7 @@ func (p *parser) finishParagraph(first preprocessor.Line, lines []preprocessor.L
 	}
 	verbatim := func(name string) ast.Block {
 		positional(&meta, 1, "language", "linenums")
-		return &ast.BlockNode{Span: span, BlockMeta: meta, Name: name, Lines: text()}
+		return &ast.BlockNode{Span: span, BlockMeta: meta, Name: name, Form: "paragraph", Lines: text()}
 	}
 	style := meta.Style
 	switch {
@@ -238,7 +238,7 @@ func (p *parser) finishParagraph(first preprocessor.Line, lines []preprocessor.L
 		} else {
 			positional(&meta, 1)
 		}
-		return &ast.BlockNode{Span: span, BlockMeta: meta, Name: name, Simple: true, Blocks: ast.Blocks{&ast.Paragraph{Span: span, BlockMeta: inner, Content: para.Content}}}
+		return &ast.BlockNode{Span: span, BlockMeta: meta, Name: name, Form: "paragraph", Simple: true, Blocks: ast.Blocks{&ast.Paragraph{Span: span, BlockMeta: inner, Content: para.Content}}}
 	}
 	positional(&meta, 1)
 	para.BlockMeta = meta
@@ -248,6 +248,12 @@ func (p *parser) finishParagraph(first preprocessor.Line, lines []preprocessor.L
 // locator maps an offset of the joined text (without its first skip bytes) to
 // a source position.
 func (p *parser) locator(lines []preprocessor.Line, skip int, span ast.Span) func(int) ast.Position {
+	return p.locatorAt(lines, nil, skip, span)
+}
+
+// locatorAt is locator for lines whose text starts at a column of its own:
+// cols[i] is how many characters of the source line come before lines[i].Text.
+func (p *parser) locatorAt(lines []preprocessor.Line, cols []int, skip int, span ast.Span) func(int) ast.Position {
 	starts := make([]int, len(lines))
 	size := 0
 	for i, l := range lines {
@@ -260,7 +266,11 @@ func (p *parser) locator(lines []preprocessor.Line, skip int, span ast.Span) fun
 		if i < 0 {
 			return span.Start
 		}
-		return ast.Position{File: lines[i].File, Line: lines[i].No, Col: 1 + off - starts[i]}
+		col := 1 + off - starts[i]
+		if i < len(cols) {
+			col += cols[i]
+		}
+		return ast.Position{File: lines[i].File, Line: lines[i].No, Col: col}
 	}
 }
 
@@ -278,7 +288,7 @@ func dedent(span ast.Span, meta ast.BlockMeta, lines []preprocessor.Line) ast.Bl
 		t := strings.ReplaceAll(l.Text, "\t", "    ")
 		out[i] = t[min(least, len(t)):]
 	}
-	return &ast.BlockNode{Span: span, BlockMeta: meta, Name: "literal", Lines: strings.Join(out, "\n")}
+	return &ast.BlockNode{Span: span, BlockMeta: meta, Name: "literal", Form: "indented", Lines: strings.Join(out, "\n")}
 }
 
 func stemStyle(style string) bool {

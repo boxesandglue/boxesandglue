@@ -77,6 +77,7 @@ type BlockMeta struct {
 type Document struct {
 	Span       Span              `json:"span"`
 	Title      Inlines           `json:"title,omitempty"`
+	Header     Span              `json:"header,omitempty"` // the lines of the header; zero without a title
 	Attributes map[string]string `json:"attributes,omitempty"`
 	Blocks     Blocks            `json:"blocks,omitempty"`
 }
@@ -86,8 +87,10 @@ type Document struct {
 type Section struct {
 	Span Span `json:"span"`
 	BlockMeta
-	Level  int    `json:"level"`
-	Blocks Blocks `json:"blocks,omitempty"`
+	Level int `json:"level"`
+	// Generated says the ID was made from the title, not written by the author.
+	Generated bool   `json:"generated,omitempty"`
+	Blocks    Blocks `json:"blocks,omitempty"`
 }
 
 // Paragraph is a run of text.
@@ -105,23 +108,26 @@ type Text struct {
 
 // Strong is bold text.
 type Strong struct {
-	Span    Span     `json:"span"`
-	Roles   []string `json:"roles,omitempty"`
-	Content Inlines  `json:"content,omitempty"`
+	Span          Span     `json:"span"`
+	Roles         []string `json:"roles,omitempty"`
+	Unconstrained bool     `json:"unconstrained,omitempty"`
+	Content       Inlines  `json:"content,omitempty"`
 }
 
 // Emphasis is italic text.
 type Emphasis struct {
-	Span    Span     `json:"span"`
-	Roles   []string `json:"roles,omitempty"`
-	Content Inlines  `json:"content,omitempty"`
+	Span          Span     `json:"span"`
+	Roles         []string `json:"roles,omitempty"`
+	Unconstrained bool     `json:"unconstrained,omitempty"`
+	Content       Inlines  `json:"content,omitempty"`
 }
 
 // Monospace is text in a fixed-width font.
 type Monospace struct {
-	Span    Span     `json:"span"`
-	Roles   []string `json:"roles,omitempty"`
-	Content Inlines  `json:"content,omitempty"`
+	Span          Span     `json:"span"`
+	Roles         []string `json:"roles,omitempty"`
+	Unconstrained bool     `json:"unconstrained,omitempty"`
+	Content       Inlines  `json:"content,omitempty"`
 }
 
 // LineBreak is a forced line break inside a paragraph.

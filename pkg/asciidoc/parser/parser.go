@@ -334,6 +334,7 @@ func (p *parser) header(doc *ast.Document) {
 	l, _ := p.peek()
 	if m := titleRx.FindStringSubmatch(l.Text); m != nil && len(m[1]) == 1 {
 		p.takeMeta()
+		doc.Header.Start = lineSpan(l).Start
 		p.next()
 		title := strings.TrimSpace(m[2])
 		doc.Title = p.inlines(l, len(l.Text)-len(m[2])+1, title)
@@ -348,13 +349,13 @@ func (p *parser) header(doc *ast.Document) {
 	}
 	for {
 		l, ok := p.peek()
-		if !ok {
-			return
-		}
-		if p.skipComment(l) || p.entry(l) {
+		if ok && (p.skipComment(l) || p.entry(l)) {
 			continue
 		}
-		return
+		break
+	}
+	if doc.Header.Start.Line > 0 {
+		doc.Header.End = p.lastSpan().End
 	}
 }
 
@@ -428,7 +429,7 @@ func (p *parser) section(l preprocessor.Line, m []string, level, parent int) *as
 	switch {
 	case level == 0 && p.attrs["doctype"] == "book" && specialStyles[p.meta.Style]:
 		level = 1
-	case level == 0 && p.attrs["doctype"] != "book":
+	case level == 0 && p.attrs["doctype"] != "book": // conformance: R-04
 		p.diag(lineSpan(l), "section.level0", "a level 0 section is only for the doctype book")
 	case level < 0 || level > maxSectionLevel:
 		p.diag(lineSpan(l), "section.level", "section level %d is out of range: clamped", level)
@@ -438,12 +439,13 @@ func (p *parser) section(l preprocessor.Line, m []string, level, parent int) *as
 	}
 	title := strings.TrimSpace(trailerRx.ReplaceAllString(m[2], ""))
 	meta := p.takeMeta()
-	if meta.ID == "" {
+	generated := meta.ID == ""
+	if generated {
 		meta.ID = p.freshID(title)
 	} else {
 		p.ids[meta.ID] = true
 	}
-	s := &ast.Section{Span: lineSpan(l), BlockMeta: meta, Level: level}
+	s := &ast.Section{Span: lineSpan(l), BlockMeta: meta, Level: level, Generated: generated}
 	s.Title = p.inlines(l, len(l.Text)-len(m[2])+1, title)
 	if discrete { // a heading that is no part of the outline
 		s.Span.End = lineSpan(l).End

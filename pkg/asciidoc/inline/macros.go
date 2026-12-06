@@ -579,6 +579,7 @@ func (sc *scan) dash(b *builder, i, hi int) (int, bool) {
 
 func asciiAlnum(r rune) bool { return r < 128 && (unicode.IsLetter(r) || unicode.IsDigit(r)) }
 
+// conformance: R-03 (the specification lists no rule for curved quotes).
 // curly handles "`text`" and '`text`': curved quotes (F-4).
 func (sc *scan) curly(b *builder, i, hi, depth int) (int, bool) {
 	s := sc.s

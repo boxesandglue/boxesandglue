@@ -1,0 +1,9 @@
+{
+  "name": "galley-tck",
+  "private": true,
+  "type": "module",
+  "description": "Checks galley against the AsciiDoc Language: the TCK and the ASG schema.",
+  "dependencies": {
+    "ajv": "8.17.1"
+  }
+}

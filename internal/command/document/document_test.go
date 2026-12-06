@@ -212,9 +212,9 @@ func TestParsePrintsTheTree(t *testing.T) {
 			t.Errorf("output lacks %s:\n%s", want, out.String())
 		}
 	}
-	p.Format = "asg"
+	p.Format = "xml"
 	if err := p.Execute(nil); err == nil {
-		t.Error("asg is not available yet")
+		t.Error("an unknown tree format must fail")
 	}
 }
 
@@ -236,5 +236,26 @@ func TestConvertResolvesXrefs(t *testing.T) {
 	}
 	if !strings.Contains(out.String(), "see Target and [missing]") || !strings.Contains(errb.String(), "xref.unresolved") {
 		t.Errorf("stdout %q stderr %q", out.String(), errb.String())
+	}
+}
+
+func TestParseASG(t *testing.T) {
+	dir := t.TempDir()
+	in := write(t, dir, "doc.adoc", "text *b* footnote:[n]")
+	e, out, errb := env(t)
+	p := &Parse{Format: "asg"}
+	p.Args.File = in
+	p.SetEnv(e)
+	if err := p.Execute(nil); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), `"name": "document"`) || !strings.Contains(out.String(), `"variant": "strong"`) || !strings.Contains(errb.String(), "asg.omitted") {
+		t.Errorf("stdout %q stderr %q", out.String(), errb.String())
+	}
+	p = &Parse{Format: "other"}
+	p.Args.File = in
+	p.SetEnv(e)
+	if err := p.Execute(nil); err == nil {
+		t.Error("an unknown tree format must fail")
 	}
 }

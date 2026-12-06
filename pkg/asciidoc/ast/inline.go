@@ -2,9 +2,10 @@ package ast
 
 // Mark is highlighted text; with roles it is a span of text with a role.
 type Mark struct {
-	Span    Span     `json:"span"`
-	Roles   []string `json:"roles,omitempty"`
-	Content Inlines  `json:"content,omitempty"`
+	Span          Span     `json:"span"`
+	Roles         []string `json:"roles,omitempty"`
+	Unconstrained bool     `json:"unconstrained,omitempty"`
+	Content       Inlines  `json:"content,omitempty"`
 }
 
 // Superscript is raised text.

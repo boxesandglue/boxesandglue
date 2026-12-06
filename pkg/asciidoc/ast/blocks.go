@@ -7,9 +7,13 @@ package ast
 type BlockNode struct {
 	Span Span `json:"span"`
 	BlockMeta
-	Name   string `json:"name"`
-	Lines  string `json:"lines,omitempty"`
-	Blocks Blocks `json:"blocks,omitempty"`
+	Name string `json:"name"`
+	// Form is "delimited" (Delimiter is the delimiter line), "paragraph" (a
+	// styled paragraph) or "indented" (a literal paragraph).
+	Form      string `json:"form,omitempty"`
+	Delimiter string `json:"delimiter,omitempty"`
+	Lines     string `json:"lines,omitempty"`
+	Blocks    Blocks `json:"blocks,omitempty"`
 	// Simple says the block came from a styled paragraph ("NOTE: text",
 	// "[quote]" and a paragraph): Blocks holds that one paragraph, not parsed
 	// content between delimiters.

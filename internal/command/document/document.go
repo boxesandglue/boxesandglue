@@ -14,6 +14,7 @@ import (
 
 	"github.com/dihedron/galley/internal/cli"
 	"github.com/dihedron/galley/internal/preprocessor"
+	"github.com/dihedron/galley/pkg/asciidoc/asg"
 	"github.com/dihedron/galley/pkg/asciidoc/ast"
 	"github.com/dihedron/galley/pkg/asciidoc/parser"
 	"github.com/dihedron/galley/pkg/asciidoc/resolve"
@@ -46,7 +47,7 @@ type Convert struct {
 // Parse prints the syntax tree.
 type Parse struct {
 	cli.Holder
-	Format     string   `long:"format" default:"ast" description:"The tree format: ast."`
+	Format     string   `long:"format" default:"ast" description:"The tree format: ast or asg."`
 	Attributes []string `short:"a" long:"attribute" description:"A document attribute: name, name=value or name! to unset; repeatable."`
 	Safe       string   `short:"S" long:"safe-mode" default:"safe" description:"The safe mode: unsafe, safe, server or secure."`
 	Args       struct {
@@ -140,8 +141,8 @@ func (c *Parse) Execute([]string) error {
 	if err != nil {
 		return err
 	}
-	if c.Format != "ast" {
-		return fmt.Errorf("the tree format %q is not available: only ast", c.Format)
+	if c.Format != "ast" && c.Format != "asg" {
+		return fmt.Errorf("the tree format %q is not available: ast or asg", c.Format)
 	}
 	mode, err := safeMode(c.Safe)
 	if err != nil {
@@ -157,6 +158,13 @@ func (c *Parse) Execute([]string) error {
 	}
 	enc := json.NewEncoder(env.Stdout)
 	enc.SetIndent("", "  ")
+	if c.Format == "asg" {
+		node, notes := asg.Document(doc)
+		for _, n := range notes {
+			_, _ = fmt.Fprintln(env.Stderr, n)
+		}
+		return enc.Encode(node)
+	}
 	return enc.Encode(doc)
 }
 

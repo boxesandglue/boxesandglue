@@ -159,8 +159,10 @@ func (p *parser) item(line preprocessor.Line, m marker) *ast.ListItem {
 	// the text starts after the marker
 	textCol := len(line.Text) - len(m.text) + 1
 	lines := []preprocessor.Line{}
+	var cols []int // the characters of each source line before its text
 	if m.text != "" {
 		lines = append(lines, preprocessor.Line{Text: m.text, File: line.File, No: line.No})
+		cols = append(cols, textCol-1)
 	}
 	for {
 		l, ok := p.peek()
@@ -172,13 +174,14 @@ func (p *parser) item(line preprocessor.Line, m marker) *ast.ListItem {
 			continue
 		}
 		lines = append(lines, preprocessor.Line{Text: strings.TrimSpace(l.Text), File: l.File, No: l.No})
+		cols = append(cols, len(l.Text)-len(strings.TrimLeft(l.Text, " \t")))
 	}
 	if len(lines) > 0 {
 		span := lineSpan(lines[0])
 		span.Start.Col = textCol
 		span.End = lineSpan(lines[len(lines)-1]).End
 		para := &ast.Paragraph{Span: span}
-		para.Content = p.inlinesAt(joinLines(lines), p.locator(lines, 0, span))
+		para.Content = p.inlinesAt(joinLines(lines), p.locatorAt(lines, cols, 0, span))
 		it.Blocks = append(it.Blocks, para)
 	}
 	p.attach(it)
