@@ -1,9 +1,9 @@
 package math
 
 import (
-	"github.com/boxesandglue/textshape/ot"
 	"github.com/dihedron/galley/backend/bag"
 	"github.com/dihedron/galley/backend/node"
+	"github.com/dihedron/galley/textshape/ot"
 )
 
 // layoutFenced lowers a \left…\right group to an HList: the body at the

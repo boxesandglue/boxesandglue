@@ -1,0 +1,45 @@
+# Hand-written inputs for the glyph flag tests with real text fonts,
+# Latin with kern pairs and ligatures, Arabic, Devanagari, Hangul (textshape#4).
+# cmd/gen-flag-tests turns this file into curated.tests. Fields: font;
+# options; text or U+ list; (empty).
+#
+# Latin, GPOS kern + liga (TrueType and CFF)
+../../testdata/fonts/Roboto-Regular.ttf;;AVATAR Tyyo WAVE;
+../../testdata/fonts/Roboto-Regular.ttf;;office affluent fjord;
+../../testdata/fonts/Roboto-Regular.ttf;;To. Yo, P.A. L'Té;
+../../testdata/fonts/Roboto-Regular.ttf;--features=-kern;AVATAR office;
+../../testdata/fonts/Roboto-Regular.ttf;--features=frac;1/2 3/4 10/16;
+../../testdata/fonts/Roboto-Regular.ttf;;1⁄2 3⁄4 10⁄16;
+../../testdata/fonts/Roboto-Regular.ttf;;⁄5 7⁄ x⁄2;
+../../testdata/fonts/Roboto-Regular.ttf;--features=-numr;1⁄2 3⁄4;
+../../testdata/fonts/Roboto-Regular.ttf;--direction=rtl;AVATAR office;
+../../testdata/fonts/SourceSansPro-Regular.otf;;AVATAR Tyyo WAVE;
+../../testdata/fonts/SourceSansPro-Regular.otf;;office affluent fjord;
+../../testdata/fonts/SourceSansPro-Regular.otf;--features=smcp;Typography;
+# Latin, legacy kern table, no GPOS
+../fonts/e39391c77a6321c2ac7a2d644de0396470cd4bfe.ttf;;AVATAR Tyyo WAVE;
+../fonts/e39391c77a6321c2ac7a2d644de0396470cd4bfe.ttf;;To. Yo, P.A.;
+# Arabic (Nastaliq: joining, contextual GSUB, cursive attachment)
+../fonts/NotoNastaliqUrdu-Regular.ttf;;سلام علیکم;
+../fonts/NotoNastaliqUrdu-Regular.ttf;;کیا حال ہے؟;
+../fonts/NotoNastaliqUrdu-Regular.ttf;;پاکستان زندہ باد;
+../fonts/NotoNastaliqUrdu-Regular.ttf;;بسم اللہ الرحمن الرحیم;
+../fonts/NotoNastaliqUrdu-Regular.ttf;;لا ئ ب‌ب;
+# Devanagari (Indic syllables, reph, conjuncts, pre-base matra)
+../../testdata/fonts/NotoSansDevanagari-Regular.ttf;;नमस्ते दुनिया;
+../../testdata/fonts/NotoSansDevanagari-Regular.ttf;;क्षत्रिय हिन्दी;
+../../testdata/fonts/NotoSansDevanagari-Regular.ttf;;र्क्ष कि द्विवेदी;
+../../testdata/fonts/NotoSansDevanagari-Regular.ttf;;श्रीमान् प्रकृति;
+../../testdata/fonts/NotoSansDevanagari-Regular.ttf;;क्‍ष क्‌ष;
+# Hangul (jamo composition and decomposition, tone marks; AdobeBlank2 has all syllables and jamo, no GSUB)
+../fonts/AdobeBlank2.ttf;;U+1100,U+1161,U+11A8,U+1100,U+1161;
+../fonts/AdobeBlank2.ttf;;U+AC00,U+11A8,U+AC00,U+11FA;
+../fonts/AdobeBlank2.ttf;;U+1100,U+1176,U+11A8,U+1100,U+1161,U+11FA;
+../fonts/AdobeBlank2.ttf;;U+AC00,U+302E,U+302E,U+1100,U+1161,U+302F;
+# Vowel constraints (dotted circle before a vowel sign on an independent vowel)
+../../testdata/fonts/NotoSansDevanagari-Regular.ttf;;U+0905,U+0946,U+0020,U+0906,U+0945,U+0020,U+0930,U+094D,U+0907;
+../../testdata/fonts/NotoSansDevanagari-Regular.ttf;;U+0905,U+0949,U+0905,U+094A;
+../../testdata/fonts/NotoSansDevanagari-Regular.ttf;;U+0905,U+200D,U+0946,U+0020,U+090F,U+2060,U+0945;
+../../testdata/fonts/NotoSansDevanagari-Regular.ttf;--cluster-level=1;U+0905,U+200C,U+0946,U+0905,U+0946;
+# Devanagari Ra+Halant without a following consonant forms no reph
+../../testdata/fonts/NotoSansDevanagari-Regular.ttf;;U+0930,U+094D,U+0020,U+0930,U+094D,U+2060,U+0907,U+0020,U+0930,U+094D,U+0915;

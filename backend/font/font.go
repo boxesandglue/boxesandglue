@@ -4,9 +4,9 @@ import (
 	"sync"
 	"unicode"
 
-	"github.com/boxesandglue/textshape/ot"
 	"github.com/dihedron/galley/backend/bag"
 	pdf "github.com/dihedron/galley/pdf"
+	"github.com/dihedron/galley/textshape/ot"
 )
 
 var bufPool = sync.Pool{

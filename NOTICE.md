@@ -13,8 +13,11 @@ From the fork point on, galley is developed independently: it takes no upstream 
 | SVG reader | [boxesandglue/svgreader](https://github.com/boxesandglue/svgreader) v0.0.10, same author | Modified BSD | `svgreader/License.md` |
 | Bidirectional text | Adapted from the Go project's `golang.org/x/text/unicode/bidi`, Copyright 2015 The Go Authors | BSD-3-Clause | `backend/text/bidi/LICENSE` |
 | Hyphenation engine | Copied from [speedata/hyphenation](https://github.com/speedata/hyphenation) v1.0.5 (Patrick Gundlach), then changed to match single-letter patterns | CC0 | `hyphenation/LICENCE.md` |
+| Text shaping | [boxesandglue/textshape](https://github.com/boxesandglue/textshape) v0.0.23, Copyright 2026 Patrick Gundlach; a Go port of [HarfBuzz](https://github.com/harfbuzz/harfbuzz) (see `textshape/README.md`). The command line programs were left out | MIT | `textshape/LICENSE` |
+| PDF import | [boxesandglue/gofpdi](https://github.com/boxesandglue/gofpdi) v1.0.26, Copyright 2019-2020 David Barnes | MIT | `gofpdi/LICENSE` |
+| PDF reader | [speedata/pdfdisassembler](https://github.com/speedata/pdfdisassembler) v0.0.9, Copyright 2026 Patrick Gundlach. The command line programs and examples were left out | MIT | `pdfdisassembler/LICENSE` |
 | Hyphenation patterns | TeX `hyph-utf8` collection, via CTAN; the licence differs by language | to be listed per language | `frontend/hyphenationpatterns.go` (see the audit, finding 5) |
 
 ## Dependencies kept outside the repository
 
-`github.com/boxesandglue/textshape` (a HarfBuzz port, MIT), `github.com/boxesandglue/gofpdi` (MIT), `github.com/speedata/pdfdisassembler` (MIT), `github.com/speedata/optionparser` (MIT), `github.com/clipperhouse/uax29` (MIT), `github.com/google/uuid` (BSD-3-Clause), `github.com/andybalholm/brotli` (MIT). The Go module cache holds each licence file.
+General-purpose libraries that other projects use as they are: `github.com/andybalholm/brotli` (MIT), `github.com/clipperhouse/uax29` (MIT), `github.com/google/uuid` (BSD-3-Clause) and `github.com/speedata/optionparser` (MIT; only the developer tool in `helper/` uses it). The Go module cache holds each licence file.

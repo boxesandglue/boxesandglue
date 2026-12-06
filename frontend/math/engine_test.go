@@ -6,11 +6,11 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/boxesandglue/textshape/ot"
 	"github.com/dihedron/galley/backend/bag"
 	"github.com/dihedron/galley/backend/font"
 	"github.com/dihedron/galley/backend/node"
 	pdf "github.com/dihedron/galley/pdf"
+	"github.com/dihedron/galley/textshape/ot"
 )
 
 // loadMathFont loads testdata/latinmodern-math.otf for the integration

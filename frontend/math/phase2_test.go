@@ -3,8 +3,8 @@ package math
 import (
 	"testing"
 
-	"github.com/boxesandglue/textshape/ot"
 	"github.com/dihedron/galley/backend/node"
+	"github.com/dihedron/galley/textshape/ot"
 )
 
 // TestRadicalStretched — when the body of √ is tall (squared body), the

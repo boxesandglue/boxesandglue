@@ -3,10 +3,10 @@ package math
 import (
 	"errors"
 
-	"github.com/boxesandglue/textshape/ot"
 	"github.com/dihedron/galley/backend/bag"
 	"github.com/dihedron/galley/backend/font"
 	"github.com/dihedron/galley/backend/node"
+	"github.com/dihedron/galley/textshape/ot"
 )
 
 // ErrNoMathFont is returned by InlineMath / DisplayMath when the given font

@@ -15,7 +15,7 @@
 package math
 
 import (
-	"github.com/boxesandglue/textshape/ot"
+	"github.com/dihedron/galley/textshape/ot"
 )
 
 // MathClass is the TeX-style atom class — the value that drives the inter-

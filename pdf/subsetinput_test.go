@@ -4,8 +4,8 @@ import (
 	"os"
 	"testing"
 
-	"github.com/boxesandglue/textshape/ot"
-	"github.com/boxesandglue/textshape/subset"
+	"github.com/dihedron/galley/textshape/ot"
+	"github.com/dihedron/galley/textshape/subset"
 )
 
 // TestPDFSubsetDropsTables checks that embedded fonts carry no layout,

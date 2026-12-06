@@ -1,9 +1,9 @@
 package math
 
 import (
-	"github.com/boxesandglue/textshape/ot"
 	"github.com/dihedron/galley/backend/bag"
 	"github.com/dihedron/galley/backend/node"
+	"github.com/dihedron/galley/textshape/ot"
 )
 
 // layoutAtom lowers a MathAtom (nucleus + optional sub/sup) to an HList.
