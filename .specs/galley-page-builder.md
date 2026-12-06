@@ -23,7 +23,7 @@ The builder takes blocks and an **area** (the size of the text area of a page) a
 
 ## 3. Acceptance
 
-Tests in `flow/` with synthetic blocks (line boxes of fixed height), one per rule, plus one with real text from `frontend.FormatParagraph` and a PDF check by `pdfcpu`-style reading of the page count.
+Tests in `pkg/flow/` with synthetic blocks (line boxes of fixed height), one per rule, plus one with real text from `frontend.FormatParagraph` and a PDF check by `pdfcpu`-style reading of the page count.
 
 ## 4. Open issues
 

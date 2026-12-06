@@ -20,30 +20,30 @@ linters:
     errcheck:
       exclude-functions:
         # the PDF writer remembers its first write error and Finish returns
-        # it (pdf/writer.go, stickyWriter): the calls in between need no
+        # it (pkg/pdf/writer.go, stickyWriter): the calls in between need no
         # check of their own
-        - (*github.com/dihedron/galley/pdf.PDF).Print
-        - (*github.com/dihedron/galley/pdf.PDF).Println
-        - (*github.com/dihedron/galley/pdf.PDF).Printf
-        - (*github.com/dihedron/galley/pdf.Object).Save
+        - (*github.com/dihedron/galley/pkg/pdf.PDF).Print
+        - (*github.com/dihedron/galley/pkg/pdf.PDF).Println
+        - (*github.com/dihedron/galley/pkg/pdf.PDF).Printf
+        - (*github.com/dihedron/galley/pkg/pdf.Object).Save
         # a reader or an input file: nothing is lost if closing it fails
         - (*os.File).Close
         - (io.Closer).Close
         - (io.ReadCloser).Close
         # writes to a bytes.Buffer or a strings.Builder, through an interface
-        - (github.com/dihedron/galley/pdf.byteWriter).WriteByte
-        - (github.com/dihedron/galley/pdf.byteWriter).WriteString
-        - (github.com/dihedron/galley/pdf.byteWriter).Write
+        - (github.com/dihedron/galley/pkg/pdf.byteWriter).WriteByte
+        - (github.com/dihedron/galley/pkg/pdf.byteWriter).WriteString
+        - (github.com/dihedron/galley/pkg/pdf.byteWriter).Write
   exclusions:
     generated: lax
     paths:
       # generated tables
-      - frontend/colordefinitions\.go$
-      - backend/text/bidi/tables.*\.go$
+      - pkg/frontend/colordefinitions\.go$
+      - pkg/bidi/tables.*\.go$
       # code copied in from the same author's modules, not yet audited
-      - ^textshape/
-      - ^gofpdi/
-      - ^pdfdisassembler/
+      - ^pkg/textshape/
+      - ^internal/gofpdi/
+      - ^internal/pdfdisassembler/
     rules:
       # the library opens the files its caller names: that is the API
       # (fonts, images, colour profiles, hyphenation patterns)
@@ -54,7 +54,7 @@ linters:
       # (ISO 32000-1, 14.4); it is no security use
       - linters:
           - gosec
-        path: ^pdf/(writer|pdffont)\.go$
+        path: ^pkg/pdf/(writer|pdffont)\.go$
         text: G401|G501
       # tests read their own fixtures, write temporary files and use made-up
       # tokens; a failed write in a test shows in its assertions
