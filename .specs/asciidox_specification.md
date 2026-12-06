@@ -1,7 +1,7 @@
 # Architectural & Technical Specification: `asciidox`, a native Go AsciiDoc publishing tool
 
 - **Document Version:** `0.1.0`
-- **Status:** Draft, for review; not yet approved for implementation. Moved into the galley repository on 2026-12-06; `.specs/galley-restructure.md` supersedes §4 (renderers), §8 (structure) and the module and licence lines (HTML and PDF are plugins too; one module, BSD-3-Clause) (`AGENTS.md`, rule 1)
+- **Status:** Draft, for review; not yet approved for implementation. Moved into the galley repository on 2026-12-06; `.specs/galley-restructure.md` supersedes §6.4 (no plugins: the renderers stay built in, behind the one interface), §8 (structure) and the module and licence lines (one module, BSD-3-Clause) (`AGENTS.md`, rule 1)
 - **Target stack:** Go 1.27.4+, no cgo, `github.com/jessevdk/go-flags`, `log/slog`, `github.com/hashicorp/go-plugin` over gRPC
 - **Module:** `github.com/dihedron/asciidox` (MIT)
 

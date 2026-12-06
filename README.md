@@ -38,7 +38,7 @@ Go 1.27 or later.
 | `pkg/textshape`, `pkg/svgreader`, `pkg/hyphenation` | Shaping, SVG and hyphenation; each usable on its own. |
 | `internal/` | PDF import and reading, and other private parts. |
 
-The repository will also hold a publishing command, `galley`, and one plugin for each output format; see [.specs/galley-restructure.md](.specs/galley-restructure.md).
+The repository will also hold a publishing command, `galley`, and the HTML and PDF renderers behind one interface; see [.specs/galley-restructure.md](.specs/galley-restructure.md).
 
 The [Go reference](https://pkg.go.dev/github.com/dihedron/galley) lists every type and function.
 
