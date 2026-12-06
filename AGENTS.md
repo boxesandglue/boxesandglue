@@ -34,7 +34,7 @@
 One module with the typesetting library and, to come, a publishing command whose renderers (HTML, PDF) are built in behind one interface (`.specs/galley-restructure.md`).
 * `pkg/asciidoc` - the syntax tree and parser. `pkg/render` - the renderer interface and the renderers (`text`, then `html5`, `pdf`, `man`).
 * `pkg/typeset` - the box-and-glue engine (`frontend`, `flow`, `document`, `node`, `font`, `bag`, `color`). `pkg/text` - `textshape`, `bidi`, `hyphenation`, `lang`. `pkg/pdf`, `pkg/svgreader` - format libraries. These are the inherited typesetting packages, to be redesigned; see `.specs/`.
-* `internal/` - private code: `gofpdi`, `pdfdisassembler`, `nodearena`.
+* `internal/` - private code: `gofpdi`, `pdfdisassembler`, `nodearena`, `preprocessor` (the first parser stage).
 * `cmd/galley` - the command (`version`, `renderer`, `theme`; `document` to come). `pkg/render/` - the renderer interface and renderers (to come).
 * `patterns/` - hyphenation pattern files, each language with its licence. `testdata/` - font fixtures used by tests. `licenses/` - the licence of each third-party contribution.
 * `.specs/` - Feature design documents and architectural specifications.
