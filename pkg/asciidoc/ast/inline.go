@@ -33,6 +33,8 @@ type Link struct {
 type Xref struct {
 	Span    Span    `json:"span"`
 	Target  string  `json:"target"`
+	Ref     string  `json:"ref,omitempty"`  // id in this document, set by the resolver
+	File    string  `json:"file,omitempty"` // other document, set by the resolver
 	Content Inlines `json:"content,omitempty"`
 }
 
@@ -56,6 +58,7 @@ type Image struct {
 type Footnote struct {
 	Span    Span    `json:"span"`
 	ID      string  `json:"id,omitempty"`
+	Number  int     `json:"number,omitempty"` // set by the resolver
 	Content Inlines `json:"content,omitempty"`
 }
 

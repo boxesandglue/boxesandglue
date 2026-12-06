@@ -226,3 +226,15 @@ func TestWithoutEnvironment(t *testing.T) {
 		t.Error("Parse without environment")
 	}
 }
+
+func TestConvertResolvesXrefs(t *testing.T) {
+	dir := t.TempDir()
+	in := write(t, dir, "doc.adoc", "== Target\n\nsee <<_target>> and <<missing>>")
+	e, out, errb := env(t)
+	if err := convert(e, func(c *Convert) { c.Output = "-" }, in); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "see Target and [missing]") || !strings.Contains(errb.String(), "xref.unresolved") {
+		t.Errorf("stdout %q stderr %q", out.String(), errb.String())
+	}
+}

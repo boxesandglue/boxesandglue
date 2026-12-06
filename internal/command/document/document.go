@@ -16,6 +16,7 @@ import (
 	"github.com/dihedron/galley/internal/preprocessor"
 	"github.com/dihedron/galley/pkg/asciidoc/ast"
 	"github.com/dihedron/galley/pkg/asciidoc/parser"
+	"github.com/dihedron/galley/pkg/asciidoc/resolve"
 	"github.com/dihedron/galley/pkg/render"
 )
 
@@ -111,6 +112,9 @@ func load(ctx context.Context, env *cli.Env, file string, attrs map[string]strin
 	}
 	doc, diags := parser.Parse(ctx, name, src, o)
 	for _, d := range diags {
+		_, _ = fmt.Fprintln(env.Stderr, d)
+	}
+	for _, d := range resolve.Document(doc) {
 		_, _ = fmt.Fprintln(env.Stderr, d)
 	}
 	return doc, nil
