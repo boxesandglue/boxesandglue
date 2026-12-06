@@ -129,6 +129,48 @@ func Run(t *testing.T, mk func() render.Renderer) {
 		}
 	})
 
+	if _, ok := mk().(render.Styler); ok {
+		t.Run("the default style compiles and changes nothing", func(t *testing.T) {
+			st := mk().(render.Styler)
+			def, err := st.DefaultStyle(context.Background())
+			if err != nil || len(def) == 0 {
+				t.Fatalf("DefaultStyle: %d bytes, %v", len(def), err)
+			}
+			again, _ := st.DefaultStyle(context.Background())
+			if !bytes.Equal(def, again) {
+				t.Error("DefaultStyle is not deterministic")
+			}
+			if st.StyleFormat() == "" || st.StyleFormat()[0] != '.' {
+				t.Errorf("StyleFormat = %q, want an extension with the dot", st.StyleFormat())
+			}
+			diags, err := st.CheckStyle(context.Background(), def)
+			if err != nil {
+				t.Fatalf("CheckStyle(default): %v", err)
+			}
+			for _, d := range diags {
+				if d.Severity == render.SeverityError {
+					t.Errorf("the default style has an error: %+v", d)
+				}
+			}
+			plain, err := render1(t, mk, Sample())
+			if err != nil {
+				t.Fatal(err)
+			}
+			dest := t.TempDir()
+			h, _ := render.NewDirHost(dest, "")
+			defer func() { _ = h.Close() }()
+			if err := render.Run(context.Background(), mk(), render.Request{Document: Sample(), Style: def}, h); err != nil {
+				t.Fatal(err)
+			}
+			styled := output(t, dest)
+			for name, b := range plain {
+				if !bytes.Equal(b, styled[name]) {
+					t.Errorf("%s differs with the default style", name)
+				}
+			}
+		})
+	}
+
 	t.Run("does not panic without a document", func(t *testing.T) {
 		dest := t.TempDir()
 		h, _ := render.NewDirHost(dest, "")
