@@ -50,6 +50,26 @@ type Request struct {
 	Document *ast.Document
 	// Options are the renderer's options, by name.
 	Options map[string]string
+	// Style is the style file, in the format of the renderer's Styler; nil
+	// for the renderer's default style.
+	Style []byte
+}
+
+// Styler is implemented by a renderer whose output is styled by a file
+// supplied from outside: a YAML theme, a CSS stylesheet (specification
+// §6.5).
+type Styler interface {
+	Renderer
+	// StyleFormat is the file extension of the style, with the dot (".yaml").
+	StyleFormat() string
+	// DefaultStyle returns the facsimile of the renderer's built-in look: a
+	// complete, commented, valid style that a user copies and edits. Rendering
+	// with it gives the same output as rendering with no style.
+	DefaultStyle(ctx context.Context) ([]byte, error)
+	// CheckStyle compiles a style: it parses and validates it. It returns the
+	// problems found, with the position in the style, and an error only when
+	// the style cannot be used at all.
+	CheckStyle(ctx context.Context, style []byte) ([]Diagnostic, error)
 }
 
 // Host is the only way a renderer reaches the outside (FR-14). The host
