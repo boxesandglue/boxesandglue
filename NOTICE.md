@@ -13,12 +13,12 @@ The `LICENSE` file says how galley's own work and these contributions are licens
 | Typesetting library | [boxesandglue/boxesandglue](https://github.com/boxesandglue/boxesandglue), Copyright 2022 Patrick Gundlach, speedata | BSD 3-Clause | `licenses/boxesandglue-BSD-3-Clause.md` |
 | PDF writer | [boxesandglue/baseline-pdf](https://github.com/boxesandglue/baseline-pdf) v1.1.37, same author; its PNG decoder is adapted from [gopdf](https://github.com/signintech/gopdf) (MIT) | Modified BSD | `pkg/pdf/License.md`, `pkg/pdf/pngdec.go` |
 | SVG reader | [boxesandglue/svgreader](https://github.com/boxesandglue/svgreader) v0.0.10, same author | Modified BSD | `pkg/svgreader/License.md` |
-| Bidirectional text | Adapted from the Go project's `golang.org/x/text/unicode/bidi`, Copyright 2009 The Go Authors | BSD-3-Clause | `pkg/bidi/LICENSE` |
-| Hyphenation engine | Copied from [speedata/hyphenation](https://github.com/speedata/hyphenation) v1.0.5 (Patrick Gundlach), then changed to match single-letter patterns | CC0 | `pkg/hyphenation/LICENCE.md` |
-| Text shaping | [boxesandglue/textshape](https://github.com/boxesandglue/textshape) v0.0.23, Copyright 2026 Patrick Gundlach; a Go port of [HarfBuzz](https://github.com/harfbuzz/harfbuzz) (see `pkg/textshape/README.md`). The command line programs were left out | MIT | `pkg/textshape/LICENSE` |
+| Bidirectional text | Adapted from the Go project's `golang.org/x/text/unicode/bidi`, Copyright 2009 The Go Authors | BSD-3-Clause | `pkg/text/bidi/LICENSE` |
+| Hyphenation engine | Copied from [speedata/hyphenation](https://github.com/speedata/hyphenation) v1.0.5 (Patrick Gundlach), then changed to match single-letter patterns | CC0 | `pkg/text/hyphenation/LICENCE.md` |
+| Text shaping | [boxesandglue/textshape](https://github.com/boxesandglue/textshape) v0.0.23, Copyright 2026 Patrick Gundlach; a Go port of [HarfBuzz](https://github.com/harfbuzz/harfbuzz) (see `pkg/text/textshape/README.md`). The command line programs were left out | MIT | `pkg/text/textshape/LICENSE` |
 | PDF import | [boxesandglue/gofpdi](https://github.com/boxesandglue/gofpdi) v1.0.26, Copyright 2019-2020 David Barnes | MIT | `internal/gofpdi/LICENSE` |
 | PDF reader | [speedata/pdfdisassembler](https://github.com/speedata/pdfdisassembler) v0.0.9, Copyright 2026 Patrick Gundlach. The command line programs and examples were left out | MIT | `internal/pdfdisassembler/LICENSE` |
-| Latin Modern Math (test data only) | [lm-math](https://ctan.org/pkg/lm-math), by B. Jackowski, J. M. Nowacki, P. Strzelczyk (GUST e-foundry) | GUST Font License | `pkg/frontend/math/testdata/GUST-FONT-LICENSE.txt` |
+| Latin Modern Math (test data only) | [lm-math](https://ctan.org/pkg/lm-math), by B. Jackowski, J. M. Nowacki, P. Strzelczyk (GUST e-foundry) | GUST Font License | `pkg/typeset/frontend/math/testdata/GUST-FONT-LICENSE.txt` |
 | Hyphenation patterns | TeX [hyph-utf8](https://github.com/hyphenation/tex-hyphen) collection, 46 sets, unchanged; authors and licences differ by language. They are data files, not built into the library | per language | `patterns/LICENSE-<tag>.md`, `patterns/README.md` |
 
 ## Dependencies kept outside the repository

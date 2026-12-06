@@ -9,7 +9,7 @@ import (
 // The font parser slices by table offsets from the file. A font whose table
 // directory points outside the file must give an error, not a panic.
 func TestNewFaceFromDataDamagedFont(t *testing.T) {
-	good, err := os.ReadFile("../frontend/testdata/ink-space.ttf")
+	good, err := os.ReadFile("../typeset/frontend/testdata/ink-space.ttf")
 	if err != nil {
 		t.Fatal(err)
 	}

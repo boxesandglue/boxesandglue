@@ -7,11 +7,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dihedron/galley/pkg/textshape/ot"
-	"github.com/dihedron/galley/pkg/textshape/subset"
+	"github.com/dihedron/galley/pkg/text/textshape/ot"
+	"github.com/dihedron/galley/pkg/text/textshape/subset"
 )
 
-const cff2FontFile = "../textshape/harfbuzz-tests/fonts/NotoSansCJK-VF.abc.otf"
+const cff2FontFile = "../text/textshape/harfbuzz-tests/fonts/NotoSansCJK-VF.abc.otf"
 
 // embedCFF2 loads the CFF2 test font, sets "ABC" with the given variation
 // settings and writes the font to a PDF. It returns the PDF and the font

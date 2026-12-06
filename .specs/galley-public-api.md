@@ -15,13 +15,13 @@ Measured on `main` (non-test lines, exported identifiers counted from `go doc`):
 | Package | Role | Lines | Exported |
 | :--- | :--- | ---: | ---: |
 | `frontend` | paragraphs, tables, fonts, colours, languages; the entry point `frontend.New` | 18,595 | about 120 |
-| `pkg/document` | the PDF document, pages, shipout, structure tree; one 4,000-line `document.go` | 9,211 | about 75 |
-| `pkg/node` | the node lists (glyph, glue, hlist, vlist, rule, image, ...) | 8,463 | about 275 |
+| `pkg/typeset/document` | the PDF document, pages, shipout, structure tree; one 4,000-line `document.go` | 9,211 | about 75 |
+| `pkg/typeset/node` | the node lists (glyph, glue, hlist, vlist, rule, image, ...) | 8,463 | about 275 |
 | `pdf` | the PDF writer, fonts, images | 6,813 | about 84 |
 | `svgreader` | SVG parser | 5,094 | about 55 |
-| `pkg/bidi` | bidirectional text | 4,616 | about 37 |
-| `pkg/frontend/math`, `mathml` | maths layout | 5,381 | about 47 |
-| `pkg/bag`, `color`, `font`, `lang`, `pkg/frontend/pdfdraw`, `hyphenation` | small | 1,900 | about 70 |
+| `pkg/text/bidi` | bidirectional text | 4,616 | about 37 |
+| `pkg/typeset/frontend/math`, `mathml` | maths layout | 5,381 | about 47 |
+| `pkg/typeset/bag`, `color`, `font`, `lang`, `pkg/typeset/frontend/pdfdraw`, `hyphenation` | small | 1,900 | about 70 |
 
 The caller makes a `frontend.Document`, loads fonts, formats a paragraph into a vertical list, and places it on a page (`Page.OutputAt`) by hand. Everything above a vertical list is the caller's work: page breaks, keeps, widows and orphans, footnotes, running heads, floats, the table of contents.
 
@@ -41,8 +41,8 @@ Three levels, each importable on its own, and the rule that an upper level never
 
 ```
 galley/                  the document level: what most programs import
-galley/box               the node lists (today pkg/node), for programs that build boxes by hand
-galley/pdf               the PDF writer (today pdf and pkg/document's PDF parts)
+galley/box               the node lists (today pkg/typeset/node), for programs that build boxes by hand
+galley/pdf               the PDF writer (today pdf and pkg/typeset/document's PDF parts)
 galley/...               font, bidi, hyphenation, svg, math: each its own package, no cross imports above them
 internal/...             everything else
 ```
@@ -72,7 +72,7 @@ A small set of types; the names are placeholders (OI-1):
 
 - `frontend.Document.Doc` and every exported mutable field of `document.PDFDocument`.
 - The hand-written XML node dumps' public entry points (kept as `internal` test helpers).
-- `pkg/bag` as a public package: the scaled point becomes `box.Length` (or stays `bag.ScaledPoint` if the owner prefers; OI-2).
+- `pkg/typeset/bag` as a public package: the scaled point becomes `box.Length` (or stays `bag.ScaledPoint` if the owner prefers; OI-2).
 - The two logger globals and `AddPatternDir`.
 - Whatever the audit's finding 6 finds unused.
 

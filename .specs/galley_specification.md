@@ -150,7 +150,7 @@ type Host interface {
 - **FR-19** Native Go: no headless browser, TeX or external converter.
 - **FR-20** Page size and margins, title page, TOC with page numbers, outline bookmarks, internal and external links, running header and footer, footnotes, tables spanning pages with repeated header, highlighted source blocks, PNG, JPEG and SVG images, embedded and subsetted fonts.
 - **FR-21** A YAML theme file sets fonts, sizes, colours and spacing. It is not compatible with `asciidoctor-pdf` themes.
-- The layout engine is the galley library (`pkg/frontend`, `pkg/flow`, `pkg/pdf`), decided by the spike (`.specs/asciidox-pdf-spike.md`). Its page builder is the largest technical risk in this specification: footnotes, floats and columns are still to be written (`.specs/galley-page-builder.md`).
+- The layout engine is the galley library (`pkg/typeset/frontend`, `pkg/typeset/flow`, `pkg/pdf`), decided by the spike (`.specs/asciidox-pdf-spike.md`). Its page builder is the largest technical risk in this specification: footnotes, floats and columns are still to be written (`.specs/galley-page-builder.md`).
 
 ### 6.4 Renderer registry
 
@@ -193,7 +193,7 @@ galley/                           (see .specs/galley-restructure.md for the full
 ├── pkg/asciidoc/ast/             syntax tree
 ├── pkg/render/                   renderer interface, Host, registry, conformance suite
 ├── pkg/render/{html5,pdf,text}/  the renderers
-├── pkg/{frontend,flow,document,node,font,pdf,...}/   the typesetting library
+├── pkg/typeset/, pkg/text/, pkg/pdf/, pkg/svgreader/   the typesetting library
 ├── test/                         corpus, golden files
 ├── docs/, packaging/, .specs/
 ├── Makefile, go.mk, help.mk, release.mk, custom.mk
