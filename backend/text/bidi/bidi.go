@@ -18,6 +18,7 @@ package bidi
 
 import (
 	"bytes"
+	"fmt"
 	"unicode/utf8"
 )
 
@@ -292,6 +293,9 @@ func (p *Paragraph) Order() (Ordering, error) {
 // Line computes the visual ordering of runs for a single line starting and
 // ending at the given positions in the original text.
 func (p *Paragraph) Line(start, end int) (Ordering, error) {
+	if start < 0 || end < start || end > len(p.types) {
+		return Ordering{}, fmt.Errorf("bidi: line %d:%d is outside the paragraph of %d characters", start, end, len(p.types))
+	}
 	lineTypes := p.types[start:end]
 	para, err := newParagraph(lineTypes, p.pairTypes[start:end], p.pairValues[start:end], -1)
 	if err != nil {

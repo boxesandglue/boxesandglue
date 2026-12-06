@@ -212,3 +212,19 @@ func TestRunAt(t *testing.T) {
 		}
 	}
 }
+
+// A line outside the paragraph is an error, not a panic.
+func TestLineOutsideParagraph(t *testing.T) {
+	var p Paragraph
+	if _, err := p.SetString("ab"); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range [][2]int{{0, 3}, {-1, 1}, {2, 1}, {3, 3}} {
+		if _, err := p.Line(c[0], c[1]); err == nil {
+			t.Errorf("Line(%d, %d): no error", c[0], c[1])
+		}
+	}
+	if _, err := p.Line(0, 2); err != nil {
+		t.Errorf("Line(0, 2): %v", err)
+	}
+}

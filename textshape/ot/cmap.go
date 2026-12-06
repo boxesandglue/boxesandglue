@@ -276,6 +276,10 @@ func parseCmapFormat4(data []byte, offset int) (*cmapFormat4, error) {
 	f.idDeltaOff = f.startCodeOff + segCountX2
 	f.idRangeOffOff = f.idDeltaOff + segCountX2
 	f.glyphIdArrayOff = f.idRangeOffOff + segCountX2
+	// the four segment arrays must fit in the table, or Lookup reads outside it
+	if f.glyphIdArrayOff > length {
+		return nil, ErrInvalidTable
+	}
 	f.glyphIdArrayLen = (length - f.glyphIdArrayOff) / 2
 
 	return f, nil
