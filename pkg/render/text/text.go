@@ -90,6 +90,8 @@ func blocks(ctx context.Context, host render.Host, bs ast.Blocks, parts *[]strin
 			}
 		case *ast.List:
 			*parts = append(*parts, strings.Join(listLines(b, 0), "\n"))
+		case *ast.Table:
+			*parts = append(*parts, strings.Join(tableLines(b), "\n"))
 		case *ast.Break:
 			*parts = append(*parts, "---")
 		case *ast.Macro:
@@ -153,6 +155,44 @@ func listLines(l *ast.List, depth int) []string {
 				}
 			}
 		}
+	}
+	return out
+}
+
+// tableLines writes a table: one line per row, cells separated by " | ", a
+// line of dashes under the header.
+func tableLines(t *ast.Table) []string {
+	var out []string
+	row := func(r *ast.Row) string {
+		cells := make([]string, len(r.Cells))
+		for i, c := range r.Cells {
+			var parts []string
+			for _, b := range c.Blocks {
+				switch b := b.(type) {
+				case *ast.Paragraph:
+					parts = append(parts, strings.ReplaceAll(ast.PlainText(b.Content), "\n", " "))
+				case *ast.BlockNode:
+					parts = append(parts, strings.ReplaceAll(b.Lines, "\n", " "))
+				}
+			}
+			cells[i] = strings.Join(parts, " ")
+		}
+		return strings.Join(cells, " | ")
+	}
+	for _, r := range t.Header {
+		out = append(out, row(r))
+	}
+	if len(t.Header) > 0 {
+		out = append(out, "---")
+	}
+	for _, r := range t.Body {
+		out = append(out, row(r))
+	}
+	if len(t.Footer) > 0 {
+		out = append(out, "---")
+	}
+	for _, r := range t.Footer {
+		out = append(out, row(r))
 	}
 	return out
 }

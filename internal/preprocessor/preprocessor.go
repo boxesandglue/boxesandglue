@@ -53,6 +53,7 @@ type Options struct {
 	Root            *os.Root   // nil: includes are refused
 	Mode            Mode
 	SkipFrontMatter bool
+	FirstLine       int // number of the first line; 0 means 1
 
 	MaxDepth      int // nested includes
 	MaxIncludes   int // includes in all
@@ -152,6 +153,9 @@ func New(name string, src []byte, o Options) *Reader {
 	}
 	r := &Reader{o: o}
 	s := &source{name: name, dir: dirOf(name), text: normalise(string(src))}
+	if o.FirstLine > 1 {
+		s.no = o.FirstLine - 1
+	}
 	if o.SkipFrontMatter {
 		r.skipFrontMatter(s)
 	}

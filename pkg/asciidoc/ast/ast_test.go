@@ -27,6 +27,9 @@ func sample() *Document {
 						{Span: sp(4), Blocks: Blocks{&Paragraph{Span: sp(4)}, &List{Span: sp(4), Variant: "unordered", Marker: "*", Items: []*ListItem{{Span: sp(4)}}}}},
 						{Span: sp(4), Terms: []Inlines{{&Text{Span: sp(4), Value: "t"}}}},
 					}},
+					&Table{Span: sp(4), Format: "psv", Columns: []Column{{Width: 1, Align: "left"}, {Style: "asciidoc"}},
+						Header: []*Row{{Cells: []*Cell{{Span: sp(4), Blocks: Blocks{&Paragraph{Span: sp(4)}}}}}},
+						Body:   []*Row{{Cells: []*Cell{{Span: sp(4), ColSpan: 2, RowSpan: 2, Align: "center", VAlign: "middle"}}}}},
 					&Break{Span: sp(4), Variant: "page"},
 					&Macro{Span: sp(4), Name: "image", Target: "a.png"},
 					&Paragraph{Span: sp(5), Content: Inlines{
@@ -108,7 +111,7 @@ func TestKindsAndSpans(t *testing.T) {
 }
 
 func TestPlainText(t *testing.T) {
-	p := sample().Blocks[0].(*Section).Blocks[5].(*Paragraph)
+	p := sample().Blocks[0].(*Section).Blocks[6].(*Paragraph)
 	if got := PlainText(p.Content); got != "Some boldcode\n" {
 		t.Errorf("PlainText = %q", got)
 	}

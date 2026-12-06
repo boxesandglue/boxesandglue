@@ -32,6 +32,7 @@
 
 ## Project Structure Overview
 One module with the typesetting library and, to come, a publishing command whose renderers (HTML, PDF) are built in behind one interface (`.specs/galley-restructure.md`).
+* Backlog: renderers for man pages, Word (docx) and OpenDocument (odt) after HTML and PDF.
 * `pkg/asciidoc` - the syntax tree (`ast`) and the parser (`parser`). `pkg/render` - the renderer interface and the renderers (`text`, then `html5`, `pdf`, `man`).
 * `pkg/typeset` - the box-and-glue engine (`frontend`, `flow`, `document`, `node`, `font`, `bag`, `color`). `pkg/text` - `textshape`, `bidi`, `hyphenation`, `lang`. `pkg/pdf`, `pkg/svgreader` - format libraries. These are the inherited typesetting packages, to be redesigned; see `.specs/`.
 * `internal/` - private code: `gofpdi`, `pdfdisassembler`, `nodearena`, `preprocessor` (the first parser stage).

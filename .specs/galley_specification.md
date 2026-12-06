@@ -36,6 +36,7 @@ Publishing AsciiDoc today requires a Ruby runtime (Asciidoctor), plus further ge
 - Ruby extensions, Tilt templates, or the Asciidoctor Ruby API.
 - Plugins of any kind (custom macros, preprocessors, tree processors, out-of-process renderers). Renderers are built in.
 - DocBook and manpage renderers (candidates for later).
+- Word (`docx`) and OpenDocument (`odt`) renderers: planned, after HTML and PDF; they are further renderers behind the same interface (§6.4), with their own specifications.
 - Diagram generation (`asciidoctor-diagram`), and math typesetting in PDF.
 - Compat mode (legacy AsciiDoc.py syntax).
 - Complex-script shaping and right-to-left layout in PDF.
@@ -294,3 +295,4 @@ Safe modes follow Asciidoctor: `unsafe`, `safe`, `server`, `secure`. The propose
 | OI-6 | Scope of v1: is anything in §2 non-goals required, or can anything in §5 wait? | As written |
 | OI-7 | Differential testing needs Ruby in CI | Only in a golden-regeneration job |
 | OI-8 | (closed) The name | `galley` |
+| OI-9 | Order of the later renderers: manpage, Word (`docx`), OpenDocument (`odt`), DocBook | The owner decides when HTML and PDF are done; each needs a library or a writer for its container (OOXML and ODF are zip files of XML), chosen with the licence rule of ADR-4 |

@@ -16,7 +16,8 @@ const (
 )
 
 var (
-	delimiterRx = regexp.MustCompile(`^(?:-{4,}|\.{4,}|\+{4,}|={4,}|\*{4,}|_{4,}|--)$`)
+	delimiterRx = regexp.MustCompile(`^(?:-{4,}|\.{4,}|\+{4,}|={4,}|\*{4,}|_{4,}|--|[|,:!]={3,})$`)
+	tableRx     = regexp.MustCompile(`^[|,:!]={3,}$`)
 	breakRx     = regexp.MustCompile(`^(?:'{3,}|<<<|---|- - -|\*\*\*|\* \* \*|___|_ _ _)$`)
 	macroRx     = regexp.MustCompile(`^(image|video|audio|toc)::(\S*?)\[(.*)\]$`)
 	admonRx     = regexp.MustCompile(`^(NOTE|TIP|IMPORTANT|WARNING|CAUTION): +(\S.*)$`)
@@ -31,6 +32,10 @@ var admonitions = map[string]bool{"NOTE": true, "TIP": true, "IMPORTANT": true, 
 func (p *parser) block(l preprocessor.Line) ast.Block {
 	p.blocks++
 	switch {
+	case tableRx.MatchString(l.Text):
+		if b := p.table(l); b != nil {
+			return b
+		}
 	case delimiterRx.MatchString(l.Text):
 		if b := p.delimited(l); b != nil {
 			return b

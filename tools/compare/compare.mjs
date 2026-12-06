@@ -79,7 +79,11 @@ async function refBlock(b, ctx) {
     case 'dlist':
       n.items = await Promise.all(b.getItems().map(async ([terms, dd]) => ({ terms: terms.length, ...await refItem(dd) })))
       break
-    case 'table': case 'listing': case 'literal': case 'pass': case 'stem': case 'image':
+    case 'table':
+      n.cols = b.columns.length
+      n.rows = b.rows.head.length + b.rows.body.length + b.rows.foot.length
+      break
+    case 'listing': case 'literal': case 'pass': case 'stem': case 'image':
     case 'video': case 'audio': case 'toc': case 'colist': case 'discrete':
       break
     default:
@@ -125,6 +129,7 @@ function galBlock(b) {
       return { t, items: (b.items ?? []).map(i => galItem(i, b.variant === 'description')) }
     }
     case 'break': return { t: 'break' }
+    case 'table': return { t: 'table', cols: (b.columns ?? []).length, rows: (b.header ?? []).length + (b.body ?? []).length + (b.footer ?? []).length }
     case 'macro': return { t: b.name }
     case 'block': {
       const name = b.name
@@ -153,6 +158,9 @@ function diff(g, r, path = '') {
     if (!g[i]) return `${here}: galley has nothing, asciidoctor has ${label(r[i])}`
     if (!r[i]) return `${here}: galley has ${label(g[i])}, asciidoctor has nothing`
     if (label(g[i]) !== label(r[i])) return `${here}: galley ${label(g[i])}, asciidoctor ${label(r[i])}`
+    if (g[i].t === 'table' && (g[i].cols !== r[i].cols || g[i].rows !== r[i].rows)) {
+      return `${here}: table galley ${g[i].cols}x${g[i].rows}, asciidoctor ${r[i].cols}x${r[i].rows}`
+    }
     if (g[i].items || r[i].items) {
       const gi = g[i].items ?? [], ri = r[i].items ?? []
       if (gi.length !== ri.length) return `${here}: ${label(g[i])} has ${gi.length} items, asciidoctor ${ri.length}`

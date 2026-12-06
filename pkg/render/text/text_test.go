@@ -101,6 +101,11 @@ func TestRendersBlocksAndLists(t *testing.T) {
 			{Terms: []ast.Inlines{{&ast.Text{Value: "term"}}}, Blocks: ast.Blocks{p("def")}},
 			{Terms: []ast.Inlines{{&ast.Text{Value: "bare"}}}},
 		}},
+		&ast.Table{
+			Header: []*ast.Row{{Cells: []*ast.Cell{{Blocks: ast.Blocks{p("h1")}}, {Blocks: ast.Blocks{p("h2")}}}}},
+			Body:   []*ast.Row{{Cells: []*ast.Cell{{Blocks: ast.Blocks{p("a\nb")}}, {Blocks: ast.Blocks{&ast.BlockNode{Name: "literal", Lines: "l"}}}}}},
+			Footer: []*ast.Row{{Cells: []*ast.Cell{{}, {Blocks: ast.Blocks{p("9")}}}}},
+		},
 		&ast.Break{Variant: "thematic"},
 		&ast.Macro{Name: "image", Target: "a.png"},
 	}}
@@ -110,7 +115,7 @@ func TestRendersBlocksAndLists(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, _ := os.ReadFile(filepath.Join(dest, "document.txt"))
-	want := "x := 1\n\nNOTE:\n\ncareful\n\naside\n\n* a\n  b\n  1. n1\n  2. n2\n  code\n* c\n\nterm:\n  def\nbare:\n\n---\n\n[image: a.png]\n"
+	want := "x := 1\n\nNOTE:\n\ncareful\n\naside\n\n* a\n  b\n  1. n1\n  2. n2\n  code\n* c\n\nterm:\n  def\nbare:\n\nh1 | h2\n---\na b | l\n---\n | 9\n\n---\n\n[image: a.png]\n"
 	if string(got) != want {
 		t.Errorf("got\n%q\nwant\n%q", got, want)
 	}

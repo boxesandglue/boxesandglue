@@ -71,6 +71,8 @@ func decodeBlock(raw json.RawMessage) (Block, error) {
 		return into(raw, new(Break))
 	case "macro":
 		return into(raw, new(Macro))
+	case "table":
+		return into(raw, new(Table))
 	}
 	return nil, fmt.Errorf("ast: %q is not a block type", kind)
 }

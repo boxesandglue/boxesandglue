@@ -69,3 +69,47 @@ func (n *BlockNode) MarshalJSON() ([]byte, error) { type a BlockNode; return typ
 func (n *List) MarshalJSON() ([]byte, error)      { type a List; return typed(n.Kind(), (*a)(n)) }
 func (n *Break) MarshalJSON() ([]byte, error)     { type a Break; return typed(n.Kind(), (*a)(n)) }
 func (n *Macro) MarshalJSON() ([]byte, error)     { type a Macro; return typed(n.Kind(), (*a)(n)) }
+
+// Table is a table. Format is "psv", "csv" or "dsv".
+type Table struct {
+	Span Span `json:"span"`
+	BlockMeta
+	Format  string   `json:"format"`
+	Columns []Column `json:"columns,omitempty"`
+	Header  []*Row   `json:"header,omitempty"`
+	Body    []*Row   `json:"body,omitempty"`
+	Footer  []*Row   `json:"footer,omitempty"`
+}
+
+// Column is the default of the cells of a column. Width is relative, 0 for
+// automatic; Align is "left", "center" or "right"; VAlign is "top", "middle"
+// or "bottom"; Style is "asciidoc", "emphasis", "header", "literal",
+// "monospaced", "strong", "verse" or "" for the default.
+type Column struct {
+	Width  int    `json:"width,omitempty"`
+	Align  string `json:"align,omitempty"`
+	VAlign string `json:"valign,omitempty"`
+	Style  string `json:"style,omitempty"`
+}
+
+// Row is a row of cells.
+type Row struct {
+	Cells []*Cell `json:"cells"`
+}
+
+// Cell is a cell; its content is blocks. A zero span is one.
+type Cell struct {
+	Span    Span   `json:"span"`
+	ColSpan int    `json:"colspan,omitempty"`
+	RowSpan int    `json:"rowspan,omitempty"`
+	Align   string `json:"align,omitempty"`
+	VAlign  string `json:"valign,omitempty"`
+	Style   string `json:"style,omitempty"`
+	Blocks  Blocks `json:"blocks,omitempty"`
+}
+
+func (n *Table) Kind() string { return "table" }
+func (n *Table) Pos() Span    { return n.Span }
+func (*Table) block()         {}
+
+func (n *Table) MarshalJSON() ([]byte, error) { type a Table; return typed(n.Kind(), (*a)(n)) }

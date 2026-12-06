@@ -41,6 +41,8 @@ func shape(bs ast.Blocks) string {
 			parts = append(parts, pre+"("+strings.Join(items, " ")+")")
 		case *ast.Break:
 			parts = append(parts, map[string]string{"thematic": "hr", "page": "pb"}[b.Variant])
+		case *ast.Table:
+			parts = append(parts, "table")
 		case *ast.Macro:
 			parts = append(parts, b.Name+"("+b.Target+")")
 		}

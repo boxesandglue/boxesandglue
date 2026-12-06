@@ -78,6 +78,7 @@ type parser struct {
 	hasMeta bool
 	ids     map[string]bool
 	blocks  int
+	cells   int // table cells made, in all
 	stopped bool
 }
 
