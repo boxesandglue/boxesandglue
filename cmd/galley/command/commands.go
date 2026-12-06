@@ -7,10 +7,12 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"os"
 
 	"github.com/jessevdk/go-flags"
 
 	"github.com/dihedron/galley/internal/cli"
+	"github.com/dihedron/galley/internal/command/document"
 	"github.com/dihedron/galley/internal/command/renderer"
 	"github.com/dihedron/galley/internal/command/theme"
 	"github.com/dihedron/galley/internal/command/version"
@@ -27,6 +29,7 @@ const (
 // Commands is the set of root commands, in the form <object> <verb>.
 type Commands struct {
 	Version  version.Version   `command:"version" alias:"v" description:"Print program version information."`
+	Document document.Document `command:"document" description:"Documents: convert to an output format, parse to the tree."`
 	Renderer renderer.Renderer `command:"renderer" description:"The output formats: list, show."`
 	Theme    theme.Theme       `command:"theme" description:"Themes of the output formats: dump the default one, check yours."`
 }
@@ -39,7 +42,7 @@ func Run(args []string, stdout, stderr io.Writer) int {
 		_, _ = fmt.Fprintf(stderr, "galley: %v\n", err)
 		return ExitFailure
 	}
-	return RunWith(args, &cli.Env{Registry: reg, Stdout: stdout, Stderr: stderr})
+	return RunWith(args, &cli.Env{Registry: reg, Stdin: os.Stdin, Stdout: stdout, Stderr: stderr})
 }
 
 // RunWith is Run with the environment given: tests use it with fake

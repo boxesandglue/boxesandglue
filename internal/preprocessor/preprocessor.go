@@ -68,6 +68,9 @@ type Line struct {
 	Text string
 	File string
 	No   int
+	// Synthetic marks a line the reader made up (the leveloffset entries around
+	// an include), which a parser must act on even inside a paragraph.
+	Synthetic bool
 }
 
 // Diagnostic is a problem found while reading.
@@ -586,8 +589,8 @@ func (r *Reader) include(l Line, target, rawAttrs string) *Line {
 					prev = ":leveloffset: " + v
 				}
 			}
-			s.queue = append([]Line{{Text: ":leveloffset: " + a.leveloffset, File: l.File, No: l.No}}, s.queue...)
-			s.post = append(s.post, Line{Text: prev, File: l.File, No: l.No})
+			s.queue = append([]Line{{Text: ":leveloffset: " + a.leveloffset, File: l.File, No: l.No, Synthetic: true}}, s.queue...)
+			s.post = append(s.post, Line{Text: prev, File: l.File, No: l.No, Synthetic: true})
 		}
 	}
 	r.stack = append(r.stack, s)

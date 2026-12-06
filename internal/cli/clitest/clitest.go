@@ -64,5 +64,5 @@ func New() (env *cli.Env, stdout, stderr *bytes.Buffer) {
 		}
 	}
 	stdout, stderr = &bytes.Buffer{}, &bytes.Buffer{}
-	return &cli.Env{Registry: reg, Stdout: stdout, Stderr: stderr}, stdout, stderr
+	return &cli.Env{Registry: reg, Stdin: strings.NewReader(""), Stdout: stdout, Stderr: stderr}, stdout, stderr
 }

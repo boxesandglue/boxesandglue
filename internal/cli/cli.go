@@ -13,6 +13,7 @@ import (
 // Env is the environment of a command.
 type Env struct {
 	Registry *render.Registry
+	Stdin    io.Reader
 	Stdout   io.Writer
 	Stderr   io.Writer
 }
