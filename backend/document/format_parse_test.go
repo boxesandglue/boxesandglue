@@ -13,13 +13,11 @@ func TestParseFormat(t *testing.T) {
 		{"pdf", Format{}, true},
 		{"PDF/A-3b", FormatPDFA3b, true},
 		{"  pdf/a-3B  ", FormatPDFA3b, true},
-		{"PDF/X-3", FormatPDFX3, true},
-		{"PDF/X-4", FormatPDFX4, true},
 		{"PDF/UA", FormatPDFUA, true},
 		{"PDF/UA-1", FormatPDFUA, true},
 		{"PDF/UA-2", FormatPDFUA2, true},
 		{"PDF/A-3b, PDF/UA-1", Format{PDFA: &PDFAConf{3, PDFALevelB}, PDFUA: &PDFUAConf{1, "2014"}}, true},
-		{"PDF/X-4, PDF/UA-1", Format{PDFX: &PDFXConf{"X-4"}, PDFUA: &PDFUAConf{1, "2014"}}, true},
+		{"PDF/X-4", Format{}, false}, // PDF/X is not supported
 		{"PDF/Z-99", Format{}, false},
 		{"PDF/A-3b, gibberish", Format{}, false},
 	}
@@ -35,7 +33,7 @@ func TestParseFormat(t *testing.T) {
 			}
 			continue
 		}
-		if got.IsPDFA() != c.want.IsPDFA() || got.IsPDFUA() != c.want.IsPDFUA() || got.IsPDFX() != c.want.IsPDFX() {
+		if got.IsPDFA() != c.want.IsPDFA() || got.IsPDFUA() != c.want.IsPDFUA() {
 			t.Errorf("ParseFormat(%q): sub-conformance presence mismatch: got %+v, want %+v", c.in, got, c.want)
 		}
 		if got.IsPDFA() && (got.PDFA.Part != c.want.PDFA.Part || got.PDFA.Level != c.want.PDFA.Level) {
@@ -44,9 +42,6 @@ func TestParseFormat(t *testing.T) {
 		if got.IsPDFUA() && (got.PDFUA.Part != c.want.PDFUA.Part || got.PDFUA.Rev != c.want.PDFUA.Rev) {
 			t.Errorf("ParseFormat(%q): PDFUA mismatch: got %+v, want %+v", c.in, got.PDFUA, c.want.PDFUA)
 		}
-		if got.IsPDFX() && got.PDFX.Variant != c.want.PDFX.Variant {
-			t.Errorf("ParseFormat(%q): PDFX mismatch: got %+v, want %+v", c.in, got.PDFX, c.want.PDFX)
-		}
 	}
 }
 
@@ -54,12 +49,9 @@ func TestFormatStringRoundTrip(t *testing.T) {
 	cases := []Format{
 		FormatPDF,
 		FormatPDFA3b,
-		FormatPDFX3,
-		FormatPDFX4,
 		FormatPDFUA,
 		FormatPDFUA2,
 		{PDFA: &PDFAConf{3, PDFALevelB}, PDFUA: &PDFUAConf{1, "2014"}},
-		{PDFX: &PDFXConf{"X-4"}, PDFUA: &PDFUAConf{1, "2014"}},
 	}
 	for _, c := range cases {
 		s := c.String()
@@ -78,8 +70,6 @@ func TestParseFormatRejectsUA2WithPDF1x(t *testing.T) {
 	for _, s := range []string{
 		"PDF/A-3b, PDF/UA-2",
 		"PDF/UA-2, PDF/A-3b",
-		"PDF/X-4, PDF/UA-2",
-		"PDF/UA-2, PDF/X-3",
 	} {
 		if f, err := ParseFormat(s); err == nil {
 			t.Errorf("ParseFormat(%q) = %v, want an error", s, f)
@@ -87,5 +77,30 @@ func TestParseFormatRejectsUA2WithPDF1x(t *testing.T) {
 	}
 	if _, err := ParseFormat("PDF/A-3b, PDF/UA-1"); err != nil {
 		t.Errorf("PDF/UA-1 stays combinable with PDF/A-3b: %v", err)
+	}
+}
+
+func TestParseFormatAxes(t *testing.T) {
+	for _, c := range []struct {
+		ua, a   string
+		want    string
+		wantErr bool
+	}{
+		{"", "", "PDF", false},
+		{"none", "NONE", "PDF", false},
+		{"1", "3b", "PDF/A-3b, PDF/UA-1", false},
+		{"2", "", "PDF/UA-2", false},
+		{"2", "3b", "", true}, // UA-2 wants PDF 2.0, A-3 is PDF 1.7
+		{"3", "", "", true},
+		{"", "1a", "", true},
+	} {
+		got, err := ParseFormatAxes(c.ua, c.a)
+		if (err != nil) != c.wantErr {
+			t.Errorf("ParseFormatAxes(%q, %q): err = %v, want error %t", c.ua, c.a, err, c.wantErr)
+			continue
+		}
+		if err == nil && got.String() != c.want {
+			t.Errorf("ParseFormatAxes(%q, %q) = %q, want %q", c.ua, c.a, got, c.want)
+		}
 	}
 }

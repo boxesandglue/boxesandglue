@@ -3,7 +3,6 @@ package document
 import (
 	"bytes"
 	"encoding/xml"
-	"errors"
 	"fmt"
 	"io"
 	"maps"
@@ -184,13 +183,6 @@ type PDFUAConf struct {
 	Rev  string
 }
 
-// PDFXConf identifies a PDF/X conformance declaration. Variant is the
-// ISO 15930 sub-standard identifier ("X-3", "X-4"; future: "X-1a",
-// "X-5g", "X-6", …).
-type PDFXConf struct {
-	Variant string
-}
-
 // Format describes which PDF conformance standards a document claims to
 // satisfy. The sub-conformances are orthogonal: a single document may
 // declare PDF/A and PDF/UA simultaneously (e.g. accessible archival PDFs
@@ -199,7 +191,6 @@ type PDFXConf struct {
 type Format struct {
 	PDFA  *PDFAConf
 	PDFUA *PDFUAConf
-	PDFX  *PDFXConf
 }
 
 // Preset Format values for the common single-conformance cases. Compose
@@ -207,8 +198,6 @@ type Format struct {
 var (
 	FormatPDF    = Format{}
 	FormatPDFA3b = Format{PDFA: &PDFAConf{Part: 3, Level: PDFALevelB}}
-	FormatPDFX3  = Format{PDFX: &PDFXConf{Variant: "X-3"}}
-	FormatPDFX4  = Format{PDFX: &PDFXConf{Variant: "X-4"}}
 	FormatPDFUA  = Format{PDFUA: &PDFUAConf{Part: 1, Rev: "2014"}}
 	FormatPDFUA2 = Format{PDFUA: &PDFUAConf{Part: 2, Rev: "2024"}}
 )
@@ -224,28 +213,16 @@ func (f Format) IsPDFUA() bool { return f.PDFUA != nil }
 // IsPDFUA2 reports whether this format specifically claims PDF/UA-2.
 func (f Format) IsPDFUA2() bool { return f.PDFUA != nil && f.PDFUA.Part == 2 }
 
-// IsPDFX reports whether this format claims PDF/X conformance.
-func (f Format) IsPDFX() bool { return f.PDFX != nil }
-
-// IsPDFX3 reports whether this format specifically claims PDF/X-3.
-func (f Format) IsPDFX3() bool { return f.PDFX != nil && f.PDFX.Variant == "X-3" }
-
-// IsPDFX4 reports whether this format specifically claims PDF/X-4.
-func (f Format) IsPDFX4() bool { return f.PDFX != nil && f.PDFX.Variant == "X-4" }
-
 // NeedsColorProfile reports whether the format requires an embedded
-// output-intent ICC profile. True for PDF/A and PDF/X.
-func (f Format) NeedsColorProfile() bool { return f.IsPDFA() || f.IsPDFX() }
+// output-intent ICC profile. True for PDF/A.
+func (f Format) NeedsColorProfile() bool { return f.IsPDFA() }
 
 // AllowsTransparency reports whether the claimed conformances permit PDF
 // transparency (ExtGState constant alpha, blend modes, soft masks).
-// PDF/A-1 (ISO 19005-1 section 6.4) and PDF/X-3 (PDF 1.3 imaging model)
-// forbid it; the other supported conformances allow it.
+// PDF/A-1 (ISO 19005-1 section 6.4) forbids it; the other supported
+// conformances allow it.
 func (f Format) AllowsTransparency() bool {
 	if f.PDFA != nil && f.PDFA.Part == 1 {
-		return false
-	}
-	if f.IsPDFX3() {
 		return false
 	}
 	return true
@@ -1468,9 +1445,6 @@ func (oc *objectContext) outputHorizontalItems(x, y bag.ScaledPoint, hlist *node
 			}
 			switch action {
 			case node.ActionHyperlink:
-				if oc.p.document.dropsLinks() {
-					break
-				}
 				hyperlink := startNode.Value.(*Hyperlink)
 				if isStartNode {
 					hyperlink.startposX = posX
@@ -2068,9 +2042,6 @@ func (oc *objectContext) outputVerticalItems(x, y bag.ScaledPoint, vlist *node.V
 
 			switch action {
 			case node.ActionHyperlink:
-				if oc.p.document.dropsLinks() {
-					break
-				}
 				hyperlink := startNode.Value.(*Hyperlink)
 				if isStartNode {
 					hyperlink.startposX = posX
@@ -3180,11 +3151,10 @@ type PDFDocument struct {
 	CompressLevel       uint
 	DefaultPageHeight   bag.ScaledPoint
 	DefaultPageWidth    bag.ScaledPoint
-	Format              Format // The PDF format (PDF/X-1, PDF/X-3, PDF/A, etc.)
+	Format              Format // The PDF format (PDF/A, PDF/UA)
 	DumpOutput          bool
 	ShowCutmarks        bool
 	cutmarksDrawn       bool // a page has crop marks, so the PDF needs registrationColor
-	linksDropped        bool // the warning of dropsLinks went out
 	ShowHyperlinks      bool
 	SuppressInfo        bool
 	xmpExtensions       []XMPExtension
@@ -3616,19 +3586,6 @@ func clipTo(x, y, wd, ht bag.ScaledPoint, content string) string {
 	return fmt.Sprintf("q %s %s %s %s re W n\n%s\nQ", x, y, wd, ht, content)
 }
 
-// dropsLinks reports whether links stay out of the PDF: PDF/X allows neither
-// an annotation in the printed area nor an action.
-func (d *PDFDocument) dropsLinks() bool {
-	if !d.Format.IsPDFX() {
-		return false
-	}
-	if !d.linksDropped {
-		d.linksDropped = true
-		bag.Logger.Warn("PDF/X does not allow links, leaving them out")
-	}
-	return true
-}
-
 // linkDictionary returns the entries of a link annotation.
 func (d *PDFDocument) linkDictionary() pdf.Dict {
 	border := "[0 0 0]"
@@ -3715,9 +3672,6 @@ func (d *PDFDocument) Finish() error {
 	// NewDocument by the caller). The PDF header is written lazily on the
 	// first byte to outfile, which happens during FinishAndClose below.
 	d.PDFWriter.SetVersion(d.Format.pdfVersion())
-	if err = d.checkImages(); err != nil {
-		return err
-	}
 	d.PDFWriter.Catalog = pdf.Dict{}
 
 	d.writeLinkActions()
@@ -3816,8 +3770,6 @@ func (d *PDFDocument) Finish() error {
 		switch {
 		case d.Format.IsPDFA():
 			outputIntent.Dictionary["S"] = pdf.Name("GTS_PDFA1")
-		case d.Format.IsPDFX():
-			outputIntent.Dictionary["S"] = pdf.Name("GTS_PDFX")
 		}
 		outputIntent.Save()
 		d.PDFWriter.Catalog["OutputIntents"] = pdf.Array{outputIntent.ObjectNumber}
@@ -3923,9 +3875,6 @@ func (d *PDFDocument) Finish() error {
 		case d.Format.IsPDFUA():
 			bag.Logger.Warn("PDF/UA: no document title set; using a default placeholder. Set a real title for accessibility.")
 			d.Title = "Untitled"
-		case d.Format.IsPDFX():
-			bag.Logger.Warn("PDF/" + d.Format.PDFX.Variant + ": no document title set; using a default placeholder. Set a real title.")
-			d.Title = "Untitled"
 		}
 	}
 
@@ -3970,11 +3919,6 @@ func (d *PDFDocument) Finish() error {
 		d.PDFWriter.InfoDict["Keywords"] = pdf.Serialize(pdf.String(t))
 	}
 	d.PDFWriter.InfoDict["CreationDate"] = formatDate(d.CreationDate)
-	if d.Format.IsPDFX3() {
-		d.PDFWriter.InfoDict["GTS_PDFXVersion"] = pdf.String("PDF/X-3:2002")
-		d.PDFWriter.InfoDict["ModDate"] = formatDate(d.CreationDate)
-		d.PDFWriter.InfoDict["Trapped"] = pdf.Name("False")
-	}
 
 	af := pdf.Array{}
 	nameTreeData := pdf.NameTreeData{}
@@ -4005,35 +3949,6 @@ func (d *PDFDocument) Finish() error {
 	}
 
 	return nil
-}
-
-// checkImages returns an error for each placed image that the claimed
-// conformance does not allow. PDF/X-3 is based on PDF 1.3 and allows
-// neither 16 bits per component nor a soft mask (transparency); a color
-// key mask is fine.
-func (d *PDFDocument) checkImages() error {
-	if !d.Format.IsPDFX3() {
-		return nil
-	}
-	var msgs []string
-	for imgf := range d.placedImages {
-		name := imgf.Filename
-		if name == "" {
-			name = "(loaded without a file name)"
-		}
-		if bpc := imgf.BitsPerComponent(); bpc > 8 {
-			msgs = append(msgs, fmt.Sprintf("image %s has %d bits per channel, which PDF/X-3 does not allow; convert it to 8 bits", name, bpc))
-		}
-		if imgf.HasSoftMask() {
-			msgs = append(msgs, fmt.Sprintf("image %s has an alpha channel, which PDF/X-3 does not allow (no transparency); flatten it or use PDF/X-4", name))
-		}
-	}
-	if len(msgs) == 0 {
-		return nil
-	}
-	// Map order is random, keep the message stable.
-	slices.Sort(msgs)
-	return errors.New(strings.Join(msgs, "\n"))
 }
 
 // Callback represents the type of callback to register.

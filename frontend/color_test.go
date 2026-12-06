@@ -173,11 +173,11 @@ func TestTransparentColorResources(t *testing.T) {
 	}
 }
 
-// PDF/X-3 forbids transparency, so the color must be opaque in the operators,
+// PDF/A-1 forbids transparency, so the color must be opaque in the operators,
 // whichever way it was defined.
 func TestTransparencyForbiddenByFormat(t *testing.T) {
 	f, _ := initDocument(io.Discard)
-	f.Doc.Format = document.FormatPDFX3
+	f.Doc.Format = document.Format{PDFA: &document.PDFAConf{Part: 1, Level: document.PDFALevelB}}
 	var col *color.Color
 	warning := captureWarnings(t, func() { col = f.GetColor("rgba(255,0,0,0.5)") })
 	if !strings.Contains(warning, "does not allow transparency") {

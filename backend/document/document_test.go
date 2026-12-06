@@ -15,8 +15,6 @@ func TestFormatPDFVersionMapping(t *testing.T) {
 	}{
 		{FormatPDF, pdf.Version17},
 		{FormatPDFA3b, pdf.Version17},
-		{FormatPDFX3, pdf.Version17},
-		{FormatPDFX4, pdf.Version17},
 		{FormatPDFUA, pdf.Version17},
 		{FormatPDFUA2, pdf.Version20},
 	}
@@ -34,8 +32,6 @@ func TestFormatIsPDFUA(t *testing.T) {
 	}{
 		{FormatPDF, false},
 		{FormatPDFA3b, false},
-		{FormatPDFX3, false},
-		{FormatPDFX4, false},
 		{FormatPDFUA, true},
 		{FormatPDFUA2, true},
 	}
@@ -300,3 +296,7 @@ func TestScopeHierarchy(t *testing.T) {
 		t.Error("ScopeText must be less than ScopePage")
 	}
 }
+
+// formatWithoutTransparency is a format that forbids transparency (PDF/A-1),
+// for the tests of what the writer does then.
+var formatWithoutTransparency = Format{PDFA: &PDFAConf{Part: 1, Level: PDFALevelB}}

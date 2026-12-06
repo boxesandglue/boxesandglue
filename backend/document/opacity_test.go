@@ -234,13 +234,13 @@ func TestOpacityMarkedContent(t *testing.T) {
 	})
 }
 
-// PDF/X-3 forbids transparency: the group is painted opaque on the page.
+// PDF/A-1 forbids transparency: the group is painted opaque on the page.
 func TestOpacityWithoutTransparency(t *testing.T) {
-	out := opacityPDF(t, FormatPDFX3, vbox(withOpacity(ruleOfWidth("2cm"), 0.5)))
+	out := opacityPDF(t, formatWithoutTransparency, vbox(withOpacity(ruleOfWidth("2cm"), 0.5)))
 	page := pageContent(t, out)
 	fillPos(t, page, "2cm")
 	if strings.Contains(out, "/Subtype /Form") {
-		t.Errorf("PDF/X-3 with a form")
+		t.Errorf("PDF/A-1 with a form")
 	}
 }
 

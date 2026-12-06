@@ -17,7 +17,7 @@ import (
 // on a background of its own in the VList does not let the background shine
 // through. The VList ends up in a Form XObject with a transparency group,
 // together with the nodes marked PaintLast inside it, which are painted at
-// its end. Formats without transparency (PDF/A-1, PDF/X-3) paint it opaque
+// its end. Formats without transparency (PDF/A-1) paint it opaque
 // with a warning.
 const Opacity = "opacity"
 

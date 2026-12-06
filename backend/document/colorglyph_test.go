@@ -114,10 +114,10 @@ func TestColorGlyphMultipliesTextAlpha(t *testing.T) {
 	}
 }
 
-// TestColorGlyphOpaqueWithoutTransparency: PDF/X-3 forbids transparency, so
+// TestColorGlyphOpaqueWithoutTransparency: PDF/A-1 forbids transparency, so
 // the layers are opaque, and alpha 0 still paints nothing.
 func TestColorGlyphOpaqueWithoutTransparency(t *testing.T) {
-	out, states := colorGlyph(t, FormatPDFX3, 0)
+	out, states := colorGlyph(t, formatWithoutTransparency, 0)
 	if strings.Contains(out, " gs ") || len(states) != 0 {
 		t.Errorf("graphics states in a format without transparency:\n%s", out)
 	}

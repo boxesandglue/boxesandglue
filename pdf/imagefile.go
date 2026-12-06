@@ -406,7 +406,7 @@ func (imgf *Imagefile) BitsPerComponent() int {
 }
 
 // HasSoftMask reports whether a bitmap image is written with a soft mask
-// (/SMask), which is transparency: PDF/X-3 and PDF/A-1 don't allow it. A
+// (/SMask), which is transparency: PDF/A-1 does not allow it. A
 // color key (/Mask) is not a soft mask.
 func (imgf *Imagefile) HasSoftMask() bool {
 	return haveSMask(imgf)

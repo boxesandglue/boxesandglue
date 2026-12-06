@@ -134,14 +134,11 @@ func TestSVGGroupOfUnusedNode(t *testing.T) {
 	}
 }
 
-// PDF/X-3 forbids transparency, so the drawing is painted opaque in place.
+// PDF/A-1 forbids transparency, so the drawing is painted opaque in place.
 func TestSVGOpaqueWithoutTransparency(t *testing.T) {
 	var buf bytes.Buffer
 	d := NewDocument(&buf)
-	var err error
-	if d.Format, err = ParseFormat("PDF/X-3"); err != nil {
-		t.Fatal(err)
-	}
+	d.Format = formatWithoutTransparency
 	rule := d.CreateSVGNodeFromDocument(parseSVG(t, svgGroupWithGradient), 0, 0)
 	if strings.Contains(rule.Pre, " Do") || strings.Contains(rule.Pre, " gs") {
 		t.Errorf("transparency in\n%s", rule.Pre)
@@ -215,14 +212,11 @@ func TestSVGStopOpacityInAGroup(t *testing.T) {
 	}
 }
 
-// PDF/X-3 forbids a soft mask as well.
+// PDF/A-1 forbids a soft mask as well.
 func TestSVGStopOpacityWithoutTransparency(t *testing.T) {
 	var buf bytes.Buffer
 	d := NewDocument(&buf)
-	var err error
-	if d.Format, err = ParseFormat("PDF/X-3"); err != nil {
-		t.Fatal(err)
-	}
+	d.Format = formatWithoutTransparency
 	rule := d.CreateSVGNodeFromDocument(parseSVG(t, svgFadingGradient), 0, 0)
 	if strings.Contains(rule.Pre, " gs") {
 		t.Errorf("a soft mask in\n%s", rule.Pre)
