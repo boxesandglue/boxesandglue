@@ -30,7 +30,7 @@ Threat: a document author supplies an SVG (image, or colour glyph in a font) wit
 
 The hyphenation engine (`speedata/hyphenation`) searched the word for patterns of two or more characters only, so TeX patterns of a single letter ("1c") never matched. 27 of the 49 languages have such patterns: Italian 22 of 384, German 18, Greek 21, Romanian 22, Turkish 32, and Gujarati, Hindi and Kannada made of nothing else, so they never hyphenated.
 
-- The engine (CC0, 274 lines) is copied into `pkg/hyphenation/` and fixed there; the dependency is dropped.
+- The engine (CC0, 274 lines) is copied into `pkg/text/hyphenation/` and fixed there; the dependency is dropped.
 - **AC-6** `hyphenation` has tests for single-letter patterns (before, after, around a letter, overridden by an even number, by a longer pattern, non-Latin script). `GetLanguage("it")` finds breaks in `nazionalizzazione`.
 
 ## 4. Open issues

@@ -16,7 +16,7 @@ The repository held the typesetting library (a fork of boxes and glue). A second
 | ADR-2 | Typesetting packages are `pkg/<name>`, flat, as they are today; the two copied libraries (`gofpdi`, `pdfdisassembler`) and `nodearena` are `internal/` | A program outside may typeset PDF; nobody outside needs the PDF importer or reader |
 | ADR-3 | Every renderer, HTML and PDF first, is built into the command and implements one interface (`pkg/render`). There are no plugins: no `go-plugin`, no gRPC, no external renderer executables. This returns to ADR-4 of `galley_specification.md` and drops its §6.4 and the plugin parts of §4, §8 and the threat model | The owner's choice: one static binary, no process boundary, no protocol to keep stable, nothing to discover or verify at run time |
 | ADR-4 | The interface is the extension point: a new format is a new package that implements `render.Renderer` and is registered in the command. `pkg/render` is public, so a program that imports galley as a library can use or implement it too | A new format needs a rebuild, which is the price of ADR-3; the interface keeps the parser and the renderers apart, and the two renderers in the repository prove it. The interface is process-agnostic by design: `Request` is plain data (the syntax tree and typed options, no callbacks, channels or shared pointers), all I/O goes through `Host`, and renderers are found by name in a registry. Out-of-process renderers (`go-plugin`, as in the asciidox specification §6.4) can then be added later as a second registration path with an adapter, and the built-in renderers do not change |
-| ADR-5 | The PDF renderer is built on the library in `pkg/` (`pkg/flow`, `pkg/frontend`, `pkg/pdf`). This answers OI-1 of the asciidox specification: no outside PDF library | The library exists, and it is the reason for the project |
+| ADR-5 | The PDF renderer is built on the library in `pkg/` (`pkg/typeset/flow`, `pkg/typeset/frontend`, `pkg/pdf`). This answers OI-1 of the asciidox specification: no outside PDF library | The library exists, and it is the reason for the project |
 
 Consequence of ADR-3: a release is one binary. Renderers share the process, so each must guard against a hostile document itself (the safe mode of the asciidox specification, enforced through `Host`), and a crash in one takes the command down: renderers return errors, never panic, and the command recovers at the renderer boundary.
 
@@ -25,12 +25,11 @@ Consequence of ADR-3: a release is one binary. Renderers share the process, so e
 ```
 cmd/galley/                  the command (name open)
 pkg/asciidoc/, pkg/asciidoc/ast/   parser and syntax tree
-pkg/render/                  the renderer interface, Host and registry
-pkg/render/html5/            the HTML renderer
-pkg/render/pdf/              the PDF renderer, on the library below
-pkg/render/text/             a plain-text renderer, the test double
-pkg/bag, color, document, flow, font, frontend, lang, node, pdf,
-    svgreader, hyphenation, textshape, bidi      the typesetting library
+pkg/render/                  the renderer interface, Host, registry, conformance suite
+pkg/render/{html5,pdf,man,text}/   the renderers
+pkg/typeset/{bag,color,node,font,document,frontend,flow}   the box-and-glue engine
+pkg/text/{textshape,bidi,hyphenation,lang}                 text processing
+pkg/pdf/, pkg/svgreader/     the PDF writer and the SVG reader
 internal/command/, preprocessor, lexer, parser, inline, resolver,
     safepath, config                             the command
 internal/gofpdi, pdfdisassembler, nodearena      private library parts
@@ -42,8 +41,8 @@ Old path to new path, as done in step 1:
 | Old | New |
 | :--- | :--- |
 | `backend/{bag,color,document,font,lang,node}` | `pkg/{bag,color,document,font,lang,node}` |
-| `backend/text/bidi` | `pkg/bidi` |
-| `frontend` (with `math`, `mathml`, `pdfdraw`) | `pkg/frontend` |
+| `backend/text/bidi` | `pkg/text/bidi` |
+| `frontend` (with `math`, `mathml`, `pdfdraw`) | `pkg/typeset/frontend` |
 | `flow`, `pdf`, `svgreader`, `hyphenation`, `textshape` | `pkg/…` |
 | `gofpdi`, `pdfdisassembler` | `internal/…` |
 
@@ -56,7 +55,7 @@ Each step is a pull request that builds and passes the tests.
 3. **Renderer interface**: `pkg/render` (Renderer, Host, registry, diagnostics), the text renderer and a conformance suite every renderer passes.
 4. **Parser and syntax tree** (`pkg/asciidoc`), per the specification, with the TCK.
 5. **HTML renderer** (`pkg/render/html5`).
-6. **PDF renderer** (`pkg/render/pdf`), on `pkg/flow`; the remaining page builder slices (footnotes, floats, columns) are its requirements.
+6. **PDF renderer** (`pkg/render/pdf`), on `pkg/typeset/flow`; the remaining page builder slices (footnotes, floats, columns) are its requirements.
 7. **The library API redesign** of `.specs/galley-public-api.md`, which continues in parallel.
 
 ## 5. Acceptance

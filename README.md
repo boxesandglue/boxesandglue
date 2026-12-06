@@ -31,11 +31,11 @@ Go 1.27 or later.
 
 | Package | |
 | :-- | :-- |
-| `pkg/frontend` | Paragraphs, tables, fonts, languages: the high-level API. |
-| `pkg/flow` | The page builder. |
-| `pkg/document`, `pkg/node`, `pkg/font`, `pkg/bag`, `pkg/color`, `pkg/lang`, `pkg/bidi` | Documents, pages, node lists, fonts, units, colours, languages, bidi. |
-| `pkg/pdf` | The PDF writer. |
-| `pkg/textshape`, `pkg/svgreader`, `pkg/hyphenation` | Shaping, SVG and hyphenation; each usable on its own. |
+| `pkg/asciidoc` | The AsciiDoc syntax tree (`ast`) and, to come, the parser. |
+| `pkg/render` | The renderer interface, host and registry; `text` today, `html5`, `pdf` and `man` to come. |
+| `pkg/typeset` | The box-and-glue typesetting engine: `frontend` (paragraphs, tables, fonts, languages), `flow` (the page builder), `document`, `node`, `font`, `bag`, `color`. |
+| `pkg/text` | Text processing: `textshape` (shaping, font tables, subsetting), `bidi`, `hyphenation`, `lang`. |
+| `pkg/pdf`, `pkg/svgreader` | The PDF writer and the SVG reader; each usable on its own. |
 | `internal/` | PDF import and reading, and other private parts. |
 
 The repository will also hold a publishing command, `galley`, and the HTML and PDF renderers behind one interface; see [.specs/galley-restructure.md](.specs/galley-restructure.md).
@@ -59,8 +59,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/dihedron/galley/pkg/bag"
-	"github.com/dihedron/galley/pkg/frontend"
+	"github.com/dihedron/galley/pkg/typeset/bag"
+	"github.com/dihedron/galley/pkg/typeset/frontend"
 )
 
 var (
@@ -131,7 +131,7 @@ func main() {
 ```
 
 
-To get a PDF/UA (universal accessibility) document, insert the following lines before `.OutputAt...` and add `"github.com/dihedron/galley/pkg/document"` to the import section.
+To get a PDF/UA (universal accessibility) document, insert the following lines before `.OutputAt...` and add `"github.com/dihedron/galley/pkg/typeset/document"` to the import section.
 
 ```go
 	f.Doc.RootStructureElement = &document.StructureElement{

@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/dihedron/galley/pkg/textshape/ot"
+	"github.com/dihedron/galley/pkg/text/textshape/ot"
 )
 
 // TestWidthsCFFNot1000Upem checks that /W is in 1/1000 of text space for a
@@ -43,7 +43,7 @@ func TestWidthsCFFNot1000Upem(t *testing.T) {
 // avar of the fixture also check that the axes are normalized like
 // HarfBuzz; the advances are from hb-shape --variations=wght=700,wdth=75.
 func TestWidthsVariableInstance(t *testing.T) {
-	const fontFile = "../textshape/harfbuzz-tests/fonts/NotoSans-VF.abc.ttf"
+	const fontFile = "../text/textshape/harfbuzz-tests/fonts/NotoSans-VF.abc.ttf"
 	if _, err := os.Stat(fontFile); err != nil {
 		t.Skipf("font fixture missing: %v", err)
 	}

@@ -12,8 +12,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/dihedron/galley/pkg/textshape/ot"
-	"github.com/dihedron/galley/pkg/textshape/subset"
+	"github.com/dihedron/galley/pkg/text/textshape/ot"
+	"github.com/dihedron/galley/pkg/text/textshape/subset"
 )
 
 // Face represents a font structure with no specific size. To get the dimensions

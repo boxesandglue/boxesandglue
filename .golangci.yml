@@ -38,10 +38,10 @@ linters:
     generated: lax
     paths:
       # generated tables
-      - pkg/frontend/colordefinitions\.go$
-      - pkg/bidi/tables.*\.go$
+      - pkg/typeset/frontend/colordefinitions\.go$
+      - pkg/text/bidi/tables.*\.go$
       # code copied in from the same author's modules, not yet audited
-      - ^pkg/textshape/
+      - ^pkg/text/textshape/
       - ^internal/gofpdi/
       - ^internal/pdfdisassembler/
     rules:

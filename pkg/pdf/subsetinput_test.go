@@ -4,8 +4,8 @@ import (
 	"os"
 	"testing"
 
-	"github.com/dihedron/galley/pkg/textshape/ot"
-	"github.com/dihedron/galley/pkg/textshape/subset"
+	"github.com/dihedron/galley/pkg/text/textshape/ot"
+	"github.com/dihedron/galley/pkg/text/textshape/subset"
 )
 
 // TestPDFSubsetDropsTables checks that embedded fonts carry no layout,

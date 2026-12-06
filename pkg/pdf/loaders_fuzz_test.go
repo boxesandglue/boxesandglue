@@ -9,8 +9,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/dihedron/galley/pkg/textshape/ot"
-	"github.com/dihedron/galley/pkg/textshape/subset"
+	"github.com/dihedron/galley/pkg/text/textshape/ot"
+	"github.com/dihedron/galley/pkg/text/textshape/subset"
 )
 
 // The loaders read files that a document author supplies: they must return
@@ -57,7 +57,7 @@ func FuzzLoadImage(f *testing.F) {
 
 // FuzzNewFaceFromData covers the font parser and the subsetting set-up.
 func FuzzNewFaceFromData(f *testing.F) {
-	seedFiles(f, "../frontend/testdata/*.ttf", "../document/testdata/*.ttf")
+	seedFiles(f, "../typeset/frontend/testdata/*.ttf", "../typeset/document/testdata/*.ttf")
 	f.Fuzz(func(t *testing.T, data []byte) {
 		pw := NewPDFWriter(&bytes.Buffer{})
 		_, _ = pw.NewFaceFromData(data, 0)
@@ -67,7 +67,7 @@ func FuzzNewFaceFromData(f *testing.F) {
 // FuzzSubset covers the font subsetter, the largest parser surface: a font
 // that parses, and the characters to keep.
 func FuzzSubset(f *testing.F) {
-	seedFiles(f, "../frontend/testdata/*.ttf", "../document/testdata/*.ttf")
+	seedFiles(f, "../typeset/frontend/testdata/*.ttf", "../typeset/document/testdata/*.ttf")
 	f.Fuzz(func(t *testing.T, data []byte) {
 		font, err := ot.ParseFont(data, 0)
 		if err != nil {
