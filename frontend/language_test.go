@@ -416,7 +416,7 @@ func shapedWord(t *testing.T, word string) (node.Node, *font.Font) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	face, err := fe.Doc.LoadFace("../qa/fonts/upem/fonts/texgyreheros-regular.otf", 0)
+	face, err := fe.Doc.LoadFace("../testdata/fonts/texgyreheros-regular.otf", 0)
 	if err != nil {
 		t.Fatal(err)
 	}

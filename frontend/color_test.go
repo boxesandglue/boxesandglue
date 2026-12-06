@@ -147,7 +147,7 @@ func TestTransparentColorResources(t *testing.T) {
 	f.Doc.CompressLevel = 0
 	ff := f.NewFontFamily("test")
 	if err := ff.AddMember(
-		&FontSource{Location: "../qa/fonts/upem/fonts/texgyreheros-regular.otf"},
+		&FontSource{Location: "../testdata/fonts/texgyreheros-regular.otf"},
 		FontWeight400, FontStyleNormal,
 	); err != nil {
 		t.Fatal(err)
@@ -351,7 +351,7 @@ func TestColorEndOfTextRun(t *testing.T) {
 	}
 	ff := f.NewFontFamily("test")
 	if err := ff.AddMember(
-		&FontSource{Location: "../qa/fonts/upem/fonts/texgyreheros-regular.otf"},
+		&FontSource{Location: "../testdata/fonts/texgyreheros-regular.otf"},
 		FontWeight400, FontStyleNormal,
 	); err != nil {
 		t.Fatal(err)
@@ -449,7 +449,7 @@ func TestUseColorOverprint(t *testing.T) {
 	te.Items = append(te.Items, "a")
 	ff := fe.NewFontFamily("test")
 	if err := ff.AddMember(
-		&FontSource{Location: "../qa/fonts/upem/fonts/CrimsonPro-Regular.ttf"},
+		&FontSource{Location: "../testdata/fonts/CrimsonPro-Regular.ttf"},
 		FontWeight400, FontStyleNormal,
 	); err != nil {
 		t.Fatal(err)

@@ -139,7 +139,7 @@ func TestTheOwedSpaceStaysInItsMarkedContent(t *testing.T) {
 	para := &StructureElement{Role: "P"}
 	root.AddChild(para)
 	d.RootStructureElement = root
-	face, err := d.LoadFace("../../qa/fonts/upem/fonts/CrimsonPro-Regular.ttf", 0)
+	face, err := d.LoadFace("../../testdata/fonts/CrimsonPro-Regular.ttf", 0)
 	if err != nil {
 		t.Fatal(err)
 	}

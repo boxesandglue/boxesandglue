@@ -17,7 +17,7 @@ import (
 // its space at 278/1000 em; the hardcoded default was 333/1000, so a 10pt font
 // set every space 20% too wide.
 func TestInterwordSpaceFromFont(t *testing.T) {
-	const fontFile = "../../qa/fonts/upem/fonts/texgyreheros-regular.otf"
+	const fontFile = "../../testdata/fonts/texgyreheros-regular.otf"
 	doc := document.NewDocument(io.Discard)
 	face, err := doc.LoadFace(fontFile, 0)
 	if err != nil {
@@ -47,7 +47,7 @@ func TestInterwordSpaceFromFont(t *testing.T) {
 // 10pt (655350sp) over 2048 upem is 319 instead of 319.995, so every glyph
 // came out 1/320 narrower than the PDF draws it.
 func TestAdvanceIsExactForAnyUpem(t *testing.T) {
-	const fontFile = "../../qa/fonts/upem/fonts/CrimsonPro-Regular2048.ttf"
+	const fontFile = "../../testdata/fonts/CrimsonPro-Regular2048.ttf"
 	if _, err := os.Stat(fontFile); err != nil {
 		t.Skipf("font fixture missing: %v", err)
 	}
@@ -80,7 +80,7 @@ func TestKernedWidthIsTheSameAtAnyUpem(t *testing.T) {
 	size := bag.MustSP("10pt")
 	width := func(file string) (sum, kerns bag.ScaledPoint, n int) {
 		doc := document.NewDocument(io.Discard)
-		face, err := doc.LoadFace("../../qa/fonts/upem/fonts/"+file, 0)
+		face, err := doc.LoadFace("../../testdata/fonts/"+file, 0)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -105,7 +105,7 @@ func TestKernedWidthIsTheSameAtAnyUpem(t *testing.T) {
 // TestVerticalMetrics checks the face's hhea ascender, descender and line gap
 // at the font's size, all positive.
 func TestVerticalMetrics(t *testing.T) {
-	const fontFile = "../../qa/fonts/upem/fonts/texgyreheros-regular.otf"
+	const fontFile = "../../testdata/fonts/texgyreheros-regular.otf"
 	doc := document.NewDocument(io.Discard)
 	face, err := doc.LoadFace(fontFile, 0)
 	if err != nil {
@@ -138,7 +138,7 @@ func TestVerticalMetrics(t *testing.T) {
 // TestContentArea checks the content area browsers take: hhea ascender and
 // descender, or the OS/2 typographic ones when USE_TYPO_METRICS is set.
 func TestContentArea(t *testing.T) {
-	const fontFile = "../../qa/fonts/upem/fonts/texgyreheros-regular.otf"
+	const fontFile = "../../testdata/fonts/texgyreheros-regular.otf"
 	size := bag.MustSP("10pt")
 	load := func(t *testing.T, typo bool) *font.Font {
 		t.Helper()

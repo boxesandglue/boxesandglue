@@ -52,7 +52,7 @@ func TestInlineBackground(t *testing.T) {
 	}
 	ff := fe.NewFontFamily("test")
 	if err := ff.AddMember(
-		&FontSource{Location: "../qa/fonts/upem/fonts/texgyreheros-regular.otf"},
+		&FontSource{Location: "../testdata/fonts/texgyreheros-regular.otf"},
 		FontWeight400, FontStyleNormal,
 	); err != nil {
 		t.Fatal(err)
@@ -284,7 +284,7 @@ func TestDecorationDrawnOncePerLine(t *testing.T) {
 	}
 	ff := fe.NewFontFamily("test")
 	if err := ff.AddMember(
-		&FontSource{Location: "../qa/fonts/upem/fonts/texgyreheros-regular.otf"},
+		&FontSource{Location: "../testdata/fonts/texgyreheros-regular.otf"},
 		FontWeight400, FontStyleNormal,
 	); err != nil {
 		t.Fatal(err)
@@ -330,7 +330,7 @@ func TestInlineBackgroundArea(t *testing.T) {
 		t.Fatal(err)
 	}
 	ff := fe.NewFontFamily("test")
-	if err := ff.AddMember(&FontSource{Location: "../qa/fonts/upem/fonts/texgyreheros-regular.otf"}, FontWeight400, FontStyleNormal); err != nil {
+	if err := ff.AddMember(&FontSource{Location: "../testdata/fonts/texgyreheros-regular.otf"}, FontWeight400, FontStyleNormal); err != nil {
 		t.Fatal(err)
 	}
 	yellow := fe.GetColor("yellow")
@@ -394,11 +394,11 @@ func TestInlineBackgroundFromItsText(t *testing.T) {
 		t.Fatal(err)
 	}
 	sans := fe.NewFontFamily("sans")
-	if err := sans.AddMember(&FontSource{Location: "../qa/fonts/upem/fonts/texgyreheros-regular.otf"}, FontWeight400, FontStyleNormal); err != nil {
+	if err := sans.AddMember(&FontSource{Location: "../testdata/fonts/texgyreheros-regular.otf"}, FontWeight400, FontStyleNormal); err != nil {
 		t.Fatal(err)
 	}
 	serif := fe.NewFontFamily("serif")
-	if err := serif.AddMember(&FontSource{Location: "../qa/fonts/upem/fonts/CrimsonPro-Regular.ttf"}, FontWeight400, FontStyleNormal); err != nil {
+	if err := serif.AddMember(&FontSource{Location: "../testdata/fonts/CrimsonPro-Regular.ttf"}, FontWeight400, FontStyleNormal); err != nil {
 		t.Fatal(err)
 	}
 	yellow := fe.GetColor("yellow")

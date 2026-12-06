@@ -59,9 +59,7 @@ changes to it are made on purpose, not along the way.
    come out differently afterwards, say so in the pull request and why.
    The PDFs of glu, XTS and bagme are compared byte for byte before a
    release, so an unexplained change will be found, but it is easier to
-   review when it is expected. When you touch fonts, run the programs
-   under `qa/fonts` (`go run .` in each directory) and compare the
-   `result.pdf` they write with the `reference.pdf` next to it.
+   review when it is expected.
 
 ## Building and testing
 

@@ -66,7 +66,7 @@ func toUnicodeEntries(t *testing.T, fontFile string, runes []rune) map[string]st
 // never appears in a content stream and gets no ToUnicode entry: Crimson Pro
 // builds "ä" from "a" and U+0308.
 func TestToUnicodeSkipsCompositeComponents(t *testing.T) {
-	const crimson = "../qa/fonts/upem/fonts/CrimsonPro-Regular.ttf"
+	const crimson = "../testdata/fonts/CrimsonPro-Regular.ttf"
 	values := func(m map[string]string) map[string]bool {
 		ret := map[string]bool{}
 		for _, v := range m {

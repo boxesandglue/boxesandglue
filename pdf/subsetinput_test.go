@@ -13,7 +13,7 @@ import (
 // by default like hb-subset, so the control subset with the default input
 // must still have them, otherwise the test proves nothing.
 func TestPDFSubsetDropsTables(t *testing.T) {
-	const fontFile = "../qa/fonts/upem/fonts/CrimsonPro-Regular2048.ttf"
+	const fontFile = "../testdata/fonts/CrimsonPro-Regular2048.ttf"
 	data, err := os.ReadFile(fontFile)
 	if err != nil {
 		t.Skipf("font fixture missing: %v", err)

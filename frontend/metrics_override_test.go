@@ -76,7 +76,7 @@ func TestFontKeyMetrics(t *testing.T) {
 	}
 }
 
-const metricsTestFont = "../qa/fonts/upem/fonts/texgyreheros-regular.otf"
+const metricsTestFont = "../testdata/fonts/texgyreheros-regular.otf"
 
 func firstGlyphFont(t *testing.T, fe *Document, ff *FontFamily) *font.Font {
 	t.Helper()

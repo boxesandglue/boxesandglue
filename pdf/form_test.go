@@ -119,7 +119,7 @@ func TestEmptyFormIsAStream(t *testing.T) {
 
 // TestFontOnlyInForm embeds a font that no page uses directly.
 func TestFontOnlyInForm(t *testing.T) {
-	const fontFile = "../qa/fonts/upem/fonts/CrimsonPro-Regular.ttf"
+	const fontFile = "../testdata/fonts/CrimsonPro-Regular.ttf"
 	var buf bytes.Buffer
 	pw := NewPDFWriter(&buf)
 	face, err := pw.LoadFace(fontFile, 0)

@@ -35,7 +35,7 @@ galley is a library: there is no application entrypoint yet.
 * `backend/`, `frontend/` - the typesetting packages inherited from upstream (to be redesigned; see `.specs/`).
 * `pdf/` - the PDF writer. `svgreader/` - the SVG reader. `hyphenation/` - the hyphenation engine.
 * `internal/` - Private library code.
-* `qa/` - font fixtures used by tests.
+* `testdata/` - font fixtures used by tests.
 * `.specs/` - Feature design documents and architectural specifications.
 * `NOTICE.md` - the origin and licence of every part that is not original; keep it current whenever third-party code is added.
 

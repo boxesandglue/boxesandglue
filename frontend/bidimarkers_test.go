@@ -216,7 +216,7 @@ func TestBidiMarkersInRTLParagraph(t *testing.T) {
 		t.Fatal(err)
 	}
 	ff := fe.NewFontFamily("test")
-	if err := ff.AddMember(&FontSource{Location: "../qa/fonts/upem/fonts/texgyreheros-regular.otf"}, FontWeight400, FontStyleNormal); err != nil {
+	if err := ff.AddMember(&FontSource{Location: "../testdata/fonts/texgyreheros-regular.otf"}, FontWeight400, FontStyleNormal); err != nil {
 		t.Fatal(err)
 	}
 	span := func(key SettingType, value any, s string) *Text {

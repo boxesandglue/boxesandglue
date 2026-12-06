@@ -33,7 +33,7 @@ func colorGlyph(t *testing.T, format Format, transparency float64) (string, []pd
 	var doc, out bytes.Buffer
 	d := NewDocument(&doc)
 	d.Format = format
-	face, err := d.LoadFace("../../qa/fonts/upem/fonts/CrimsonPro-Regular.ttf", 0)
+	face, err := d.LoadFace("../../testdata/fonts/CrimsonPro-Regular.ttf", 0)
 	if err != nil {
 		t.Fatal(err)
 	}
