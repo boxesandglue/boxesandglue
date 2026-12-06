@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"os"
 	"regexp"
-	"sort"
 	"strconv"
 	"strings"
 	"unicode"
@@ -71,7 +70,9 @@ type parser struct {
 	diags []Diagnostic
 	file  string
 
-	peeked  *preprocessor.Line
+	look    []preprocessor.Line // lines read ahead, not yet consumed
+	markers []string            // keys of the lists being read, outermost first
+	depth   int                 // nesting of compound blocks
 	last    preprocessor.Line
 	meta    ast.BlockMeta
 	hasMeta bool
@@ -123,7 +124,7 @@ func Parse(ctx context.Context, name string, src []byte, o Options) (doc *ast.Do
 
 	p.header(doc)
 	doc.Attributes = copyMap(p.attrs)
-	doc.Blocks = p.sectionBlocks(-1)
+	doc.Blocks = p.sectionBlocks(-1, "")
 	if p.hasMeta {
 		p.diag(p.lastSpan(), "block.metadata", "block title or attributes at the end of the document apply to nothing")
 	}
@@ -164,9 +165,9 @@ func lineSpan(l preprocessor.Line) ast.Span {
 	}
 }
 
-// peek returns the next line without consuming it.
-func (p *parser) peek() (preprocessor.Line, bool) {
-	if p.peeked == nil {
+// peekAt returns the line n places ahead without consuming it.
+func (p *parser) peekAt(n int) (preprocessor.Line, bool) {
+	for len(p.look) <= n {
 		if p.stopped {
 			return preprocessor.Line{}, false
 		}
@@ -178,17 +179,34 @@ func (p *parser) peek() (preprocessor.Line, bool) {
 			p.diag(lineSpan(l), "limit.line", "line longer than %d bytes: truncated", p.o.MaxLine)
 			l.Text = strings.ToValidUTF8(l.Text[:p.o.MaxLine], "")
 		}
-		p.peeked = &l
+		p.look = append(p.look, l)
 	}
-	return *p.peeked, true
+	return p.look[n], true
 }
+
+// peek returns the next line without consuming it.
+func (p *parser) peek() (preprocessor.Line, bool) { return p.peekAt(0) }
 
 func (p *parser) next() (preprocessor.Line, bool) {
 	l, ok := p.peek()
 	if ok {
-		p.peeked, p.last = nil, l
+		p.look, p.last = p.look[1:], l
 	}
 	return l, ok
+}
+
+// nextNonBlank returns the first line that is not blank, without consuming
+// anything, and how many lines it is ahead.
+func (p *parser) nextNonBlank() (preprocessor.Line, int, bool) {
+	for n := 0; ; n++ {
+		l, ok := p.peekAt(n)
+		if !ok {
+			return preprocessor.Line{}, 0, false
+		}
+		if !isBlank(l.Text) {
+			return l, n, true
+		}
+	}
 }
 
 func isBlank(s string) bool { return strings.TrimSpace(s) == "" }
@@ -333,8 +351,10 @@ func (p *parser) header(doc *ast.Document) {
 }
 
 // sectionBlocks reads the blocks of a section of the given level (-1: the
-// document) up to a section of its level or a lower one.
-func (p *parser) sectionBlocks(parent int) ast.Blocks {
+// document) up to a section of its level or a lower one. With a closer it
+// reads the content of a compound block instead: it has no sections and ends
+// after the closer line.
+func (p *parser) sectionBlocks(parent int, closer string) ast.Blocks {
 	var out ast.Blocks
 	for !p.stopped {
 		if err := p.ctx.Err(); err != nil {
@@ -344,6 +364,14 @@ func (p *parser) sectionBlocks(parent int) ast.Blocks {
 		}
 		l, ok := p.peek()
 		if !ok {
+			if closer != "" {
+				p.diag(p.lastSpan(), "block.open", "the block is never closed: expected %q", closer)
+			}
+			break
+		}
+		if closer != "" && l.Text == closer {
+			p.next()
+			p.meta, p.hasMeta = ast.BlockMeta{}, false
 			break
 		}
 		if isBlank(l.Text) {
@@ -353,21 +381,22 @@ func (p *parser) sectionBlocks(parent int) ast.Blocks {
 		if p.skipComment(l) || p.entry(l) || p.metadata(l) {
 			continue
 		}
-		if m := titleRx.FindStringSubmatch(l.Text); m != nil {
-			level := len(m[1]) - 1 + p.offset()
-			if level <= parent {
-				break
+		if closer == "" {
+			if m := titleRx.FindStringSubmatch(l.Text); m != nil {
+				level := len(m[1]) - 1 + p.offset()
+				if level <= parent {
+					break
+				}
+				out = append(out, p.section(l, m, level, parent))
+				continue
 			}
-			out = append(out, p.section(l, m, level, parent))
-			continue
 		}
 		if p.blocks >= p.o.MaxBlocks {
 			p.diag(lineSpan(l), "limit.blocks", "more than %d blocks: the rest is ignored", p.o.MaxBlocks)
 			p.stopped = true
 			break
 		}
-		p.blocks++
-		out = append(out, p.paragraph())
+		out = append(out, p.block(l))
 	}
 	return out
 }
@@ -399,7 +428,7 @@ func (p *parser) section(l preprocessor.Line, m []string, level, parent int) *as
 	}
 	s := &ast.Section{Span: lineSpan(l), BlockMeta: meta, Level: level}
 	s.Title = p.inlines(l, len(l.Text)-len(m[2])+1, title)
-	s.Blocks = p.sectionBlocks(level)
+	s.Blocks = p.sectionBlocks(level, "")
 	s.Span.End = p.lastSpan().End
 	return s
 }
@@ -426,42 +455,4 @@ func (p *parser) freshID(title string) string {
 	}
 	p.ids[id] = true
 	return id
-}
-
-// paragraph reads lines up to a blank line; comment lines in it are dropped.
-func (p *parser) paragraph() *ast.Paragraph {
-	first, _ := p.peek()
-	var lines []string
-	var origin []preprocessor.Line
-	var starts []int
-	size := 0
-	var end preprocessor.Line
-	for {
-		l, ok := p.peek()
-		if !ok || isBlank(l.Text) || l.Synthetic {
-			break
-		}
-		p.next()
-		if commentRx.MatchString(l.Text) {
-			continue
-		}
-		lines = append(lines, l.Text)
-		origin = append(origin, l)
-		starts = append(starts, size)
-		size += len(l.Text) + 1
-		end = l
-	}
-	span := ast.Span{Start: lineSpan(first).Start, End: lineSpan(end).End}
-	if len(lines) == 0 {
-		span.End = span.Start
-	}
-	para := &ast.Paragraph{Span: span, BlockMeta: p.takeMeta()}
-	para.Content = p.inlinesAt(strings.Join(lines, "\n"), func(off int) ast.Position {
-		i := sort.Search(len(starts), func(i int) bool { return starts[i] > off }) - 1
-		if i < 0 {
-			return span.Start
-		}
-		return ast.Position{File: origin[i].File, Line: origin[i].No, Col: 1 + off - starts[i]}
-	})
-	return para
 }

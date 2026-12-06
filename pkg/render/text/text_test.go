@@ -85,3 +85,33 @@ func TestInfo(t *testing.T) {
 		t.Errorf("Info = %+v, %v", info, err)
 	}
 }
+
+func TestRendersBlocksAndLists(t *testing.T) {
+	p := func(s string) *ast.Paragraph { return &ast.Paragraph{Content: ast.Inlines{&ast.Text{Value: s}}} }
+	item := func(bs ...ast.Block) *ast.ListItem { return &ast.ListItem{Blocks: bs} }
+	d := &ast.Document{Blocks: ast.Blocks{
+		&ast.BlockNode{Name: "listing", Lines: "x := 1"},
+		&ast.BlockNode{Name: "admonition", BlockMeta: ast.BlockMeta{Style: "NOTE"}, Blocks: ast.Blocks{p("careful")}},
+		&ast.BlockNode{Name: "sidebar", Blocks: ast.Blocks{p("aside")}},
+		&ast.List{Variant: "unordered", Items: []*ast.ListItem{
+			item(p("a\nb"), &ast.List{Variant: "ordered", Items: []*ast.ListItem{item(p("n1")), item(p("n2"))}}, &ast.BlockNode{Name: "listing", Lines: "code"}),
+			item(p("c")),
+		}},
+		&ast.List{Variant: "description", Items: []*ast.ListItem{
+			{Terms: []ast.Inlines{{&ast.Text{Value: "term"}}}, Blocks: ast.Blocks{p("def")}},
+			{Terms: []ast.Inlines{{&ast.Text{Value: "bare"}}}},
+		}},
+		&ast.Break{Variant: "thematic"},
+		&ast.Macro{Name: "image", Target: "a.png"},
+	}}
+	dest := t.TempDir()
+	h, _ := render.NewDirHost(dest, "")
+	if err := render.Run(context.Background(), New(), render.Request{Document: d}, h); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := os.ReadFile(filepath.Join(dest, "document.txt"))
+	want := "x := 1\n\nNOTE:\n\ncareful\n\naside\n\n* a\n  b\n  1. n1\n  2. n2\n  code\n* c\n\nterm:\n  def\nbare:\n\n---\n\n[image: a.png]\n"
+	if string(got) != want {
+		t.Errorf("got\n%q\nwant\n%q", got, want)
+	}
+}

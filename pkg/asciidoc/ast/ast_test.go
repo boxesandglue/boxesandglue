@@ -21,6 +21,14 @@ func sample() *Document {
 				BlockMeta: BlockMeta{ID: "intro", Roles: []string{"lead"}, Attributes: map[string]string{"k": "v"},
 					Title: Inlines{&Text{Span: sp(3), Value: "Intro"}}},
 				Blocks: Blocks{
+					&BlockNode{Span: sp(4), Name: "listing", Lines: "x := 1", BlockMeta: BlockMeta{Style: "source"}},
+					&BlockNode{Span: sp(4), Name: "admonition", BlockMeta: BlockMeta{Style: "NOTE"}, Blocks: Blocks{&Paragraph{Span: sp(4)}}},
+					&List{Span: sp(4), Variant: "ordered", Marker: ".", Items: []*ListItem{
+						{Span: sp(4), Blocks: Blocks{&Paragraph{Span: sp(4)}, &List{Span: sp(4), Variant: "unordered", Marker: "*", Items: []*ListItem{{Span: sp(4)}}}}},
+						{Span: sp(4), Terms: []Inlines{{&Text{Span: sp(4), Value: "t"}}}},
+					}},
+					&Break{Span: sp(4), Variant: "page"},
+					&Macro{Span: sp(4), Name: "image", Target: "a.png"},
 					&Paragraph{Span: sp(5), Content: Inlines{
 						&Text{Span: sp(5), Value: "Some "},
 						&Strong{Span: sp(5), Content: Inlines{&Text{Span: sp(5), Value: "bold"}}},
@@ -100,7 +108,7 @@ func TestKindsAndSpans(t *testing.T) {
 }
 
 func TestPlainText(t *testing.T) {
-	p := sample().Blocks[0].(*Section).Blocks[0].(*Paragraph)
+	p := sample().Blocks[0].(*Section).Blocks[5].(*Paragraph)
 	if got := PlainText(p.Content); got != "Some boldcode\n" {
 		t.Errorf("PlainText = %q", got)
 	}

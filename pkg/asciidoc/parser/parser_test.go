@@ -147,10 +147,10 @@ func TestParagraphs(t *testing.T) {
 }
 
 func TestBlockMetadata(t *testing.T) {
-	src := ".A title\n[[anchor,Ref]]\n[quote#x.r1.r2%o1%o2,k=v,q=\"a b\"]\ntext\n\n[#only]\nmore"
+	src := ".A title\n[[anchor,Ref]]\n[abc#x.r1.r2%o1%o2,k=v,q=\"a b\"]\ntext\n\n[#only]\nmore"
 	doc, d := parse(t, src, Options{})
 	p := doc.Blocks[0].(*ast.Paragraph)
-	if ast.PlainText(p.Title) != "A title" || p.Style != "quote" || p.ID != "x" || p.Reftext != "Ref" ||
+	if ast.PlainText(p.Title) != "A title" || p.Style != "abc" || p.ID != "x" || p.Reftext != "Ref" ||
 		strings.Join(p.Roles, ",") != "r1,r2" || strings.Join(p.Options, ",") != "o1,o2" ||
 		p.Attributes["k"] != "v" || p.Attributes["q"] != "a b" {
 		t.Errorf("meta = %+v", p.BlockMeta)

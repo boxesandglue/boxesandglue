@@ -1,0 +1,67 @@
+package ast
+
+// BlockNode is a delimited or styled block. Name is one of "listing", "literal",
+// "pass" (their text is in Lines) and "example", "sidebar", "quote", "verse",
+// "open", "admonition" (their content is in Blocks). An admonition's Style is
+// NOTE, TIP, IMPORTANT, WARNING or CAUTION.
+type BlockNode struct {
+	Span Span `json:"span"`
+	BlockMeta
+	Name   string `json:"name"`
+	Lines  string `json:"lines,omitempty"`
+	Blocks Blocks `json:"blocks,omitempty"`
+}
+
+// List is a list. Variant is "unordered", "ordered" or "description"; Marker
+// is the marker that makes it ("*", "**", "-", ".", "..", "::").
+type List struct {
+	Span Span `json:"span"`
+	BlockMeta
+	Variant string      `json:"variant"`
+	Marker  string      `json:"marker"`
+	Items   []*ListItem `json:"items"`
+}
+
+// ListItem is an item of a list: the terms of a description item, and the
+// blocks of the item, of which the first is the principal text.
+type ListItem struct {
+	Span    Span      `json:"span"`
+	Terms   []Inlines `json:"terms,omitempty"`
+	Checked *bool     `json:"checked,omitempty"`
+	Blocks  Blocks    `json:"blocks,omitempty"`
+}
+
+// Break is a thematic break (Variant "thematic") or a page break ("page").
+type Break struct {
+	Span Span `json:"span"`
+	BlockMeta
+	Variant string `json:"variant"`
+}
+
+// Macro is a block macro: image, video, audio or toc.
+type Macro struct {
+	Span Span `json:"span"`
+	BlockMeta
+	Name   string `json:"name"`
+	Target string `json:"target,omitempty"`
+}
+
+func (n *BlockNode) Kind() string { return "block" }
+func (n *List) Kind() string      { return "list" }
+func (n *Break) Kind() string     { return "break" }
+func (n *Macro) Kind() string     { return "macro" }
+
+func (n *BlockNode) Pos() Span { return n.Span }
+func (n *List) Pos() Span      { return n.Span }
+func (n *Break) Pos() Span     { return n.Span }
+func (n *Macro) Pos() Span     { return n.Span }
+
+func (*BlockNode) block() {}
+func (*List) block()      {}
+func (*Break) block()     {}
+func (*Macro) block()     {}
+
+func (n *BlockNode) MarshalJSON() ([]byte, error) { type a BlockNode; return typed(n.Kind(), (*a)(n)) }
+func (n *List) MarshalJSON() ([]byte, error)      { type a List; return typed(n.Kind(), (*a)(n)) }
+func (n *Break) MarshalJSON() ([]byte, error)     { type a Break; return typed(n.Kind(), (*a)(n)) }
+func (n *Macro) MarshalJSON() ([]byte, error)     { type a Macro; return typed(n.Kind(), (*a)(n)) }

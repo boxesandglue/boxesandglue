@@ -76,6 +76,24 @@ func blocks(ctx context.Context, host render.Host, bs ast.Blocks, parts *[]strin
 			if err := blocks(ctx, host, b.Blocks, parts); err != nil {
 				return err
 			}
+		case *ast.BlockNode:
+			switch b.Name {
+			case "listing", "literal", "pass":
+				*parts = append(*parts, b.Lines)
+			default:
+				if b.Name == "admonition" {
+					*parts = append(*parts, strings.ToUpper(b.Style)+":")
+				}
+				if err := blocks(ctx, host, b.Blocks, parts); err != nil {
+					return err
+				}
+			}
+		case *ast.List:
+			*parts = append(*parts, strings.Join(listLines(b, 0), "\n"))
+		case *ast.Break:
+			*parts = append(*parts, "---")
+		case *ast.Macro:
+			*parts = append(*parts, "["+b.Name+": "+b.Target+"]")
 		default:
 			// FR-15: say so, and do not drop the content silently
 			host.Report(render.Diagnostic{
@@ -85,4 +103,54 @@ func blocks(ctx context.Context, host render.Host, bs ast.Blocks, parts *[]strin
 		}
 	}
 	return nil
+}
+
+// listLines writes a list, one line per line of text, nested lists indented.
+func listLines(l *ast.List, depth int) []string {
+	var out []string
+	pad := strings.Repeat("  ", depth)
+	for i, it := range l.Items {
+		mark := "*"
+		switch l.Variant {
+		case "ordered":
+			mark = fmt.Sprintf("%d.", i+1)
+		case "description":
+			mark = ""
+		}
+		var head string
+		for _, t := range it.Terms {
+			head += ast.PlainText(t)
+		}
+		first := true
+		line := func(text string) {
+			switch {
+			case first && l.Variant == "description":
+				out = append(out, pad+head+":")
+				out = append(out, pad+"  "+text)
+			case first:
+				out = append(out, pad+mark+" "+text)
+			default:
+				out = append(out, pad+"  "+text)
+			}
+			first = false
+		}
+		if l.Variant == "description" && len(it.Blocks) == 0 {
+			out = append(out, pad+head+":")
+		}
+		for _, b := range it.Blocks {
+			switch b := b.(type) {
+			case *ast.Paragraph:
+				for _, t := range strings.Split(ast.PlainText(b.Content), "\n") {
+					line(t)
+				}
+			case *ast.List:
+				out = append(out, listLines(b, depth+1)...)
+			case *ast.BlockNode:
+				for _, t := range strings.Split(b.Lines, "\n") {
+					line(t)
+				}
+			}
+		}
+	}
+	return out
 }

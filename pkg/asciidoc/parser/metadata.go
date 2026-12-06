@@ -1,9 +1,11 @@
 package parser
 
 import (
+	"strconv"
 	"strings"
 
 	"github.com/dihedron/galley/internal/preprocessor"
+	"github.com/dihedron/galley/pkg/asciidoc/ast"
 )
 
 // metadata consumes a block title, anchor or attribute list line and keeps
@@ -16,7 +18,7 @@ func (p *parser) metadata(l preprocessor.Line) bool {
 	case blockTRx.MatchString(l.Text):
 		p.meta.Title = p.inlines(l, 2, strings.TrimSpace(l.Text[1:]))
 	case attrsRx.MatchString(l.Text):
-		p.attributeList(l.Text[1 : len(l.Text)-1])
+		readAttrList(&p.meta, l.Text[1:len(l.Text)-1], false)
 	default:
 		return false
 	}
@@ -50,48 +52,89 @@ func splitList(s string) []string {
 	return append(parts, strings.TrimSpace(cur.String()))
 }
 
-// attributeList reads "style#id.role%option,key=value".
-func (p *parser) attributeList(s string) {
+// readAttrList reads "style#id.role%option,key=value" into m. The positional
+// entries after the first are kept as "$1", "$2"; for a macro the first
+// positional entry is "$0" and there is no style.
+func readAttrList(m *ast.BlockMeta, s string, macro bool) {
+	pos := 1
+	if macro {
+		pos = 0
+	}
 	for i, part := range splitList(s) {
-		if k, v, ok := strings.Cut(part, "="); ok {
-			p.named(strings.TrimSpace(k), v)
+		if k, v, ok := strings.Cut(part, "="); ok && isName(strings.TrimSpace(k)) {
+			named(m, strings.TrimSpace(k), v)
 			continue
 		}
-		if i == 0 {
-			p.shorthand(part)
+		switch {
+		case i == 0 && !macro:
+			shorthand(m, part)
+		case part != "":
+			setAttr(m, "$"+strconv.Itoa(pos), part)
+			pos++
+		default:
+			pos++
 		}
 	}
 }
 
-func (p *parser) named(k, v string) {
+func setAttr(m *ast.BlockMeta, k, v string) {
+	if m.Attributes == nil {
+		m.Attributes = map[string]string{}
+	}
+	m.Attributes[k] = v
+}
+
+// positional gives names to the positional attributes of a block, in order
+// from "$first": the 2nd entry of [quote, Author, Source], for instance.
+func positional(m *ast.BlockMeta, first int, names ...string) {
+	for i, name := range names {
+		key := "$" + strconv.Itoa(first+i)
+		if v, ok := m.Attributes[key]; ok {
+			if name != "" {
+				if name == "linenums" && v == "linenums" {
+					v = ""
+				}
+				m.Attributes[name] = v
+			}
+			delete(m.Attributes, key)
+		}
+	}
+	for k := range m.Attributes { // none stays under a made-up name
+		if strings.HasPrefix(k, "$") {
+			delete(m.Attributes, k)
+		}
+	}
+	if len(m.Attributes) == 0 {
+		m.Attributes = nil
+	}
+}
+
+func named(m *ast.BlockMeta, k, v string) {
 	switch k {
 	case "id":
-		p.meta.ID = v
+		m.ID = v
 	case "role":
-		p.meta.Roles = append(p.meta.Roles, strings.Fields(v)...)
+		m.Roles = append(m.Roles, strings.Fields(v)...)
 	case "opts", "options":
 		for _, o := range strings.Split(v, ",") {
-			p.meta.Options = append(p.meta.Options, strings.TrimSpace(o))
+			m.Options = append(m.Options, strings.TrimSpace(o))
 		}
 	case "reftext":
-		p.meta.Reftext = v
+		m.Reftext = v
 	default:
-		if p.meta.Attributes == nil {
-			p.meta.Attributes = map[string]string{}
-		}
-		p.meta.Attributes[k] = v
+		setAttr(m, k, v)
 	}
 }
 
 // shorthand reads the first positional entry: style#id.role.role%option.
-func (p *parser) shorthand(s string) {
+func shorthand(m *ast.BlockMeta, s string) {
 	i := strings.IndexAny(s, "#.%")
 	if i < 0 {
-		p.meta.Style = s
+		m.Style = s
 		return
 	}
 	if i > 0 {
-		p.meta.Style = s[:i]
+		m.Style = s[:i]
 	}
 	for s = s[i:]; s != ""; {
 		kind := s[0]
@@ -107,11 +150,13 @@ func (p *parser) shorthand(s string) {
 		}
 		switch kind {
 		case '#':
-			p.meta.ID = tok
+			m.ID = tok
 		case '.':
-			p.meta.Roles = append(p.meta.Roles, tok)
+			m.Roles = append(m.Roles, tok)
 		case '%':
-			p.meta.Options = append(p.meta.Options, tok)
+			m.Options = append(m.Options, tok)
 		}
 	}
 }
+
+func isName(k string) bool { return k != "" && !strings.ContainsAny(k, " #.%\t") }

@@ -13,6 +13,7 @@ func FuzzParse(f *testing.F) {
 	for _, s := range []string{
 		"= T\nA\nv1\n:a: b\n\n== S\n\ntext", ".t\n[[i,r]]\n[q#x.r%o,k=\"v\"]\np", ":leveloffset: +1\n== a\n:leveloffset: -9\n=== b",
 		"////\nx", "ifdef::a[]\n== x\nendif::[]", "[", "[[", ".", ":a: \\\n\\\n", "======= x",
+		"----\ncode\n----", "====\n****\nx\n****\n====", "* a\n** b\n+\ntext\n* c", "t:: d\nu::: e", "[quote, A, B]\n____\nx", "NOTE: hi", "  lit", "image::a.png[x,1,2]", "'''\n<<<",
 	} {
 		f.Add(s)
 	}
