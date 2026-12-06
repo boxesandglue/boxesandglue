@@ -12,8 +12,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/boxesandglue/textshape/ot"
-	"github.com/boxesandglue/textshape/subset"
+	"github.com/dihedron/galley/textshape/ot"
+	"github.com/dihedron/galley/textshape/subset"
 )
 
 // Face represents a font structure with no specific size. To get the dimensions

@@ -13,13 +13,13 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/boxesandglue/textshape/ot"
 	"github.com/dihedron/galley/backend/bag"
 	"github.com/dihedron/galley/backend/color"
 	"github.com/dihedron/galley/backend/document"
 	"github.com/dihedron/galley/backend/font"
 	"github.com/dihedron/galley/backend/lang"
 	"github.com/dihedron/galley/backend/node"
+	"github.com/dihedron/galley/textshape/ot"
 )
 
 // FormatToVList is a function that gets collects typesetting material and gets

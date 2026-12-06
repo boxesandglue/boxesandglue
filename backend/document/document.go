@@ -15,7 +15,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/boxesandglue/textshape/ot"
 	"github.com/dihedron/galley/backend/bag"
 	"github.com/dihedron/galley/backend/color"
 	"github.com/dihedron/galley/backend/font"
@@ -25,6 +24,7 @@ import (
 	"github.com/dihedron/galley/internal/nodearena"
 	pdf "github.com/dihedron/galley/pdf"
 	"github.com/dihedron/galley/svgreader"
+	"github.com/dihedron/galley/textshape/ot"
 )
 
 const (

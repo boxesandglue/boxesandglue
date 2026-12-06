@@ -6,7 +6,7 @@ Status: approved by the owner on 2026-12-06 (the audit's findings 1 to 3, in tha
 
 - The module is `github.com/dihedron/galley`. No import path points to `github.com/boxesandglue/boxesandglue`.
 - `baseline-pdf` (the PDF writer) lives in `pdf/` and `svgreader` in `svgreader/`, with their tests, test data and licence files. No import path points to `github.com/boxesandglue/baseline-pdf` or `github.com/boxesandglue/svgreader`.
-- `github.com/boxesandglue/textshape` (shaping, 96k lines) and `gofpdi` (PDF import) stay pinned dependencies for now; see OI-1.
+- `textshape` (shaping, 96k lines), `gofpdi` (PDF import) and `pdfdisassembler` (PDF reader) were copied into the repository later (OI-1, decided on 2026-12-06); `brotli`, `uax29`, `uuid` and `optionparser` stay modules.
 - `NOTICE.md` credits the upstream authors and lists every origin and licence. The upstream licence files stay.
 - **AC-1** `go build ./... && go test -race ./...` pass; `grep -r boxesandglue/boxesandglue --include=*.go` and the same for `baseline-pdf` and `svgreader` find nothing.
 
@@ -35,6 +35,6 @@ The hyphenation engine (`speedata/hyphenation`) searched the word for patterns o
 
 ## 4. Open issues
 
-- **OI-1** Copy `textshape` into the repository too? Decide after the audit's finding 6.
+- **OI-1** (closed) `textshape`, `gofpdi` and `pdfdisassembler` are in the repository. Their lint findings are open: they are excluded from `golangci-lint` until the audit reaches them.
 - **OI-3** The pattern files are still in one generated Go file; the audit's finding 5 moves them to embedded data files with a licence list.
 - **OI-2** Should an unknown language be an error in the redesigned API?

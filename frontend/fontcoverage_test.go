@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/boxesandglue/textshape/ot"
+	"github.com/dihedron/galley/textshape/ot"
 )
 
 // seedFamily wires a FontSource into a fresh FontFamily without touching the

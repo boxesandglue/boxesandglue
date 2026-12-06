@@ -8,13 +8,13 @@ import (
 	"sync"
 	"time"
 
-	"github.com/boxesandglue/textshape/ot"
 	"github.com/dihedron/galley/backend/bag"
 	"github.com/dihedron/galley/backend/color"
 	"github.com/dihedron/galley/backend/document"
 	"github.com/dihedron/galley/backend/font"
 	"github.com/dihedron/galley/backend/node"
 	pdf "github.com/dihedron/galley/pdf"
+	"github.com/dihedron/galley/textshape/ot"
 )
 
 // Document holds convenience functions.

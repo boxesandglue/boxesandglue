@@ -41,6 +41,10 @@ linters:
       - frontend/hyphenationpatterns\.go$
       - frontend/colordefinitions\.go$
       - backend/text/bidi/tables.*\.go$
+      # code copied in from the same author's modules, not yet audited
+      - ^textshape/
+      - ^gofpdi/
+      - ^pdfdisassembler/
       # developer tools, to be reworked or removed (audit findings 5 and 6)
       - ^helper/
       - ^qa/

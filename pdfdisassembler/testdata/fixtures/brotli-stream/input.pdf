@@ -1,0 +1,26 @@
+%PDF-2.0
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R /Extensions << /PDFa << /Type /DeveloperExtensions /BaseVersion /2.0 /ExtensionLevel 1 /ExtensionRevision (2026) /URL (https://pdfa.org/resource/extension-brotli) >> >> >>
+endobj
+2 0 obj
+<< /Type /Pages /Count 0 /Kids [] >>
+endobj
+3 0 obj
+<< /Length 25 /Filter /BrotliDecode >>
+stream
+
+ÄHello, Brotli stream!
+endstream
+endobj
+xref
+0 4
+0000000000 65535 f 
+0000000015 00000 n 
+0000000233 00000 n 
+0000000285 00000 n 
+trailer
+<< /Size 4 /Root 1 0 R >>
+startxref
+382
+%%EOF

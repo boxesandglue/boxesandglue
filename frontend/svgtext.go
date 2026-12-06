@@ -4,11 +4,11 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/boxesandglue/textshape/ot"
 	"github.com/dihedron/galley/backend/bag"
 	"github.com/dihedron/galley/backend/font"
 	pdf "github.com/dihedron/galley/pdf"
 	"github.com/dihedron/galley/svgreader"
+	"github.com/dihedron/galley/textshape/ot"
 )
 
 // SVGTextRenderer implements svgreader.TextRenderer using boxesandglue's font

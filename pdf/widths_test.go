@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/boxesandglue/textshape/ot"
+	"github.com/dihedron/galley/textshape/ot"
 )
 
 // TestWidthsCFFNot1000Upem checks that /W is in 1/1000 of text space for a

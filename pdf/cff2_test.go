@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/boxesandglue/textshape/ot"
-	"github.com/boxesandglue/textshape/subset"
+	"github.com/dihedron/galley/textshape/ot"
+	"github.com/dihedron/galley/textshape/subset"
 )
 
 const cff2FontFile = "../textshape/harfbuzz-tests/fonts/NotoSansCJK-VF.abc.otf"

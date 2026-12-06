@@ -6,11 +6,11 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/boxesandglue/textshape/ot"
 	"github.com/clipperhouse/uax29/v2/graphemes"
 	"github.com/dihedron/galley/backend/bag"
 	"github.com/dihedron/galley/backend/font"
 	pdf "github.com/dihedron/galley/pdf"
+	"github.com/dihedron/galley/textshape/ot"
 )
 
 // shapeFontFor resolves a FontSource to the (font, size, features) tuple

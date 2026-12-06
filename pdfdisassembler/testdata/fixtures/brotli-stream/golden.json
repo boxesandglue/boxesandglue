@@ -1,0 +1,84 @@
+{
+  "version": "2.0",
+  "xref_format": "classical",
+  "encrypted": false,
+  "trailer": {
+    "dict": {
+      "Size": {
+        "int": 4
+      },
+      "Root": {
+        "ref": "1 0"
+      }
+    }
+  },
+  "objects": {
+    "1 0": {
+      "dict": {
+        "Type": {
+          "name": "Catalog"
+        },
+        "Pages": {
+          "ref": "2 0"
+        },
+        "Extensions": {
+          "dict": {
+            "PDFa": {
+              "dict": {
+                "Type": {
+                  "name": "DeveloperExtensions"
+                },
+                "BaseVersion": {
+                  "name": "2.0"
+                },
+                "ExtensionLevel": {
+                  "int": 1
+                },
+                "ExtensionRevision": {
+                  "text": "2026"
+                },
+                "URL": {
+                  "text": "https://pdfa.org/resource/extension-brotli"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "2 0": {
+      "dict": {
+        "Type": {
+          "name": "Pages"
+        },
+        "Count": {
+          "int": 0
+        },
+        "Kids": {
+          "array": []
+        }
+      }
+    },
+    "3 0": {
+      "stream": {
+        "dict": {
+          "Length": {
+            "int": 25
+          },
+          "Filter": {
+            "name": "BrotliDecode"
+          }
+        },
+        "raw_length": 25,
+        "filters": [
+          "BrotliDecode"
+        ],
+        "decoded": {
+          "length": 21,
+          "sha256": "278aa4570e132c7f29e5fb147da4b8f6f4405b77ada770d5623e7e52cbf51dde",
+          "preview_utf8": "Hello, Brotli stream!"
+        }
+      }
+    }
+  }
+}
