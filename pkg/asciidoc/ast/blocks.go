@@ -2,7 +2,7 @@ package ast
 
 // BlockNode is a delimited or styled block. Name is one of "listing", "literal",
 // "pass" (their text is in Lines) and "example", "sidebar", "quote", "verse",
-// "open", "admonition" (their content is in Blocks). An admonition's Style is
+// "open" (also abstract and partintro, as the Style), "admonition" (their content is in Blocks). An admonition's Style is
 // NOTE, TIP, IMPORTANT, WARNING or CAUTION.
 type BlockNode struct {
 	Span Span `json:"span"`
@@ -10,6 +10,10 @@ type BlockNode struct {
 	Name   string `json:"name"`
 	Lines  string `json:"lines,omitempty"`
 	Blocks Blocks `json:"blocks,omitempty"`
+	// Simple says the block came from a styled paragraph ("NOTE: text",
+	// "[quote]" and a paragraph): Blocks holds that one paragraph, not parsed
+	// content between delimiters.
+	Simple bool `json:"simple,omitempty"`
 }
 
 // List is a list. Variant is "unordered", "ordered" or "description"; Marker

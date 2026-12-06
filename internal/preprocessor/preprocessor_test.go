@@ -287,7 +287,7 @@ func TestSymlinkOutOfRootIsRefused(t *testing.T) {
 	}
 	defer func() { _ = root.Close() }()
 	got, d := run(t, "include::link.adoc[]", Options{Root: root})
-	if len(got) != 0 || len(d) == 0 {
+	if len(got) != 1 || !strings.HasPrefix(got[0], "Unresolved directive") || len(d) == 0 {
 		t.Errorf("lines %q, diagnostics %v", got, d)
 	}
 }

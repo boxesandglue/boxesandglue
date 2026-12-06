@@ -410,13 +410,15 @@ func (p *parser) takeMeta() ast.BlockMeta {
 func (p *parser) section(l preprocessor.Line, m []string, level, parent int) *ast.Section {
 	p.next()
 	p.blocks++
+	discrete := p.meta.Style == "discrete" || p.meta.Style == "float"
 	switch {
+	case level == 0 && p.attrs["doctype"] != "book":
+		p.diag(lineSpan(l), "section.level0", "a level 0 section is only for the doctype book: read as level 1")
+		level = 1
 	case level < 0 || level > maxSectionLevel:
 		p.diag(lineSpan(l), "section.level", "section level %d is out of range: clamped", level)
 		level = max(0, min(maxSectionLevel, level))
-	case level == 0 && p.attrs["doctype"] != "book":
-		p.diag(lineSpan(l), "section.level0", "a level 0 section is only for the doctype book")
-	case level > parent+1 && (parent != -1 || level > 1):
+	case !discrete && level > parent+1 && (parent != -1 || level > 1):
 		p.diag(lineSpan(l), "section.sequence", "section title is out of sequence: level %d follows level %d", level, max(parent, 0))
 	}
 	title := strings.TrimSpace(trailerRx.ReplaceAllString(m[2], ""))
@@ -428,6 +430,10 @@ func (p *parser) section(l preprocessor.Line, m []string, level, parent int) *as
 	}
 	s := &ast.Section{Span: lineSpan(l), BlockMeta: meta, Level: level}
 	s.Title = p.inlines(l, len(l.Text)-len(m[2])+1, title)
+	if discrete { // a heading that is no part of the outline
+		s.Span.End = lineSpan(l).End
+		return s
+	}
 	s.Blocks = p.sectionBlocks(level, "")
 	s.Span.End = p.lastSpan().End
 	return s

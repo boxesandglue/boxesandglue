@@ -1,11 +1,14 @@
 package parser
 
 import (
+	"regexp"
 	"strings"
 
 	"github.com/dihedron/galley/internal/preprocessor"
 	"github.com/dihedron/galley/pkg/asciidoc/ast"
 )
+
+var calloutRx = regexp.MustCompile(`^<(\d+|\.)>\s+(\S.*)$`)
 
 // marker is a list line: the kind of list, the key that tells lists of the
 // same kind apart ("*", "**", ".", "1.", "::"), the term of a description
@@ -42,6 +45,9 @@ func listMarker(line string) (marker, bool) {
 			key = "A."
 		}
 		return marker{variant: "ordered", key: key, text: m[2]}, true
+	}
+	if m := calloutRx.FindStringSubmatch(line); m != nil {
+		return marker{variant: "callout", key: "<>", text: m[2]}, true
 	}
 	return descriptionMarker(line)
 }

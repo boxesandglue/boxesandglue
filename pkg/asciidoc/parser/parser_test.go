@@ -100,7 +100,7 @@ func TestSectionProblems(t *testing.T) {
 		t.Errorf("skip: %v", d)
 	}
 	doc, d := parse(t, "text\n\n= Zero\n\nx", Options{})
-	if len(d) != 1 || d[0].Code != "section.level0" || doc.Blocks[1].(*ast.Section).Level != 0 {
+	if len(d) != 1 || d[0].Code != "section.level0" || doc.Blocks[1].(*ast.Section).Level != 1 {
 		t.Errorf("level 0: %v", d)
 	}
 	_, d = parse(t, "text\n\n= Zero\n\nx", Options{Doctype: "book"})

@@ -114,6 +114,8 @@ func listLines(l *ast.List, depth int) []string {
 		switch l.Variant {
 		case "ordered":
 			mark = fmt.Sprintf("%d.", i+1)
+		case "callout":
+			mark = fmt.Sprintf("<%d>", i+1)
 		case "description":
 			mark = ""
 		}

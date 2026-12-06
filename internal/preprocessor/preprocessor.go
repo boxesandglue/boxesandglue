@@ -534,40 +534,41 @@ func (r *Reader) include(l Line, target, rawAttrs string) *Line {
 	switch {
 	case len(target) > maxTarget:
 		r.diag(l, "include.target", "the include target is longer than %d bytes", maxTarget)
-		return nil
+		return r.unresolved(l)
 	case uriRx.MatchString(target):
 		r.diag(l, "include.uri", "include of %q is refused: URIs are not read", target)
-		return nil
+		return r.unresolved(l)
 	case strings.HasPrefix(target, "/") || strings.HasPrefix(target, `\`):
 		r.diag(l, "include.absolute", "include of %q is refused: the path must be relative", target)
-		return nil
+		return r.unresolved(l)
 	case r.o.Root == nil:
 		r.diag(l, "include.root", "include of %q is refused: no base directory", target)
-		return nil
+		return r.unresolved(l)
 	case len(r.stack) >= r.o.MaxDepth:
 		r.diag(l, "limit.depth", "include of %q is refused: more than %d levels", target, r.o.MaxDepth)
-		return nil
+		return r.unresolved(l)
 	case r.includes >= r.o.MaxIncludes:
 		r.diag(l, "limit.includes", "include of %q is refused: more than %d includes", target, r.o.MaxIncludes)
-		return nil
+		return r.unresolved(l)
 	}
 	file := path.Clean(path.Join(r.stack[len(r.stack)-1].dir, target))
 	for _, s := range r.stack {
 		if s.opened == file {
 			r.diag(l, "include.cycle", "include of %q is refused: it includes itself", target)
-			return nil
+			return r.unresolved(l)
 		}
 	}
 	pick, err := r.selector(l, a)
 	if err != nil {
-		return nil
+		return r.unresolved(l)
 	}
 	text, err := r.read(file)
 	if err != nil {
-		if !a.optional || !os.IsNotExist(err) {
-			r.diag(l, "include.read", "include of %q failed: %v", target, err)
+		if a.optional && os.IsNotExist(err) {
+			return nil
 		}
-		return nil
+		r.diag(l, "include.read", "include of %q failed: %v", target, err)
+		return r.unresolved(l)
 	}
 	r.includes++
 	s := &source{name: file, dir: path.Dir(file), text: normalise(text), pick: pick, opened: file}
@@ -595,6 +596,12 @@ func (r *Reader) include(l Line, target, rawAttrs string) *Line {
 	}
 	r.stack = append(r.stack, s)
 	return nil
+}
+
+// unresolved is what an include that failed becomes: a line that says so, as
+// Asciidoctor writes it, so the failure shows in the output too.
+func (r *Reader) unresolved(l Line) *Line {
+	return &Line{Text: "Unresolved directive in " + l.File + " - " + l.Text, File: l.File, No: l.No}
 }
 
 func (r *Reader) read(file string) (string, error) {

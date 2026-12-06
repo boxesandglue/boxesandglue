@@ -12,3 +12,5 @@ coverage.html
 .env
 go.work
 go.work.sum
+tools/compare/node_modules/
+tools/compare/report.md

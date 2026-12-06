@@ -29,7 +29,7 @@ func shape(bs ast.Blocks) string {
 				parts = append(parts, name+"{"+shape(b.Blocks)+"}")
 			}
 		case *ast.List:
-			pre := map[string]string{"unordered": "ul", "ordered": "ol", "description": "dl"}[b.Variant]
+			pre := map[string]string{"unordered": "ul", "ordered": "ol", "description": "dl", "callout": "co"}[b.Variant]
 			var items []string
 			for _, it := range b.Items {
 				s := ""
@@ -50,37 +50,44 @@ func shape(bs ast.Blocks) string {
 
 func TestBlocks(t *testing.T) {
 	for name, tc := range map[string]struct{ src, want string }{
-		"listing":        {"----\ncode *x*\n\nmore\n----\n\nafter", "listing<code *x*⏎⏎more> p[after]"},
-		"listing longer": {"------\n----\nx\n------", "listing<----⏎x>"},
-		"literal":        {"....\n  lit\n....", "literal<  lit>"},
-		"pass":           {"++++\n<b>x</b>\n++++", "pass<<b>x</b>>"},
-		"example":        {"====\npara\n\n----\ncode\n----\n====", "example{p[para] listing<code>}"},
-		"sidebar":        {"****\nside\n****", "sidebar{p[side]}"},
-		"quote":          {"____\nquoted\n____", "quote{p[quoted]}"},
-		"open":           {"--\ninside\n--", "open{p[inside]}"},
-		"nested":         {"====\n****\nin\n****\n====", "example{sidebar{p[in]}}"},
-		"title in block": {"====\n== not a section\n====", "example{p[== not a section]}"},
-		"empty":          {"----\n----", "listing<>"},
-		"comment line":   {"----\n// kept\n----", "listing<// kept>"},
-		"source style":   {"[source,go]\n----\nx\n----", "listing<x>"},
-		"listing para":   {"[listing]\nplain *x*", "listing<plain *x*>"},
-		"literal style":  {"[literal]\nplain", "literal<plain>"},
-		"literal indent": {"  one\n   two\n\nnext", "literal<one⏎ two> p[next]"},
-		"literal tab":    {"\tone\n\ttwo", "literal<one⏎two>"},
-		"quote para":     {"[quote, Author]\nWords", "quote{p[Words]}"},
-		"verse":          {"[verse]\nlines\nhere", "verse{p[lines⏎here]}"},
-		"open quote":     {"[quote]\n--\nwords\n--", "quote{p[words]}"},
-		"example admon":  {"[NOTE]\n====\ntext\n====", "NOTE{p[text]}"},
-		"admon para":     {"NOTE: careful", "NOTE{p[careful]}"},
-		"admon style":    {"[TIP]\nuse it", "TIP{p[use it]}"},
-		"admon all":      {"IMPORTANT: a\n\nWARNING: b\n\nCAUTION: c", "IMPORTANT{p[a]} WARNING{p[b]} CAUTION{p[c]}"},
-		"not admon":      {"NOTE:no space\n\nNote: lower", "p[NOTE:no space] p[Note: lower]"},
-		"thematic":       {"a\n\n'''\n\nb", "p[a] hr p[b]"},
-		"page break":     {"a\n\n<<<\n\nb", "p[a] pb p[b]"},
-		"image":          {"image::pic.png[Alt text,300]", "image(pic.png)"},
-		"toc":            {"toc::[]", "toc()"},
-		"video":          {"video::v.mp4[]", "video(v.mp4)"},
-		"sections apart": {"== A\n\n----\nx\n----\n\n== B\n\ntext", "§1{listing<x>} §1{p[text]}"},
+		"listing":            {"----\ncode *x*\n\nmore\n----\n\nafter", "listing<code *x*⏎⏎more> p[after]"},
+		"listing longer":     {"------\n----\nx\n------", "listing<----⏎x>"},
+		"literal":            {"....\n  lit\n....", "literal<  lit>"},
+		"pass":               {"++++\n<b>x</b>\n++++", "pass<<b>x</b>>"},
+		"example":            {"====\npara\n\n----\ncode\n----\n====", "example{p[para] listing<code>}"},
+		"sidebar":            {"****\nside\n****", "sidebar{p[side]}"},
+		"quote":              {"____\nquoted\n____", "quote{p[quoted]}"},
+		"open":               {"--\ninside\n--", "open{p[inside]}"},
+		"nested":             {"====\n****\nin\n****\n====", "example{sidebar{p[in]}}"},
+		"title in block":     {"====\n== not a section\n====", "example{p[== not a section]}"},
+		"empty":              {"----\n----", "listing<>"},
+		"comment line":       {"----\n// kept\n----", "listing<// kept>"},
+		"source style":       {"[source,go]\n----\nx\n----", "listing<x>"},
+		"listing para":       {"[listing]\nplain *x*", "listing<plain *x*>"},
+		"source on literal":  {"[source]\n....\ncode\n....", "listing<code>"},
+		"literal on listing": {"[literal]\n----\ntext\n----", "literal<text>"},
+		"literal style":      {"[literal]\nplain", "literal<plain>"},
+		"literal indent":     {"  one\n   two\n\nnext", "literal<one⏎ two> p[next]"},
+		"literal tab":        {"\tone\n\ttwo", "literal<one⏎two>"},
+		"quote para":         {"[quote, Author]\nWords", "quote{p[Words]}"},
+		"verse":              {"[verse]\nlines\nhere", "verse{p[lines⏎here]}"},
+		"open quote":         {"[quote]\n--\nwords\n--", "quote{p[words]}"},
+		"example admon":      {"[NOTE]\n====\ntext\n====", "NOTE{p[text]}"},
+		"admon para":         {"NOTE: careful", "NOTE{p[careful]}"},
+		"admon style":        {"[TIP]\nuse it", "TIP{p[use it]}"},
+		"admon all":          {"IMPORTANT: a\n\nWARNING: b\n\nCAUTION: c", "IMPORTANT{p[a]} WARNING{p[b]} CAUTION{p[c]}"},
+		"not admon":          {"NOTE:no space\n\nNote: lower", "p[NOTE:no space] p[Note: lower]"},
+		"thematic":           {"a\n\n'''\n\nb", "p[a] hr p[b]"},
+		"page break":         {"a\n\n<<<\n\nb", "p[a] pb p[b]"},
+		"image":              {"image::pic.png[Alt text,300]", "image(pic.png)"},
+		"toc":                {"toc::[]", "toc()"},
+		"video":              {"video::v.mp4[]", "video(v.mp4)"},
+		"md breaks":          {"a\n\n---\n\n***\n\n- - -\n\n* * *\n\n___\n\n_ _ _", "p[a] hr hr hr hr hr hr"},
+		"abstract":           {"[abstract]\nSummary.", "open{p[Summary.]}"},
+		"abstract block":     {"[abstract]\n--\nSummary.\n--", "open{p[Summary.]}"},
+		"discrete":           {"== A\n\n[discrete]\n=== Not in outline\n\ntext", "§1{§2{} p[text]}"},
+		"callouts":           {"----\ncode <1>\n----\n<1> note\n<2> other", "listing<code <1>> co([p[note]] [p[other]])"},
+		"sections apart":     {"== A\n\n----\nx\n----\n\n== B\n\ntext", "§1{listing<x>} §1{p[text]}"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			doc, d := parse(t, tc.src, Options{})
@@ -208,4 +215,15 @@ func deepBlocks() string {
 		sb.WriteString(strings.Repeat("=", i) + "\n")
 	}
 	return sb.String()
+}
+
+func TestSimpleAndDiscrete(t *testing.T) {
+	doc, _ := parse(t, "NOTE: x\n\n[NOTE]\n====\nx\n====", Options{})
+	if !doc.Blocks[0].(*ast.BlockNode).Simple || doc.Blocks[1].(*ast.BlockNode).Simple {
+		t.Error("Simple should be set for the paragraph form only")
+	}
+	doc, _ = parse(t, "[discrete]\n== D\n\n== E", Options{})
+	if len(doc.Blocks) != 2 || doc.Blocks[0].(*ast.Section).Style != "discrete" || len(doc.Blocks[0].(*ast.Section).Blocks) != 0 {
+		t.Errorf("shape %s", shape(doc.Blocks))
+	}
 }

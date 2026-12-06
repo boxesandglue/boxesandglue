@@ -17,7 +17,7 @@ const (
 
 var (
 	delimiterRx = regexp.MustCompile(`^(?:-{4,}|\.{4,}|\+{4,}|={4,}|\*{4,}|_{4,}|--)$`)
-	breakRx     = regexp.MustCompile(`^(?:'{3,}|<<<)$`)
+	breakRx     = regexp.MustCompile(`^(?:'{3,}|<<<|---|- - -|\*\*\*|\* \* \*|___|_ _ _)$`)
 	macroRx     = regexp.MustCompile(`^(image|video|audio|toc)::(\S*?)\[(.*)\]$`)
 	admonRx     = regexp.MustCompile(`^(NOTE|TIP|IMPORTANT|WARNING|CAUTION): +(\S.*)$`)
 	unorderedRx = regexp.MustCompile(`^\s*(\*{1,5}|-)\s+(\S.*)$`)
@@ -73,6 +73,8 @@ func compoundStyle(style string) string {
 		return "admonition"
 	case style == "quote" || style == "verse" || style == "sidebar" || style == "example":
 		return style
+	case style == "abstract" || style == "partintro":
+		return "open"
 	}
 	return ""
 }
@@ -94,6 +96,14 @@ func (p *parser) delimited(open preprocessor.Line) ast.Block {
 			break
 		}
 		b.Name = map[byte]string{'-': "listing", '.': "literal", '+': "pass"}[delim[0]]
+		if delim[0] != '+' { // the style overrides the delimiter
+			switch meta.Style {
+			case "source", "listing":
+				b.Name = "listing"
+			case "literal":
+				b.Name = "literal"
+			}
+		}
 		var lines []string
 		closed := false
 		for {
@@ -216,7 +226,7 @@ func (p *parser) finishParagraph(first preprocessor.Line, lines []preprocessor.L
 		} else {
 			positional(&meta, 1)
 		}
-		return &ast.BlockNode{Span: span, BlockMeta: meta, Name: name, Blocks: ast.Blocks{&ast.Paragraph{Span: span, BlockMeta: inner, Content: para.Content}}}
+		return &ast.BlockNode{Span: span, BlockMeta: meta, Name: name, Simple: true, Blocks: ast.Blocks{&ast.Paragraph{Span: span, BlockMeta: inner, Content: para.Content}}}
 	}
 	positional(&meta, 1)
 	para.BlockMeta = meta
