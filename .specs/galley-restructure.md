@@ -1,7 +1,7 @@
 # galley: one repository for the library and the publishing command
 
 - **Document version:** `0.1.0`
-- **Status:** Draft; step 1 (the move) is done in the branch `restructure`. The owner decided the shape on 2026-12-06 and, the same day, dropped plugins. Names are open (OI-1).
+- **Status:** Draft; step 1 (the move) is done and merged (PR #14), step 2 (the revised specification, `.specs/galley_specification.md`) is up for approval. The owner decided the shape on 2026-12-06 and, the same day, dropped plugins. Names are open (OI-1).
 - **Module:** `github.com/dihedron/galley`, BSD-3-Clause for the whole repository (see `LICENSE`)
 
 ## 1. Why
@@ -14,7 +14,7 @@ The repository held the typesetting library (a fork of boxes and glue). A second
 | :--- | :--- | :--- |
 | ADR-1 | One module, one licence: BSD-3-Clause, as the library, which is a derivative work and cannot be relicensed. The new code (parser, command, plugins) is the owner's own work under the same licence; `asciidox` had said MIT | One module and one `LICENSE` are simpler than two; the third-party notices stay in `licenses/` |
 | ADR-2 | Typesetting packages are `pkg/<name>`, flat, as they are today; the two copied libraries (`gofpdi`, `pdfdisassembler`) and `nodearena` are `internal/` | A program outside may typeset PDF; nobody outside needs the PDF importer or reader |
-| ADR-3 | Every renderer, HTML and PDF first, is built into the command and implements one interface (`pkg/render`). There are no plugins: no `go-plugin`, no gRPC, no external renderer executables. This returns to ADR-4 of `asciidox_specification.md` and drops its §6.4 and the plugin parts of §4, §8 and the threat model | The owner's choice: one static binary, no process boundary, no protocol to keep stable, nothing to discover or verify at run time |
+| ADR-3 | Every renderer, HTML and PDF first, is built into the command and implements one interface (`pkg/render`). There are no plugins: no `go-plugin`, no gRPC, no external renderer executables. This returns to ADR-4 of `galley_specification.md` and drops its §6.4 and the plugin parts of §4, §8 and the threat model | The owner's choice: one static binary, no process boundary, no protocol to keep stable, nothing to discover or verify at run time |
 | ADR-4 | The interface is the extension point: a new format is a new package that implements `render.Renderer` and is registered in the command. `pkg/render` is public, so a program that imports galley as a library can use or implement it too | A new format needs a rebuild, which is the price of ADR-3; the interface keeps the parser and the renderers apart, and the two renderers in the repository prove it. The interface is process-agnostic by design: `Request` is plain data (the syntax tree and typed options, no callbacks, channels or shared pointers), all I/O goes through `Host`, and renderers are found by name in a registry. Out-of-process renderers (`go-plugin`, as in the asciidox specification §6.4) can then be added later as a second registration path with an adapter, and the built-in renderers do not change |
 | ADR-5 | The PDF renderer is built on the library in `pkg/` (`pkg/flow`, `pkg/frontend`, `pkg/pdf`). This answers OI-1 of the asciidox specification: no outside PDF library | The library exists, and it is the reason for the project |
 
@@ -70,5 +70,5 @@ Each step is a pull request that builds and passes the tests.
 
 | ID | Question | Proposal |
 | :--- | :--- | :--- |
-| OI-1 | The name of the command and of the repository (`galley`, `folio`, `quarto`, ...); it appears in the module path and the binary | The owner picks it before step 3; renaming a module is mechanical |
+| OI-1 | (closed) The name | `galley`, chosen on 2026-12-06 over `quarto` (Posit's publishing system) and `folio` (a Go PDF library of that name exists) |
 | OI-2 | Archive the `asciidox` repository after step 2 | yes |

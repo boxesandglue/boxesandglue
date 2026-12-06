@@ -1,6 +1,6 @@
 # asciidox: PDF library spike (OI-1)
 
-Part of `asciidox_specification.md` (§6.3, OI-1). Status: draft. Spike done 2026-12-06; the owner chose to fork boxesandglue as `galley`.
+Part of `galley_specification.md` (§6.3, OI-1). Status: draft. Spike done 2026-12-06; the owner chose to fork boxesandglue as `galley`.
 
 ## 1. Decision context
 
