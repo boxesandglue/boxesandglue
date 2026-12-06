@@ -228,9 +228,15 @@ func (p *parser) psvCells(open preprocessor.Line, lines []preprocessor.Line, sep
 	}
 	text := sb.String()
 	pos := linePos(lines)
-	firstEnd := len(text) // the cells that start before it are on the first line
-	if len(lines) > 0 {
-		firstEnd = len(lines[0].Text)
+	// the cells that start on the first line that is not blank are the first row
+	firstStart, firstEnd := 0, len(text)
+	off := 0
+	for _, l := range lines {
+		if !isBlank(l.Text) {
+			firstStart, firstEnd = off, off+len(l.Text)
+			break
+		}
+		off += len(l.Text) + 1
 	}
 	// the offsets of the separators that are not escaped
 	var seps []int
@@ -280,7 +286,7 @@ func (p *parser) psvCells(open preprocessor.Line, lines []preprocessor.Line, sep
 			spec.dup, spec.colspan, spec.rowspan = min(spec.dup, maxSpan), min(spec.colspan, maxSpan), min(spec.rowspan, maxSpan)
 		}
 		c := &rawCell{text: body, dup: 1, colspan: max(spec.colspan, 1), rowspan: max(spec.rowspan, 1),
-			align: spec.align, valign: spec.valign, style: spec.style, first: at < firstEnd}
+			align: spec.align, valign: spec.valign, style: spec.style, first: at >= firstStart && at < firstEnd}
 		base := start + lead
 		c.pos = func(off int) ast.Position { return pos(base + off) }
 		c.line = lines[0]

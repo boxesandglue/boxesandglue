@@ -69,7 +69,7 @@ func descriptionMarker(line string) (marker, bool) {
 		end := i + run
 		if ok && (end == len(line) || line[end] == ' ' || line[end] == '\t') {
 			term := strings.TrimSpace(line[:i])
-			if term == "" || strings.ContainsAny(term[:1], "[") {
+			if term == "" || (term[0] == '[' && !strings.HasPrefix(term, "[[")) {
 				return marker{}, false
 			}
 			return marker{variant: "description", key: strings.Repeat(string(c), run), term: term,
@@ -142,6 +142,19 @@ func (p *parser) item(line preprocessor.Line, m marker) *ast.ListItem {
 	if m.variant == "description" {
 		col := strings.Index(line.Text, m.term) + 1
 		it.Terms = []ast.Inlines{p.inlines(line, col, m.term)}
+		for m.text == "" { // more terms of the same item, one on each line
+			next, ok := p.peek()
+			if !ok {
+				break
+			}
+			nm, isTerm := descriptionMarker(next.Text)
+			if !isTerm || nm.key != m.key {
+				break
+			}
+			p.next()
+			it.Terms = append(it.Terms, p.inlines(next, strings.Index(next.Text, nm.term)+1, nm.term))
+			line, m = next, nm
+		}
 	}
 	// the text starts after the marker
 	textCol := len(line.Text) - len(m.text) + 1

@@ -17,3 +17,9 @@ The differences with Asciidoctor.js that the comparison (`tools/compare`) still 
 ## 2. Acceptance
 
 PF-1 each item has a test written before the code; PF-2 the comparison reports a higher count of files with the same structure and text, and no file that agreed before disagrees; PF-3 coverage on touched code is 80% or more; PF-4 the fuzz targets still pass.
+
+## 3. Addendum (slice G)
+
+- **G-1 Description terms.** Consecutive term lines with the same marker and no text on the earlier lines are the terms of one item; a term may start with an anchor `[[id]]`.
+- **G-2 Implicit columns.** The columns of a table with no `cols` come from the first line that is not blank after the opening delimiter.
+- The table shapes that were attributed to a callout marker on the attribute line were a misreading: Asciidoctor, too, treats such a line as text.

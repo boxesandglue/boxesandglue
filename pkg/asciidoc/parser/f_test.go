@@ -57,3 +57,30 @@ func TestMetadataBeforeDocumentTitle(t *testing.T) {
 		t.Errorf("blocks %#v", doc.Blocks)
 	}
 }
+
+// G-1: description lists with several terms and an anchor before the term.
+func TestDescriptionTerms(t *testing.T) {
+	doc, d := parse(t, "CPU::\nProcessor::\nThe brain.\n\nRAM:: memory\n", Options{})
+	l := doc.Blocks[0].(*ast.List)
+	if len(d) != 0 || len(l.Items) != 2 || len(l.Items[0].Terms) != 2 || ast.PlainText(l.Items[0].Terms[1]) != "Processor" ||
+		ast.PlainText(l.Items[0].Blocks[0].(*ast.Paragraph).Content) != "The brain." {
+		t.Errorf("items %d, %v", len(l.Items), d)
+	}
+	doc, _ = parse(t, "[[def]]single:: A special.\n\nnext:: more", Options{})
+	l = doc.Blocks[0].(*ast.List)
+	if len(l.Items) != 2 {
+		t.Fatalf("items %d", len(l.Items))
+	}
+	if _, ok := l.Items[0].Terms[0][0].(*ast.Anchor); !ok {
+		t.Errorf("term %#v", l.Items[0].Terms[0])
+	}
+}
+
+// G-2: the columns of a table come from the first line that is not blank.
+func TestImplicitColumnsSkipBlankLines(t *testing.T) {
+	doc, d := parse(t, "|===\n\n| A | B\n\n| C | D\n|===\n", Options{})
+	tb := doc.Blocks[0].(*ast.Table)
+	if len(d) != 0 || len(tb.Columns) != 2 || len(tb.Body) != 2 {
+		t.Errorf("%d columns, %d rows, %v", len(tb.Columns), len(tb.Body), d)
+	}
+}
