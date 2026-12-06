@@ -103,20 +103,23 @@ type Text struct {
 
 // Strong is bold text.
 type Strong struct {
-	Span    Span    `json:"span"`
-	Content Inlines `json:"content,omitempty"`
+	Span    Span     `json:"span"`
+	Roles   []string `json:"roles,omitempty"`
+	Content Inlines  `json:"content,omitempty"`
 }
 
 // Emphasis is italic text.
 type Emphasis struct {
-	Span    Span    `json:"span"`
-	Content Inlines `json:"content,omitempty"`
+	Span    Span     `json:"span"`
+	Roles   []string `json:"roles,omitempty"`
+	Content Inlines  `json:"content,omitempty"`
 }
 
 // Monospace is text in a fixed-width font.
 type Monospace struct {
-	Span    Span    `json:"span"`
-	Content Inlines `json:"content,omitempty"`
+	Span    Span     `json:"span"`
+	Roles   []string `json:"roles,omitempty"`
+	Content Inlines  `json:"content,omitempty"`
 }
 
 // LineBreak is a forced line break inside a paragraph.
@@ -165,8 +168,32 @@ func PlainText(in Inlines) string {
 				walk(n.Content)
 			case *Monospace:
 				walk(n.Content)
+			case *Mark:
+				walk(n.Content)
+			case *Superscript:
+				walk(n.Content)
+			case *Subscript:
+				walk(n.Content)
 			case *LineBreak:
 				b = append(b, '\n')
+			case *Link:
+				if len(n.Content) > 0 {
+					walk(n.Content)
+				} else {
+					b = append(b, n.Target...)
+				}
+			case *Xref:
+				walk(n.Content)
+			case *Image:
+				b = append(b, n.Alt...)
+			case *IndexTerm:
+				if n.Visible && len(n.Terms) > 0 {
+					b = append(b, n.Terms[len(n.Terms)-1]...)
+				}
+			case *Passthrough:
+				b = append(b, n.Value...)
+			case *Stem:
+				b = append(b, n.Value...)
 			}
 		}
 	}

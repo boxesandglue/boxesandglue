@@ -93,6 +93,28 @@ func decodeInline(raw json.RawMessage) (Inline, error) {
 		return into(raw, new(Monospace))
 	case "line-break":
 		return into(raw, new(LineBreak))
+	case "mark":
+		return into(raw, new(Mark))
+	case "superscript":
+		return into(raw, new(Superscript))
+	case "subscript":
+		return into(raw, new(Subscript))
+	case "link":
+		return into(raw, new(Link))
+	case "xref":
+		return into(raw, new(Xref))
+	case "anchor":
+		return into(raw, new(Anchor))
+	case "image":
+		return into(raw, new(Image))
+	case "footnote":
+		return into(raw, new(Footnote))
+	case "index-term":
+		return into(raw, new(IndexTerm))
+	case "passthrough":
+		return into(raw, new(Passthrough))
+	case "stem":
+		return into(raw, new(Stem))
 	}
 	return nil, fmt.Errorf("ast: %q is not an inline type", kind)
 }

@@ -69,6 +69,7 @@ type scan struct {
 	budget    int
 	exhausted bool
 	depthWarn bool
+	inMacro   int
 }
 
 // Parse reads text. pos maps an offset of text to a source position; nil
@@ -77,7 +78,7 @@ func (p *Parser) Parse(text string, pos func(offset int) ast.Position) (ast.Inli
 	if pos == nil {
 		pos = func(off int) ast.Position { return ast.Position{Line: 1, Col: 1 + off} }
 	}
-	sc := &scan{p: p, s: text, pos: pos, budget: 200*len(text) + 100_000}
+	sc := &scan{p: p, s: text, pos: pos, budget: 40*len(text) + 100_000}
 	out := sc.run(0, len(text), 0)
 	return out, sc.diags
 }
@@ -118,7 +119,7 @@ func (b *builder) node(n ast.Inline) {
 	b.out = append(b.out, n)
 }
 
-const specials = "\\*_`+{(.-<='\n"
+const specials = "\\*_`+{(.-<='\n:@[#^~$"
 
 func isWord(r rune) bool { return r == '_' || unicode.IsLetter(r) || unicode.IsDigit(r) }
 
@@ -225,10 +226,42 @@ func (sc *scan) special(b *builder, i, hi, depth int) int {
 	switch c := s[i]; c {
 	case '\\':
 		return sc.escape(b, i, hi)
-	case '*', '_', '`':
+	case '*', '_', '`', '#':
 		return sc.quote(b, i, hi, depth)
-	case '+':
-		return sc.passthrough(b, i, hi)
+	case '+', '$':
+		if end, ok := sc.raw(b, i, hi); ok {
+			return end
+		}
+		if c == '+' {
+			return sc.passthrough(b, i, hi)
+		}
+	case ':':
+		return sc.colon(b, i, hi, depth)
+	case '@':
+		return sc.email(b, i, hi)
+	case '[':
+		return sc.bracket(b, i, hi, depth)
+	case '^', '~':
+		if end, ok := sc.script(b, i, hi, depth); ok {
+			return end
+		}
+	case '<':
+		if end, ok := sc.xref(b, i, hi, depth); ok {
+			return end
+		}
+		return sc.replace(b, i, hi)
+	case '(':
+		if strings.HasPrefix(s[i:hi], "((") {
+			if end, ok := sc.index(b, i, hi); ok {
+				return end
+			}
+		}
+		return sc.replace(b, i, hi)
+	case '-':
+		if end, ok := sc.dash(b, i, hi); ok {
+			return end
+		}
+		return sc.replace(b, i, hi)
 	case '{':
 		return sc.reference(b, i, hi)
 	case '\n':
@@ -244,12 +277,19 @@ func (sc *scan) special(b *builder, i, hi, depth int) int {
 			return i + 1
 		}
 	default:
-		if out, n := matchRepl(s[i:hi]); n > 0 {
-			b.add(out, i, i+n)
-			return i + n
-		}
+		return sc.replace(b, i, hi)
 	}
 	b.add(s[i:i+1], i, i+1)
+	return i + 1
+}
+
+// replace applies a replacement at i, or keeps the character.
+func (sc *scan) replace(b *builder, i, hi int) int {
+	if out, n := matchRepl(sc.s[i:hi]); n > 0 {
+		b.add(out, i, i+n)
+		return i + n
+	}
+	b.add(sc.s[i:i+1], i, i+1)
 	return i + 1
 }
 
@@ -260,13 +300,25 @@ func (sc *scan) escape(b *builder, i, hi int) int {
 		b.add("\\", i, i+1)
 		return i + 1
 	}
+	if lit := sc.escapedMacro(i+1, hi); lit > 0 {
+		b.add(s[i+1:i+1+lit], i, i+1+lit)
+		return i + 1 + lit
+	}
 	switch n := s[i+1]; n {
-	case '*', '_', '`', '+':
+	case ']':
+		if sc.inMacro > 0 {
+			b.add("]", i, i+2)
+			return i + 2
+		}
+	case '*', '_', '`', '+', '#', '$':
 		r := runOf(s, i+1, hi, n)
 		b.add(s[i+1:i+1+r], i, i+1+r)
 		return i + 1 + r
 	case '{':
 		b.add("{", i, i+2)
+		return i + 2
+	case '^', '~':
+		b.add(s[i+1:i+2], i, i+2)
 		return i + 2
 	}
 	if _, n := matchRepl(s[i+1 : hi]); n > 0 {
@@ -317,9 +369,22 @@ func (sc *scan) opens(i, hi int) bool {
 }
 
 func (sc *scan) quote(b *builder, i, hi, depth int) int {
+	n, end, run := sc.tryQuote(i, hi, depth, nil, i)
+	if n == nil {
+		b.add(sc.s[i:i+run], i, i+run)
+		return i + run
+	}
+	b.node(n)
+	return end
+}
+
+// tryQuote reads the quote that starts at i; start is where its span begins
+// (before a role list). It returns the node, the end offset and the length of
+// the mark run; the node is nil when no quote opens here.
+func (sc *scan) tryQuote(i, hi, depth int, roles []string, start int) (ast.Inline, int, int) {
 	s := sc.s
 	c := s[i]
-	run := runOf(s, i, hi, c)
+	run := max(runOf(s, i, hi, c), 1)
 	var j, open int
 	switch {
 	case run >= 2:
@@ -332,22 +397,37 @@ func (sc *scan) quote(b *builder, i, hi, depth int) int {
 		j = -1
 	}
 	if j < 0 {
-		r := max(run, 1)
-		b.add(s[i:i+r], i, i+r)
-		return i + r
+		return nil, 0, run
 	}
 	content := sc.run(i+open, j, depth+1)
 	end := j + open
-	sp := sc.span(i, end)
+	sp := sc.span(start, end)
 	switch c {
 	case '*':
-		b.node(&ast.Strong{Span: sp, Content: content})
+		return &ast.Strong{Span: sp, Roles: roles, Content: content}, end, run
 	case '_':
-		b.node(&ast.Emphasis{Span: sp, Content: content})
-	default:
-		b.node(&ast.Monospace{Span: sp, Content: content})
+		return &ast.Emphasis{Span: sp, Roles: roles, Content: content}, end, run
+	case '#':
+		return &ast.Mark{Span: sp, Roles: roles, Content: content}, end, run
 	}
-	return end
+	return &ast.Monospace{Span: sp, Roles: roles, Content: content}, end, run
+}
+
+// escapedMacro returns the length of the construct at i that a backslash
+// before it keeps literal: "name:" of a macro or URL scheme, "<<", "[[", "((".
+func (sc *scan) escapedMacro(i, hi int) int {
+	s := sc.s
+	for _, p := range [...]string{"<<", "[[", "(("} {
+		if strings.HasPrefix(s[i:hi], p) {
+			return 2
+		}
+	}
+	for _, n := range macroNames {
+		if strings.HasPrefix(s[i:hi], n) && i+len(n) < hi && s[i+len(n)] == ':' {
+			return len(n) + 1
+		}
+	}
+	return 0
 }
 
 // passthrough reads +text+ and ++text++: literal text.
@@ -381,28 +461,36 @@ func (sc *scan) reference(b *builder, i, hi int) int {
 		return i + 1
 	}
 	name := s[i+1 : i+k]
-	for n, r := range name {
-		ok := r == '_' || (r < 128 && (unicode.IsLetter(r) || unicode.IsDigit(r))) || (n > 0 && r == '-')
-		if !ok {
-			b.add("{", i, i+1)
-			return i + 1
-		}
+	if !validRefName(name) {
+		b.add("{", i, i+1)
+		return i + 1
 	}
 	ref := s[i : i+k+1]
-	if sc.p.attrs != nil {
-		if v, ok := sc.p.attrs.Get(strings.ToLower(name)); ok {
-			if sc.p.expanded+len(v) > sc.p.o.MaxExpanded {
-				if !sc.p.warned {
-					sc.p.warned = true
-					sc.diag(i, i+k+1, "inline.expansion", "attribute values expand to more than %d bytes: references stay as written", sc.p.o.MaxExpanded)
-				}
-			} else {
-				sc.p.expanded += len(v)
-				b.add(replaceAll(v), i, i+k+1)
-				return i + k + 1
+	if v, ok := sc.lookup(name); ok {
+		if sc.p.expanded+len(v) > sc.p.o.MaxExpanded {
+			if !sc.p.warned {
+				sc.p.warned = true
+				sc.diag(i, i+k+1, "inline.expansion", "attribute values expand to more than %d bytes: references stay as written", sc.p.o.MaxExpanded)
 			}
+		} else {
+			sc.p.expanded += len(v)
+			if _, built := builtin[strings.ToLower(name)]; built && !sc.docHas(name) {
+				b.add(v, i, i+k+1)
+			} else {
+				b.add(replaceAll(v), i, i+k+1)
+			}
+			return i + k + 1
 		}
 	}
 	b.add(ref, i, i+k+1)
 	return i + k + 1
+}
+
+// docHas reports whether the document itself defines the attribute.
+func (sc *scan) docHas(name string) bool {
+	if sc.p.attrs == nil {
+		return false
+	}
+	_, ok := sc.p.attrs.Get(strings.ToLower(name))
+	return ok
 }

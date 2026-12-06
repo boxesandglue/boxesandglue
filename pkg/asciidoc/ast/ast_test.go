@@ -37,6 +37,15 @@ func sample() *Document {
 						&Strong{Span: sp(5), Content: Inlines{&Text{Span: sp(5), Value: "bold"}}},
 						&Emphasis{Span: sp(5), Content: Inlines{&Monospace{Span: sp(5), Content: Inlines{&Text{Span: sp(5), Value: "code"}}}}},
 						&LineBreak{Span: sp(5)},
+						&Mark{Span: sp(5), Roles: []string{"r"}, Content: Inlines{&Superscript{Content: Inlines{&Text{Value: "2"}}}, &Subscript{Content: Inlines{&Text{Value: "i"}}}}},
+						&Link{Span: sp(5), Target: "https://x.org", Attributes: map[string]string{"window": "_blank"}, Content: Inlines{&Text{Value: "x"}}},
+						&Xref{Span: sp(5), Target: "id", Content: Inlines{&Text{Value: "see"}}},
+						&Anchor{Span: sp(5), ID: "a", Reftext: "A"},
+						&Image{Span: sp(5), Target: "a.png", Alt: "Alt", Attributes: map[string]string{"width": "3"}},
+						&Footnote{Span: sp(5), ID: "n", Content: Inlines{&Text{Value: "note"}}},
+						&IndexTerm{Span: sp(5), Terms: []string{"a", "b"}, Visible: true},
+						&Passthrough{Span: sp(5), Value: "<b>", Subs: "q"},
+						&Stem{Span: sp(5), Notation: "latexmath", Value: "x^2"},
 					}},
 				},
 			},
@@ -112,7 +121,7 @@ func TestKindsAndSpans(t *testing.T) {
 
 func TestPlainText(t *testing.T) {
 	p := sample().Blocks[0].(*Section).Blocks[6].(*Paragraph)
-	if got := PlainText(p.Content); got != "Some boldcode\n" {
+	if got := PlainText(p.Content); got != "Some boldcode\n2ixseeAltb<b>x^2" {
 		t.Errorf("PlainText = %q", got)
 	}
 }

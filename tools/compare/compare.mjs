@@ -101,8 +101,18 @@ async function reference(file) {
 
 // --- the galley side --------------------------------------------------------
 
-const inlineText = (ins = []) => ins.map(n =>
-  n.type === 'text' ? n.value : n.type === 'line-break' ? '\n' : inlineText(n.content)).join('')
+const inlineText = (ins = []) => ins.map(n => {
+  switch (n.type) {
+    case 'text': case 'passthrough': case 'stem': return n.value
+    case 'line-break': return '\n'
+    case 'link': return n.content?.length ? inlineText(n.content) : n.target
+    case 'image': return n.alt ?? ''
+    case 'index-term': return n.visible ? n.terms.at(-1) : ''
+    case 'anchor': return ''
+    case 'footnote': return ''
+    default: return inlineText(n.content)
+  }
+}).join('')
 
 const galleyKinds = { thematic: 'break', page: 'break' }
 

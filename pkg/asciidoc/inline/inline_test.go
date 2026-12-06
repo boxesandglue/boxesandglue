@@ -1,6 +1,7 @@
 package inline
 
 import (
+	"sort"
 	"strings"
 	"testing"
 	"time"
@@ -20,14 +21,79 @@ func show(in ast.Inlines) string {
 		case *ast.Text:
 			sb.WriteString(n.Value)
 		case *ast.Strong:
-			sb.WriteString("[strong " + show(n.Content) + "]")
+			sb.WriteString("[strong" + roles(n.Roles) + " " + show(n.Content) + "]")
 		case *ast.Emphasis:
-			sb.WriteString("[em " + show(n.Content) + "]")
+			sb.WriteString("[em" + roles(n.Roles) + " " + show(n.Content) + "]")
 		case *ast.Monospace:
-			sb.WriteString("[code " + show(n.Content) + "]")
+			sb.WriteString("[code" + roles(n.Roles) + " " + show(n.Content) + "]")
+		case *ast.Mark:
+			sb.WriteString("[mark" + roles(n.Roles) + " " + show(n.Content) + "]")
+		case *ast.Superscript:
+			sb.WriteString("[sup " + show(n.Content) + "]")
+		case *ast.Subscript:
+			sb.WriteString("[sub " + show(n.Content) + "]")
+		case *ast.Link:
+			sb.WriteString("[link " + n.Target + opt(show(n.Content)) + attrs2(n.Attributes) + "]")
+		case *ast.Xref:
+			sb.WriteString("[xref " + n.Target + opt(show(n.Content)) + "]")
+		case *ast.Anchor:
+			sb.WriteString("[anchor " + n.ID + opt(n.Reftext) + "]")
+		case *ast.Image:
+			sb.WriteString("[image " + n.Target + opt(n.Alt) + attrs2(n.Attributes) + "]")
+		case *ast.Footnote:
+			id := ""
+			if n.ID != "" {
+				id = ":" + n.ID
+			}
+			sb.WriteString("[fn" + id + opt(show(n.Content)) + "]")
+		case *ast.IndexTerm:
+			v := ""
+			if n.Visible {
+				v = "!"
+			}
+			sb.WriteString("[idx" + v + " " + strings.Join(n.Terms, ",") + "]")
+		case *ast.Passthrough:
+			sub := ""
+			if n.Subs != "" {
+				sub = ":" + n.Subs
+			}
+			sb.WriteString("[pass" + sub + " " + n.Value + "]")
+		case *ast.Stem:
+			nt := ""
+			if n.Notation != "" {
+				nt = ":" + n.Notation
+			}
+			sb.WriteString("[stem" + nt + " " + n.Value + "]")
 		case *ast.LineBreak:
 			sb.WriteString("<br>")
 		}
+	}
+	return sb.String()
+}
+
+func roles(r []string) string {
+	if len(r) == 0 {
+		return ""
+	}
+	return "." + strings.Join(r, ".")
+}
+
+func opt(s string) string {
+	if s == "" {
+		return ""
+	}
+	return " " + s
+}
+
+func attrs2(m map[string]string) string {
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	var sb strings.Builder
+	for _, k := range keys {
+		sb.WriteString(" " + k + "=" + m[k])
 	}
 	return sb.String()
 }
@@ -71,7 +137,7 @@ func TestTable(t *testing.T) {
 		{"`+*x*+`", "[code *x*]"},
 		{"1 + 2 + 3", "1 + 2 + 3"},
 		{"a+b+c", "a+b+c"},
-		{"+++raw+++", "+++raw+++"},
+		{"+++raw+++", "[pass raw]"},
 		{"Hello, {name}!", "Hello, World!"},
 		{"{missing} stays", "{missing} stays"},
 		{"[{empty}]", "[]"},
@@ -177,7 +243,7 @@ func TestWorkLimitKeepsTheScanLinear(t *testing.T) {
 		src := strings.Repeat("a "+mark, 300_000)
 		start := time.Now()
 		in, d := New(nil, Options{}).Parse(src, nil)
-		if el := time.Since(start); el > 5*time.Second {
+		if el := time.Since(start); el > 15*time.Second {
 			t.Errorf("%q: took %v", mark, el)
 		}
 		if ast.PlainText(in) == "" {

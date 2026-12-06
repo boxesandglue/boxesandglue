@@ -135,7 +135,7 @@ func TestConvertAttributesAndIncludes(t *testing.T) {
 	if err := convert(e, func(c *Convert) { c.Output = "-"; c.Safe = "secure" }, in); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(out.String(), "link:part.adoc[]") || errb.Len() != 0 {
+	if !strings.HasSuffix(out.String(), "not off\n\npart.adoc\n") || errb.Len() != 0 {
 		t.Errorf("secure: %q %q", out.String(), errb.String())
 	}
 }

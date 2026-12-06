@@ -24,7 +24,7 @@ The AST gets `LineBreak` (inline).
 - **I-7 Replacements.** `(C)` `(R)` `(TM)` become © ® ™; `...` becomes …; `->` `=>` `<-` `<=` become → ⇒ ← ⇐; an apostrophe between two letters or digits becomes ’.
 - **I-8 Escape.** A backslash before a quote mark run, `+` run, `{` or the start of a replacement is dropped and the run is literal; a backslash before anything else stays.
 - **I-9 Hard break.** A line that ends in a space and `+` ends with a `LineBreak` node; the ` +` and the newline are dropped.
-- **I-10 Work limit.** The scan counts the characters it examines; past 200 per input byte plus 100,000 it stops and the rest is literal text, with one diagnostic (T-03: no quadratic input).
+- **I-10 Work limit.** The scan counts the characters it examines; past 40 per input byte plus 100,000 it stops and the rest is literal text, with one diagnostic (T-03: no quadratic input).
 - **I-11 Spans.** Every node has the span of its source, marks included; text made by a reference or replacement has the span of what it replaced.
 
 The block parser uses it for paragraphs, section titles, the document title and block titles, with the attribute state at that point.

@@ -14,6 +14,8 @@ func FuzzParse(f *testing.F) {
 	for _, s := range []string{
 		"*a* _b_ `c`", "**a**__b__``c``", "+x+ ++y++ +++z+++", "{a}{b}{c-d}", `\*x* \{a} \(C)`,
 		"a +\nb +\n", "(C)...->=><-<=it's", "\\", "{", "*", "`+*+`", "{a", "{}", strings.Repeat("*_", 50),
+		"link:x[a *b*] https://x.org[t^] a@b.org <<id,t>> [[a]] image:a.png[A,1,2]", "footnote:[x] indexterm:[a,b] ((t)) (((a,b)))",
+		"[.r]#m# ^s^ ~s~ pass:q[<b>] stem:[x] $$r$$ a -- b a--b {sp}{cpp}", "\\link:x[y] \\<<a>>",
 	} {
 		f.Add(s)
 	}
