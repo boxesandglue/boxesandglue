@@ -49,41 +49,41 @@ const contexts = {
   thematic_break: 'break', page_break: 'break', floating_title: 'discrete',
 }
 
-function refBlocks(blocks) {
+async function refBlocks(blocks) {
   const out = []
   for (const b of blocks) {
     const ctx = b.getContext()
-    if (ctx === 'preamble') { out.push(...refBlocks(b.getBlocks())); continue }
-    out.push(refBlock(b, ctx))
+    if (ctx === 'preamble') { out.push(...await refBlocks(b.getBlocks())); continue }
+    out.push(await refBlock(b, ctx))
   }
   return out
 }
 
-function refItem(item) {
+async function refItem(item) {
   if (!item) return { text: false, c: [] }
-  return { text: item.hasText(), c: refBlocks(item.getBlocks()) }
+  return { text: item.hasText(), c: await refBlocks(item.getBlocks()) }
 }
 
-function refBlock(b, ctx) {
+async function refBlock(b, ctx) {
   const n = { t: contexts[ctx] ?? ctx }
   switch (ctx) {
     case 'section':
-      n.level = b.getLevel(); n.title = plain(b.getTitle()); n.c = refBlocks(b.getBlocks())
+      n.level = b.getLevel(); n.title = plain(await b.getTitle()); n.c = await refBlocks(b.getBlocks())
       break
     case 'paragraph':
-      n.text = plain(b.getContent())
+      n.text = plain(await b.getContent())
       break
     case 'ulist': case 'olist':
-      n.items = b.getItems().map(refItem)
+      n.items = await Promise.all(b.getItems().map(refItem))
       break
     case 'dlist':
-      n.items = b.getItems().map(([terms, dd]) => ({ terms: terms.length, ...refItem(dd) }))
+      n.items = await Promise.all(b.getItems().map(async ([terms, dd]) => ({ terms: terms.length, ...await refItem(dd) })))
       break
     case 'table': case 'listing': case 'literal': case 'pass': case 'stem': case 'image':
     case 'video': case 'audio': case 'toc': case 'colist': case 'discrete':
       break
     default:
-      n.c = refBlocks(b.getBlocks?.() ?? [])
+      n.c = await refBlocks(b.getBlocks?.() ?? [])
   }
   return n
 }
@@ -92,7 +92,7 @@ async function reference(file) {
   const doc = await Asciidoctor.load(readFileSync(file, 'utf8'), {
     safe: 'safe', base_dir: dirname(file), attributes: { 'allow-uri-read': false },
   })
-  return refBlocks(doc.getBlocks())
+  return await refBlocks(doc.getBlocks())
 }
 
 // --- the galley side --------------------------------------------------------
