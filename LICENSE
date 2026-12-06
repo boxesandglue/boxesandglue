@@ -1,0 +1,74 @@
+BSD 3-Clause License
+
+Copyright (c) 2026, Andrea Funtò
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in the
+   documentation and/or other materials provided with the distribution.
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+--------------------------------------------------------------------------------
+
+Third-party work
+
+The BSD 3-Clause License above covers the work that is galley's own: the code,
+documentation and tests written for galley since it was forked.
+
+galley is a derivative work. A large part of it comes from the work of other
+people, first of all boxes and glue and its companion libraries by Patrick
+Gundlach (speedata), from which galley was forked. That work was and remains
+under the licences its authors chose, and their copyright notices are kept. The
+licence of each contribution is reproduced, in full and unchanged, in the
+`licenses/` directory, one file per contribution, as those licences require.
+They apply wherever they are applicable: to the files and directories that
+carry the contribution, and to anything copied from it. Nothing in this file
+replaces, narrows or removes them.
+
+| Contribution | Licence | File in `licenses/` |
+| :--- | :--- | :--- |
+| boxes and glue, Copyright 2022 Patrick Gundlach, speedata (the `backend` and `frontend` packages and the library as forked) | BSD 3-Clause | `boxesandglue-BSD-3-Clause.md` |
+| baseline-pdf, Copyright 2023 Patrick Gundlach, speedata (`pdf`) | BSD 3-Clause | `baseline-pdf-BSD-3-Clause.md` |
+| svgreader, Copyright 2026 Patrick Gundlach, speedata (`svgreader`) | BSD 3-Clause | `svgreader-BSD-3-Clause.md` |
+| textshape, Copyright 2026 Patrick Gundlach (`textshape`) | MIT | `textshape-MIT.txt` |
+| HarfBuzz, of which textshape is a port: Behdad Esfahbod, Google, Mozilla, Red Hat and others | Old MIT | `harfbuzz-Old-MIT.txt` |
+| pdfdisassembler, Copyright 2026 Patrick Gundlach (`pdfdisassembler`) | MIT | `pdfdisassembler-MIT.txt` |
+| gofpdi, Copyright 2019-2020 David Barnes and 2017 Setasign, Jan Slabon (`gofpdi`) | MIT | `gofpdi-MIT.txt` |
+| gopdf PNG decoder, Copyright 2015 signintech (`pdf/pngdec.go`) | MIT | `gopdf-MIT.txt` |
+| Bidirectional text, Copyright 2009 The Go Authors (`backend/text/bidi`) | BSD 3-Clause | `go-bidi-BSD-3-Clause.txt` |
+| speedata/hyphenation (`hyphenation`) | CC0 1.0 | `speedata-hyphenation-CC0-1.0.txt` |
+| TeX hyph-utf8 hyphenation patterns, built in (`frontend/patterns`); each set has the licence of its authors | various, permissive | `hyph-utf8-patterns.md` |
+| Fonts used by the tests: Noto, Crimson Pro | SIL OFL 1.1 | `SIL-OFL-1.1.txt` |
+| Fonts used by the tests: TeX Gyre Heros, Latin Modern Math | GUST Font License | `GUST-Font-License.txt` |
+
+`licenses/FONTS.md` lists each font with its copyright holder. `NOTICE.md` says
+where each contribution comes from.
+
+Two things are outside the BSD 3-Clause License, and are not part of the
+library:
+
+- `patterns-extra/` holds hyphenation pattern sets that are GPL, LGPL, MPL or
+  carry no stated licence. They are separate files, each under its own licence
+  (see `patterns-extra/LICENCES.md`), and are not built into the library.
+- The test fonts and the font files in `textshape/` are fixtures, each under
+  its own licence. They are not part of the library.
+
+The names of the authors of these works are not used to promote galley, and
+galley is not endorsed by them.

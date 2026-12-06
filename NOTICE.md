@@ -1,17 +1,19 @@
 # Notice
 
-galley is a fork of [boxes and glue](https://github.com/boxesandglue/boxesandglue), a PDF typesetting library in the spirit of TeX's algorithms, written by Patrick Gundlach (speedata). Its line breaking, node model, tables, tagged PDF, PDF/A and PDF/UA support, and much more, are his work, and galley would not exist without it. Thank you.
+galley is a fork of [boxes and glue](https://github.com/boxesandglue/boxesandglue), a PDF typesetting library in the spirit of TeX's algorithms, written by Patrick Gundlach (speedata), with contributions from Daniel Loader and others. Its line breaking, node model, tables, tagged PDF, PDF/A and PDF/UA support, and much more, are their work, and galley would not exist without it. Thank you.
 
 From the fork point on, galley is developed independently: it takes no upstream pull requests and keeps no API compatibility. The upstream history is kept in the git log.
 
 ## Origins and licences
 
+The `LICENSE` file says how galley's own work and these contributions are licensed. A copy of each contribution's licence is in `licenses/`; the files beside the code stay as they are.
+
 | Part | Origin | Licence | Where |
 | :--- | :--- | :--- | :--- |
-| Typesetting library | [boxesandglue/boxesandglue](https://github.com/boxesandglue/boxesandglue), Copyright 2022 Patrick Gundlach, speedata | Modified BSD | `License.md` |
+| Typesetting library | [boxesandglue/boxesandglue](https://github.com/boxesandglue/boxesandglue), Copyright 2022 Patrick Gundlach, speedata | BSD 3-Clause | `licenses/boxesandglue-BSD-3-Clause.md` |
 | PDF writer | [boxesandglue/baseline-pdf](https://github.com/boxesandglue/baseline-pdf) v1.1.37, same author; its PNG decoder is adapted from [gopdf](https://github.com/signintech/gopdf) (MIT) | Modified BSD | `pdf/License.md`, `pdf/pngdec.go` |
 | SVG reader | [boxesandglue/svgreader](https://github.com/boxesandglue/svgreader) v0.0.10, same author | Modified BSD | `svgreader/License.md` |
-| Bidirectional text | Adapted from the Go project's `golang.org/x/text/unicode/bidi`, Copyright 2015 The Go Authors | BSD-3-Clause | `backend/text/bidi/LICENSE` |
+| Bidirectional text | Adapted from the Go project's `golang.org/x/text/unicode/bidi`, Copyright 2009 The Go Authors | BSD-3-Clause | `backend/text/bidi/LICENSE` |
 | Hyphenation engine | Copied from [speedata/hyphenation](https://github.com/speedata/hyphenation) v1.0.5 (Patrick Gundlach), then changed to match single-letter patterns | CC0 | `hyphenation/LICENCE.md` |
 | Text shaping | [boxesandglue/textshape](https://github.com/boxesandglue/textshape) v0.0.23, Copyright 2026 Patrick Gundlach; a Go port of [HarfBuzz](https://github.com/harfbuzz/harfbuzz) (see `textshape/README.md`). The command line programs were left out | MIT | `textshape/LICENSE` |
 | PDF import | [boxesandglue/gofpdi](https://github.com/boxesandglue/gofpdi) v1.0.26, Copyright 2019-2020 David Barnes | MIT | `gofpdi/LICENSE` |

@@ -21,9 +21,9 @@ func TestFontDescriptorInGlyphSpace(t *testing.T) {
 			"Ascent": "896", "Descent": "-215", "CapHeight": "573", "XHeight": "415",
 			"FontBBox": "[-107 -279 1153 961]",
 		}},
-		{"ArugulaLAB20231005-Regular.otf", map[string]string{ // CFF, 4000 units per em
-			"Ascent": "975", "Descent": "-275", "CapHeight": "700", "XHeight": "525",
-			"FontBBox": "[-12 -216 1018 940]",
+		{"NotoSansLatinCFF2048-Regular.otf", map[string]string{ // CFF, 2048 units per em
+			"Ascent": "1069", "Descent": "-293", "CapHeight": "714", "XHeight": "536",
+			"FontBBox": "[-78 -241 917 766]",
 		}},
 		{"texgyreheros-regular.otf", map[string]string{ // CFF, 1000 units per em: unchanged
 			"Ascent": "1148", "Descent": "-284", "CapHeight": "729", "XHeight": "524",
