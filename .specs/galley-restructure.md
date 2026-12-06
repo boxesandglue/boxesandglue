@@ -70,5 +70,5 @@ Each step is a pull request that builds and passes the tests.
 
 | ID | Question | Proposal |
 | :--- | :--- | :--- |
-| OI-1 | (closed) The name | `galley`, for the repository, the module and the command |
+| OI-1 | (closed) The name | `galley`, chosen on 2026-12-06 over `quarto` (Posit's publishing system) and `folio` (a Go PDF library of that name exists) |
 | OI-2 | Archive the `asciidox` repository after step 2 | yes |

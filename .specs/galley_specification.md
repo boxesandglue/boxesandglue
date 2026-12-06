@@ -1,7 +1,7 @@
 # Architectural & Technical Specification: `galley`, a native Go AsciiDoc publishing tool
 
 - **Document Version:** `0.1.0`
-- **Status:** Draft, for approval (`AGENTS.md`, rule 1). Revised on 2026-12-06 from the asciidox specification, for the decisions of `.specs/galley-restructure.md`: one repository and one module, the name `galley`, no plugins (HTML and PDF are built in behind one renderer interface), BSD-3-Clause.
+- **Status:** Approved by the owner on 2026-12-06 (`AGENTS.md`, rule 1). Revised on 2026-12-06 from the asciidox specification, for the decisions of `.specs/galley-restructure.md`: one repository and one module, the name `galley`, no plugins (HTML and PDF are built in behind one renderer interface), BSD-3-Clause.
 - **Target stack:** Go 1.27.4+, no cgo, `github.com/jessevdk/go-flags`, `log/slog`
 - **Module:** `github.com/dihedron/galley` (BSD-3-Clause; see `NOTICE.md`). The typesetting library in `pkg/` is the PDF renderer's engine and is also public.
 
