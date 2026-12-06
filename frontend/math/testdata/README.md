@@ -6,27 +6,18 @@ present at `testdata/latinmodern-math.otf`. The default choice is
 — it is the de-facto reference OT-MATH font and ships with most TeX
 distributions.
 
-The font is not checked into the repository (it is ~720 KB of OpenType
-binary; the project ships only the source). It is also excluded by
-`.gitignore` so an accidental commit is prevented.
+The font (733,736 bytes, `latinmodern-math.otf` of the CTAN package `lm-math`)
+is checked into the repository, with the GUST Font License
+(`GUST-FONT-LICENSE.txt`), which allows redistribution: the math tests then
+run in CI too, where before they were skipped. It is test data only; it is
+not part of the library.
 
-## Where to get it
-
-- **CTAN tarball** (recommended): <https://ctan.org/pkg/lm-math>
-  Download the latest `lm-math.zip`, unpack, and copy
-  `otf/latinmodern-math.otf` to this directory.
-- **TeX Live**: a copy already lives at
-  `texmf-dist/fonts/opentype/public/lm-math/latinmodern-math.otf` — a symlink
-  works.
-- **GUST website**: <https://www.gust.org.pl/projects/e-foundry/lm-math>
-
-The license is the GUST Font License (a free-software license compatible
-with the LaTeX Project Public License).
+SHA-256: `6075562b771f8b82f0c179e363389684f2dd09de30038269e2628e504bd7be0f`.
 
 ## What happens without the font
 
-The integration tests (`TestSimpleOrdOrd`, `TestSubscriptShiftDown`,
-`TestFractionDisplayCascade`, …) call `t.Skip` and report
+If the file is missing, the integration tests (`TestSimpleOrdOrd`,
+`TestSubscriptShiftDown`, `TestFractionDisplayCascade`, …) call `t.Skip` and report
 
     math font not available at testdata/latinmodern-math.otf — see testdata/README.md
 

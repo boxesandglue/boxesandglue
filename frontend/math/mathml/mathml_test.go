@@ -17,7 +17,7 @@ import (
 // loadMathFont mirrors the helper in the parent math package — re-implemented
 // here because the parent helper is test-private. testdata is a sibling of
 // our package; the relative path walks up one level.
-func loadMathFont(t *testing.T) *font.Font {
+func loadMathFont(t testing.TB) *font.Font {
 	t.Helper()
 	path := filepath.Join("..", "testdata", "latinmodern-math.otf")
 	if _, err := os.Stat(path); os.IsNotExist(err) {
