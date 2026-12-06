@@ -37,9 +37,20 @@ type Block struct {
 	// stay at the bottom of a page and go to the top of the next. Zero means
 	// 2, TeX's \clubpenalty and \widowpenalty habit.
 	Orphans, Widows int
+	// Repeat, when set, is the header to repeat at the top of each page that
+	// the run of blocks with the same Repeat goes on to: the rows of a table
+	// carry the table's header. The header itself is placed once by the
+	// caller, as the first block, usually with KeepWithNext.
+	Repeat *Repeat
 	// Tag is returned in the placements of the block, for a table of
 	// contents or an index.
 	Tag any
+}
+
+// Repeat is a header that goes again at the top of a page where a table, or
+// any run of blocks that share it, continues. A copy is placed each time.
+type Repeat struct {
+	Header *node.VList
 }
 
 // Placement is a part of a block on a page.
@@ -56,6 +67,8 @@ type Placement struct {
 	// Overflow: the part is taller than the area and is placed alone at the
 	// top of a page.
 	Overflow bool
+	// Repeated: a copy of a Repeat header; Block is the block it precedes.
+	Repeated bool
 }
 
 const defaultLines = 2
@@ -80,25 +93,40 @@ func Layout(blocks []Block, area Area) ([]Placement, error) {
 	var out []Placement
 	page := 1
 	used := bag.ScaledPoint(0) // height used on the page, including the spaces
-	top := func() bool { return used == 0 }
+	// placed counts the parts placed on the page, not the repeated header:
+	// a page with only the header is still at its top
+	placed := 0
+	top := func() bool { return placed == 0 }
 
+	// last is the Repeat of the block placed last; a new page carries it to
+	// the next block as pending, which repeats the header if it is the same
+	last, pending := (*Repeat)(nil), (*Repeat)(nil)
 	nextPage := func() {
 		page++
-		used = 0
+		used, placed = 0, 0
+		pending = last
 	}
 
 	for i := 0; i < len(blocks); i++ {
 		b := &blocks[i]
 		p := piece{block: i, content: b.Content}
 		for {
+			if pending != nil {
+				if h := pending.Header; top() && b.Repeat == pending && h != nil && extent(h)+minimalOf(b) <= area.Height {
+					cp := h.Copy().(*node.VList)
+					out = append(out, Placement{Block: i, Page: page, Y: 0, Content: cp, Repeated: true})
+					used += extent(cp)
+				}
+				pending = nil
+			}
 			before := b.SpaceBefore
 			if top() {
 				before = 0
 			}
+			room := area.Height - used - before
 			orphans, widows := b.limits()
 			ls := splitLines(p.content)
 			h := extent(p.content)
-			room := area.Height - used - before
 
 			// keep with next: the block and the start of what follows
 			if b.KeepWithNext && !top() && i+1 < len(blocks) && h <= room {
@@ -111,6 +139,8 @@ func Layout(blocks []Block, area Area) ([]Placement, error) {
 			if h <= room {
 				out = append(out, place(p, page, used+before, false, false, b))
 				used += before + h + b.SpaceAfter
+				placed++
+				last = b.Repeat
 				break
 			}
 
@@ -125,6 +155,7 @@ func Layout(blocks []Block, area Area) ([]Placement, error) {
 					first, rest := ls.split(k)
 					out = append(out, place(piece{block: i, content: first, continued: p.continued}, page, used+before, false, true, b))
 					p = piece{block: i, content: rest, continued: true}
+					last = b.Repeat
 					nextPage()
 					continue
 				}
@@ -134,6 +165,7 @@ func Layout(blocks []Block, area Area) ([]Placement, error) {
 						first, rest := ls.split(k)
 						out = append(out, place(piece{block: i, content: first, continued: p.continued}, page, 0, false, true, b))
 						p = piece{block: i, content: rest, continued: true}
+						last = b.Repeat
 						nextPage()
 						continue
 					}
@@ -146,6 +178,8 @@ func Layout(blocks []Block, area Area) ([]Placement, error) {
 			// alone at the top of a page and still too tall: place it, say so
 			out = append(out, place(p, page, 0, true, false, b))
 			used += h + b.SpaceAfter
+			placed++
+			last = b.Repeat
 			break
 		}
 	}
@@ -184,20 +218,24 @@ func minimalRun(blocks []Block, i int) bag.ScaledPoint {
 	var total bag.ScaledPoint
 	for ; i < len(blocks); i++ {
 		b := &blocks[i]
-		total += b.SpaceBefore
-		orphans, widows := b.limits()
-		ls := splitLines(b.Content)
-		if b.KeepTogether || ls.n() < orphans+widows {
-			total += extent(b.Content)
-		} else {
-			total += ls.prefix(orphans)
-		}
+		total += b.SpaceBefore + minimalOf(b)
 		if !b.KeepWithNext {
 			break
 		}
 		total += b.SpaceAfter
 	}
 	return total
+}
+
+// minimalOf is the least height of a block that a page must have room for:
+// its first Orphans lines, or all of it when it cannot be split.
+func minimalOf(b *Block) bag.ScaledPoint {
+	orphans, widows := b.limits()
+	ls := splitLines(b.Content)
+	if b.KeepTogether || ls.n() < orphans+widows {
+		return extent(b.Content)
+	}
+	return ls.prefix(orphans)
 }
 
 // lineSet is the line boxes of a paragraph-like list, or nothing for a list
