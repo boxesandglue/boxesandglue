@@ -37,3 +37,16 @@ func TestSingleLetterPatterns(t *testing.T) {
 		})
 	}
 }
+
+func TestDebugHyphenateShowsPatternsAndResult(t *testing.T) {
+	l, err := New(strings.NewReader("a1n\nn1a"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := l.DebugHyphenate("banana")
+	for _, want := range []string{"max:", "final:", "a1n", "n1a"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("DebugHyphenate output has no %q:\n%s", want, out)
+		}
+	}
+}
