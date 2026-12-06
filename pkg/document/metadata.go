@@ -5,8 +5,7 @@ import (
 	"sort"
 	"strconv"
 	"time"
-
-	"github.com/google/uuid"
+	"uuid"
 )
 
 // XMPExtensionProperty describes a single property within an XMP extension

@@ -1,0 +1,106 @@
+package ast
+
+import (
+	"encoding/json"
+	"reflect"
+	"strings"
+	"testing"
+)
+
+func sample() *Document {
+	sp := func(l int) Span {
+		return Span{Start: Position{File: "a.adoc", Line: l, Col: 1}, End: Position{File: "a.adoc", Line: l, Col: 9}}
+	}
+	return &Document{
+		Span:       sp(1),
+		Attributes: map[string]string{"toc": "", "author": "Ada"},
+		Title:      Inlines{&Text{Span: sp(1), Value: "A book"}},
+		Blocks: Blocks{
+			&Section{
+				Span: sp(3), Level: 1,
+				BlockMeta: BlockMeta{ID: "intro", Roles: []string{"lead"}, Attributes: map[string]string{"k": "v"},
+					Title: Inlines{&Text{Span: sp(3), Value: "Intro"}}},
+				Blocks: Blocks{
+					&Paragraph{Span: sp(5), Content: Inlines{
+						&Text{Span: sp(5), Value: "Some "},
+						&Strong{Span: sp(5), Content: Inlines{&Text{Span: sp(5), Value: "bold"}}},
+						&Emphasis{Span: sp(5), Content: Inlines{&Monospace{Span: sp(5), Content: Inlines{&Text{Span: sp(5), Value: "code"}}}}},
+					}},
+				},
+			},
+		},
+	}
+}
+
+func TestJSONRoundTrip(t *testing.T) {
+	doc := sample()
+	b, err := json.Marshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := Decode(b)
+	if err != nil {
+		t.Fatalf("Decode: %v\n%s", err, b)
+	}
+	if !reflect.DeepEqual(got, doc) {
+		t.Errorf("round trip changed the tree:\n got %+v\nwant %+v", got, doc)
+	}
+	again, _ := json.Marshal(got)
+	if string(again) != string(b) {
+		t.Errorf("encoding is not stable:\n%s\n%s", b, again)
+	}
+}
+
+func TestJSONNamesTheNodeType(t *testing.T) {
+	b, _ := json.Marshal(&Paragraph{Content: Inlines{&Text{Value: "x"}}})
+	for _, want := range []string{`"type":"paragraph"`, `"type":"text"`, `"value":"x"`} {
+		if !strings.Contains(string(b), want) {
+			t.Errorf("%s lacks %s", b, want)
+		}
+	}
+}
+
+func TestDecodeRefusesWhatItDoesNotKnow(t *testing.T) {
+	for name, in := range map[string]string{
+		"unknown block":   `{"type":"document","blocks":[{"type":"nope"}]}`,
+		"unknown inline":  `{"type":"document","blocks":[{"type":"paragraph","content":[{"type":"nope"}]}]}`,
+		"no type":         `{"type":"document","blocks":[{}]}`,
+		"inline as block": `{"type":"document","blocks":[{"type":"text","value":"x"}]}`,
+		"block as inline": `{"type":"document","blocks":[{"type":"paragraph","content":[{"type":"paragraph"}]}]}`,
+		"not a document":  `{"type":"paragraph"}`,
+		"not json":        `{`,
+	} {
+		if _, err := Decode([]byte(in)); err == nil {
+			t.Errorf("%s: Decode accepted %s", name, in)
+		}
+	}
+}
+
+// A hostile tree must not exhaust the stack.
+func TestDecodeLimitsNesting(t *testing.T) {
+	in := `{"type":"document","blocks":[` + strings.Repeat(`{"type":"section","level":1,"blocks":[`, MaxDepth+10) +
+		strings.Repeat(`]}`, MaxDepth+10) + `]}`
+	if _, err := Decode([]byte(in)); err == nil {
+		t.Error("a tree deeper than MaxDepth was accepted")
+	}
+}
+
+func TestKindsAndSpans(t *testing.T) {
+	doc := sample()
+	if doc.Kind() != "document" || doc.Blocks[0].Kind() != "section" {
+		t.Errorf("kinds: %q %q", doc.Kind(), doc.Blocks[0].Kind())
+	}
+	if got := doc.Blocks[0].Pos().Start.Line; got != 3 {
+		t.Errorf("section starts at line %d, want 3", got)
+	}
+	if s := (Position{File: "a.adoc", Line: 3, Col: 2}).String(); s != "a.adoc:3:2" {
+		t.Errorf("Position.String = %q", s)
+	}
+}
+
+func TestPlainText(t *testing.T) {
+	p := sample().Blocks[0].(*Section).Blocks[0].(*Paragraph)
+	if got := PlainText(p.Content); got != "Some boldcode" {
+		t.Errorf("PlainText = %q", got)
+	}
+}

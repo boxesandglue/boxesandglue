@@ -23,4 +23,4 @@ The `LICENSE` file says how galley's own work and these contributions are licens
 
 ## Dependencies kept outside the repository
 
-General-purpose libraries that other projects use as they are: `github.com/andybalholm/brotli` (MIT), `github.com/clipperhouse/uax29` (MIT) and `github.com/google/uuid` (BSD-3-Clause). The Go module cache holds each licence file.
+General-purpose libraries that other projects use as they are: `github.com/andybalholm/brotli` (MIT) and `github.com/clipperhouse/uax29` (MIT). The Go module cache holds each licence file.
