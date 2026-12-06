@@ -1,7 +1,7 @@
 # galley: the page builder, first slice
 
 - **Status:** Draft, approved to start by the owner on 2026-12-06 (step 2 of `galley-public-api.md`). The package name `flow` is a placeholder (OI-1 there).
-- **Scope of the slice:** breaking a sequence of already formatted blocks into pages, with keeps, orphans and widows, spacing and a running head and foot. Footnotes, floats, columns and repeated table headers are the next slices.
+- **Scope of the slice:** breaking a sequence of already formatted blocks into pages, with keeps, orphans and widows, spacing and a running head and foot. Footnotes, floats and columns are the next slices (repeated table headers are in, FR-9).
 
 ## 1. Model
 
@@ -18,6 +18,7 @@ The builder takes blocks and an **area** (the size of the text area of a page) a
 - **FR-5** A unit taller than a whole page is placed at the top of a page and marked `Overflow`; the builder never loops and never drops content.
 - **FR-6** `Placement` carries the block index, the tag the caller gave the block (for a table of contents or an index), the page number from 1, the top of the part in the area, the part itself, and whether it continues the block from the page before (`Continued`) or goes on to the next (`Continues`).
 - **FR-7** Deterministic: the same input gives the same placements.
+- **FR-9** `Repeat`: blocks that share a `*Repeat` form a run (the rows of a table). When the run goes on at the top of a new page, a copy of the header goes first (`Placement.Repeated`), counted in the height used. The header is not repeated for blocks that follow the run, for another run, or when it leaves no room for the first lines of the block. A page with only the header is still the top of the page (a keep rule must not push the block away forever).
 - **FR-8** `Ship` makes one page per page number, puts each placement at its place, and calls the `Template` for the running head and foot of each page (a function of the page number returning a vertical list or nil).
 
 ## 3. Acceptance

@@ -242,3 +242,134 @@ func TestEmptyAndBadInput(t *testing.T) {
 		t.Error("a block without content: no error")
 	}
 }
+
+// table makes the blocks of a table: a header row, then n body rows of 30pt,
+// the body rows carrying the header to repeat.
+func table(n int) ([]Block, *Repeat) {
+	rep := &Repeat{Header: figure(10 * pt)}
+	blocks := []Block{{Content: figure(10 * pt), KeepWithNext: true, Tag: "header"}}
+	for i := 0; i < n; i++ {
+		blocks = append(blocks, Block{Content: figure(30 * pt), Repeat: rep, Tag: i})
+	}
+	return blocks, rep
+}
+
+func TestHeaderRepeatsWhenTheTableContinues(t *testing.T) {
+	blocks, _ := table(5) // header 10 + 3 rows = 100 on page 1; page 2: header + 2 rows
+	ps, err := Layout(blocks, area)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var page2 []Placement
+	for _, p := range ps {
+		if p.Page == 2 {
+			page2 = append(page2, p)
+		}
+	}
+	if len(page2) != 3 {
+		t.Fatalf("page 2 has %d placements, want the repeated header and 2 rows", len(page2))
+	}
+	if !page2[0].Repeated || page2[0].Y != 0 || page2[0].Content.Height != 10*pt {
+		t.Errorf("first on page 2: %+v", page2[0])
+	}
+	if page2[1].Y != 10*pt || page2[2].Y != 40*pt {
+		t.Errorf("rows at %v and %v, want 10pt and 40pt", page2[1].Y, page2[2].Y)
+	}
+	for _, p := range ps {
+		if p.Page == 1 && p.Repeated {
+			t.Error("a repeated header on the first page")
+		}
+	}
+}
+
+func TestEachRepeatedHeaderIsACopy(t *testing.T) {
+	blocks, rep := table(8) // three pages
+	ps, err := Layout(blocks, area)
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := map[*node.VList]bool{rep.Header: true}
+	for _, p := range ps {
+		if p.Repeated {
+			if seen[p.Content] {
+				t.Errorf("page %d shares its header list with another", p.Page)
+			}
+			seen[p.Content] = true
+		}
+	}
+	if len(seen) != 3 { // the original and two copies
+		t.Errorf("%d distinct header lists, want 3", len(seen))
+	}
+}
+
+func TestNoHeaderForWhatFollowsTheTable(t *testing.T) {
+	blocks, _ := table(3) // 10 + 90 = 100: the table fills page 1
+	blocks = append(blocks, Block{Content: lines(2)})
+	ps, err := Layout(blocks, area)
+	if err != nil {
+		t.Fatal(err)
+	}
+	last := ps[len(ps)-1]
+	if last.Page != 2 || last.Y != 0 || last.Repeated {
+		t.Errorf("the paragraph after the table: %+v", last)
+	}
+	for _, p := range ps {
+		if p.Repeated {
+			t.Error("a header was repeated for the paragraph")
+		}
+	}
+}
+
+func TestAnotherTableDoesNotTakeTheHeader(t *testing.T) {
+	a, _ := table(3)
+	b, _ := table(1)
+	ps, err := Layout(append(a, b...), area)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range ps {
+		if p.Repeated {
+			t.Errorf("repeated header on page %d: the second table starts with its own", p.Page)
+		}
+	}
+}
+
+func TestHeaderTooTallToRepeatIsLeftOut(t *testing.T) {
+	rep := &Repeat{Header: figure(90 * pt)}
+	blocks := []Block{
+		{Content: figure(30 * pt), Repeat: rep},
+		{Content: figure(30 * pt), Repeat: rep},
+		{Content: figure(30 * pt), Repeat: rep},
+		{Content: figure(30 * pt), Repeat: rep},
+	}
+	ps, err := Layout(blocks, area) // 3 rows per page; 90 + 30 > 100 for a repeat
+	if err != nil {
+		t.Fatal(err) // and it must end
+	}
+	for _, p := range ps {
+		if p.Repeated {
+			t.Error("a header that leaves no room for a row was repeated")
+		}
+	}
+	if ps[len(ps)-1].Page != 2 {
+		t.Errorf("last page %d, want 2", ps[len(ps)-1].Page)
+	}
+}
+
+// A repeated header must not make the top of the page look used: a row that
+// keeps with the next one, and a pair taller than the page, would then move
+// to the next page forever, header and all.
+func TestKeepWithNextAfterARepeatedHeaderEnds(t *testing.T) {
+	rep := &Repeat{Header: figure(10 * pt)}
+	var blocks []Block
+	for i := 0; i < 4; i++ {
+		blocks = append(blocks, Block{Content: figure(55 * pt), Repeat: rep, KeepWithNext: true})
+	}
+	ps, err := Layout(blocks, area)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := ps[len(ps)-1].Page; got > 4 {
+		t.Errorf("%d pages for 4 rows", got)
+	}
+}
