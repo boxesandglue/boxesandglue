@@ -3246,13 +3246,13 @@ func NewDocument(w io.Writer) *PDFDocument {
 	d := &PDFDocument{
 		DefaultPageWidth:  bag.MustSP("210mm"),
 		DefaultPageHeight: bag.MustSP("297mm"),
-		Creator:           "boxesandglue.dev",
+		Creator:           "galley",
 		CreationDate:      time.Now(),
 		Languages:         make(map[string]*lang.Lang),
 		ViewerPreferences: make(map[string]string),
 		PDFWriter:         pdf.NewPDFWriter(w),
 		CompressLevel:     9,
-		producer:          "boxesandglue.dev",
+		producer:          "galley",
 		usedPDFImages:     make(map[string]*pdf.Imagefile),
 		placedImages:      make(map[*pdf.Imagefile]bool),
 		outputDebug: &outputDebug{

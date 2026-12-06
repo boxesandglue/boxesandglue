@@ -373,3 +373,22 @@ func TestKeepWithNextAfterARepeatedHeaderEnds(t *testing.T) {
 		t.Errorf("%d pages for 4 rows", got)
 	}
 }
+
+func TestBreakBeforeStartsANewPage(t *testing.T) {
+	ps, err := Layout([]Block{
+		{Content: lines(2)},
+		{Content: lines(2), BreakBefore: true},
+		{Content: lines(2)},
+	}, area)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := pagesOf(ps); len(got) != 3 || ps[1].Page != 2 || ps[2].Page != 2 || ps[1].Y != 0 {
+		t.Errorf("pages %v, y of the second %v", got, ps[1].Y)
+	}
+	// at the top of a page already, or first of all: no empty page
+	ps, err = Layout([]Block{{Content: lines(2), BreakBefore: true}, {Content: lines(1), BreakBefore: true}}, area)
+	if err != nil || ps[0].Page != 1 || ps[1].Page != 2 {
+		t.Errorf("first block: %v %v", pagesOf(ps), err)
+	}
+}

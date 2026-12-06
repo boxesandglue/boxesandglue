@@ -69,7 +69,7 @@ The renderer turns a parsed and resolved document (`pkg/asciidoc/ast`, after `re
 
 | Slice | Delivers | Needs |
 | :--- | :--- | :--- |
-| **P1** | The renderer skeleton and the theme: registration, `Themer`, default theme, page, fonts, base text; headings, paragraphs, inline formatting, page numbers in the foot; lists; listing and literal blocks; page and thematic breaks; outline; document information; the conformance suite for renderers | `flow` as it is; default fonts (OI-2) |
+| **P1** | The renderer skeleton and the theme: registration, `Themer`, default theme, page, fonts, base text; headings, paragraphs, inline formatting, page numbers in the foot; lists (the marker is part of the first line: a hanging indent comes with P2); listing and literal blocks; page and thematic breaks; document information; the creation date is fixed by the option `creation-date` or by `SOURCE_DATE_EPOCH`, and then the document IDs are fixed too (output is reproducible); tables, footnotes and admonitions are set in a plain form with an `info` diagnostic (`pdf.unsupported`) until their slice; the outline and links come in P2 (they need named destinations) and hyphenation in P5 (it needs the pattern files); the conformance suite for renderers | `flow` as it is; default fonts (OI-2) |
 | **P2** | Tables (spans, header, repeated header, borders); images (PNG, JPEG); links and xrefs; the table of contents with the two passes | table builder of `frontend`; image import of `pkg/pdf` |
 | **P3** | Admonitions, sidebar, example, quote and verse, open blocks, captions; title page; running head and foot with section titles and recto and verso | none |
 | **P4** | Footnotes (page builder slice), SVG images | page builder, `pkg/svgreader` |

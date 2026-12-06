@@ -1,0 +1,62 @@
+# galley PDF theme: the look of the PDF output.
+#
+# This file is the default theme. Copy it, change what you want and give it to
+# galley with --theme. Every key is optional; a key you leave out keeps the
+# value shown here. Lengths are written with a unit: pt, mm, cm or in. Colours
+# are written "#rrggbb".
+
+page:
+  size: A4              # A3, A4, A5, Letter, Legal, or a size like 210mm x 297mm
+  margin:
+    top: 25mm
+    right: 22mm
+    bottom: 25mm
+    left: 22mm
+
+fonts:                  # the families that ship with galley: Noto Serif, Noto Sans, Noto Sans Mono
+  serif: Noto Serif
+  sans: Noto Sans
+  mono: Noto Sans Mono
+
+base:                   # the text of paragraphs, lists and so on
+  font: serif           # serif, sans or mono
+  size: 11pt
+  leading: 15pt         # the distance from one baseline to the next
+  color: "#222222"
+  align: justify        # left or justify
+  space-after: 8pt      # the room under a paragraph
+
+heading:                # the section titles; levels 0 to 5 (0 is a book part)
+  font: sans
+  color: "#111111"
+  levels:
+    - { size: 26pt, leading: 31pt, space-before: 0pt,  space-after: 14pt }
+    - { size: 20pt, leading: 25pt, space-before: 18pt, space-after: 8pt }
+    - { size: 16pt, leading: 21pt, space-before: 14pt, space-after: 6pt }
+    - { size: 13pt, leading: 18pt, space-before: 12pt, space-after: 4pt }
+    - { size: 11pt, leading: 15pt, space-before: 10pt, space-after: 4pt }
+    - { size: 11pt, leading: 15pt, space-before: 10pt, space-after: 4pt }
+
+title:                  # the document title, above the first block
+  font: sans
+  color: "#111111"
+  size: 28pt
+  leading: 34pt
+  space-after: 18pt
+
+code:                   # listing and literal blocks
+  font: mono
+  size: 9pt
+  leading: 12pt
+  color: "#222222"
+  background: "#f3f3f3"
+  space-after: 8pt
+
+list:
+  indent: 18pt          # how far each level moves in
+  space: 3pt            # the room between items
+
+footer:                 # the page number at the foot of every page
+  size: 9pt
+  color: "#666666"
+  distance: 12mm        # from the foot of the page to the baseline

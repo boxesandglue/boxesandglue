@@ -19,6 +19,7 @@ The `LICENSE` file says how galley's own work and these contributions are licens
 | PDF import | [boxesandglue/gofpdi](https://github.com/boxesandglue/gofpdi) v1.0.26, Copyright 2019-2020 David Barnes | MIT | `internal/gofpdi/LICENSE` |
 | PDF reader | [speedata/pdfdisassembler](https://github.com/speedata/pdfdisassembler) v0.0.9, Copyright 2026 Patrick Gundlach. The command line programs and examples were left out | MIT | `internal/pdfdisassembler/LICENSE` |
 | Latin Modern Math (test data only) | [lm-math](https://ctan.org/pkg/lm-math), by B. Jackowski, J. M. Nowacki, P. Strzelczyk (GUST e-foundry) | GUST Font License | `pkg/typeset/frontend/math/testdata/GUST-FONT-LICENSE.txt` |
+| Fonts of the PDF renderer | [Noto Serif, Noto Sans and Noto Sans Mono](https://github.com/notofonts), Copyright 2022 The Noto Project Authors; 10 files, unchanged, embedded in the program | SIL Open Font License 1.1 | `licenses/Noto-OFL-1.1.txt`, `pkg/render/pdf/fonts/OFL.txt` |
 | Hyphenation patterns | TeX [hyph-utf8](https://github.com/hyphenation/tex-hyphen) collection, 46 sets, unchanged; authors and licences differ by language. They are data files, not built into the library | per language | `patterns/LICENSE-<tag>.md`, `patterns/README.md` |
 
 ## Dependencies kept outside the repository

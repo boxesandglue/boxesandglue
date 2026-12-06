@@ -42,6 +42,9 @@ type Block struct {
 	// carry the table's header. The header itself is placed once by the
 	// caller, as the first block, usually with KeepWithNext.
 	Repeat *Repeat
+	// BreakBefore starts the block on a new page, unless it is already at the
+	// top of one (a page break of the document).
+	BreakBefore bool
 	// Tag is returned in the placements of the block, for a table of
 	// contents or an index.
 	Tag any
@@ -110,6 +113,9 @@ func Layout(blocks []Block, area Area) ([]Placement, error) {
 	for i := 0; i < len(blocks); i++ {
 		b := &blocks[i]
 		p := piece{block: i, content: b.Content}
+		if b.BreakBefore && !top() {
+			nextPage()
+		}
 		for {
 			if pending != nil {
 				if h := pending.Header; top() && b.Repeat == pending && h != nil && extent(h)+minimalOf(b) <= area.Height {

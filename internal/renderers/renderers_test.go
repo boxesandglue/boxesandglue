@@ -1,13 +1,18 @@
 package renderers
 
-import "testing"
+import (
+	"slices"
+	"testing"
+)
 
 func TestNewRegistersTheBuiltIns(t *testing.T) {
 	reg, err := New()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := reg.Names(); len(got) == 0 || got[0] != "text" {
-		t.Errorf("Names = %v, want text among them", got)
+	for _, want := range []string{"text", "pdf"} {
+		if !slices.Contains(reg.Names(), want) {
+			t.Errorf("Names = %v, want %s among them", reg.Names(), want)
+		}
 	}
 }
