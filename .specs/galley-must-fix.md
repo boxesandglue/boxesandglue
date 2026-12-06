@@ -26,7 +26,15 @@ Threat: a document author supplies an SVG (image, or colour glyph in a font) wit
 - An unknown language still returns a language that never hyphenates, without an error (callers keep working), but the message is now logged at `Warn`, not `Debug`.
 - **AC-5** `it-IT`, `it_IT`, `IT-it` give the Italian patterns; `en-US` gives `enus`, `en-GB` gives `engb`, bare `en` gives `en`; `de-AT` gives `de`; `xx` gives the no-op hyphenator and `IsHyphenationSupported("xx")` is false.
 
+## 3a. Single-letter patterns (MF-3a, found while testing MF-3)
+
+The hyphenation engine (`speedata/hyphenation`) searched the word for patterns of two or more characters only, so TeX patterns of a single letter ("1c") never matched. 27 of the 49 languages have such patterns: Italian 22 of 384, German 18, Greek 21, Romanian 22, Turkish 32, and Gujarati, Hindi and Kannada made of nothing else, so they never hyphenated.
+
+- The engine (CC0, 274 lines) is copied into `hyphenation/` and fixed there; the dependency is dropped.
+- **AC-6** `hyphenation` has tests for single-letter patterns (before, after, around a letter, overridden by an even number, by a longer pattern, non-Latin script). `GetLanguage("it")` finds breaks in `nazionalizzazione`.
+
 ## 4. Open issues
 
 - **OI-1** Copy `textshape` into the repository too? Decide after the audit's finding 6.
+- **OI-3** The pattern files are still in one generated Go file; the audit's finding 5 moves them to embedded data files with a licence list.
 - **OI-2** Should an unknown language be an error in the redesigned API?

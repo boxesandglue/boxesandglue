@@ -1,0 +1,39 @@
+package hyphenation
+
+import (
+	"slices"
+	"strings"
+	"testing"
+)
+
+// TeX patterns may be a single letter ("1c"): Italian, Hindi, Gujarati and
+// Kannada rely on them. They used to be skipped, as the search began at
+// substrings of two characters.
+func TestSingleLetterPatterns(t *testing.T) {
+	for name, tc := range map[string]struct {
+		patterns, word string
+		want           []int
+	}{
+		"before a letter":     {"1c", "bicicletta", []int{2, 4}},
+		"after a letter":      {"a1", "banana", []int{2, 4}},
+		"around a letter":     {"1n1", "banana", []int{2, 3, 4, 5}},
+		"even number forbids": {"1c\n2c", "bicicletta", nil},
+		"longer pattern wins": {"1c\n2cl", "bicicletta", []int{2}},
+		"last letter":         {"a1", "ba", nil},
+		"non Latin script":    {"1न", "बननन", []int{1, 2, 3}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			l, err := New(strings.NewReader(tc.patterns))
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := l.Hyphenate(tc.word)
+			if len(got) == 0 && len(tc.want) == 0 {
+				return
+			}
+			if !slices.Equal(got, tc.want) {
+				t.Errorf("Hyphenate(%q) with %q = %v, want %v", tc.word, tc.patterns, got, tc.want)
+			}
+		})
+	}
+}

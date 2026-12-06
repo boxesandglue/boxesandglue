@@ -63,21 +63,30 @@ var languagecodeVarname = map[string]string{
 	"uk":    "uk",
 }
 
-// IsHyphenationSupported reports whether hyphenation patterns are available
-// for the given BCP47 language tag. The check is conservative: only the
-// canonical codes listed in languagecodeVarname (and their primary subtag
-// fallbacks) qualify.
-func IsHyphenationSupported(langname string) bool {
-	newLangname := strings.ToLower(langname)
-	if _, ok := languagecodeVarname[newLangname]; ok {
-		return true
-	}
-	if split := strings.Split(newLangname, "_"); len(split) > 1 {
-		if _, ok := languagecodeVarname[split[0]]; ok {
-			return true
+// patternSet returns the name, in hyphenationpatterns, of the patterns for a
+// language tag, and whether there are any. The tag is a BCP 47 tag ("it-IT")
+// or its POSIX form ("it_IT"), in any case. The longest match wins: "en-US"
+// has patterns of its own, "en-AU" falls back to "en", "de-AT" to "de".
+func patternSet(tag string) (string, bool) {
+	tag = strings.ReplaceAll(strings.ToLower(tag), "-", "_")
+	for tag != "" {
+		if vn, ok := languagecodeVarname[tag]; ok {
+			return vn, true
 		}
+		i := strings.LastIndexByte(tag, '_')
+		if i < 0 {
+			break
+		}
+		tag = tag[:i]
 	}
-	return false
+	return "", false
+}
+
+// IsHyphenationSupported reports whether hyphenation patterns are available
+// for the given BCP 47 language tag: its own, or those of its language.
+func IsHyphenationSupported(langname string) bool {
+	_, ok := patternSet(langname)
+	return ok
 }
 
 // newNoopLang returns a language object whose Hyphenate() never produces any
@@ -137,24 +146,19 @@ func (fe *Document) GetLanguageCached(langname string) (*lang.Lang, error) {
 	return l, nil
 }
 
-// GetLanguage returns a language object for the given BCP47 tag. Tags can be
-// the primary subtag ("de") or a primary+region composite ("de_DE", "en_US").
+// GetLanguage returns a language object for the given BCP 47 tag ("it-IT")
+// or its POSIX form ("it_IT"), in any case; see patternSet for how the tag
+// finds its patterns.
 //
 // For tags without TeX hyphenation patterns the function returns a no-op
-// language (see newNoopLang). This matches CSS Text 3 §6 hyphenation: a UA
-// without matching patterns must not hyphenate. Callers that need to verify
-// pattern availability should consult IsHyphenationSupported first.
+// language (see newNoopLang) and no error, and logs a warning. This matches
+// CSS Text 3 §6 hyphenation: a UA without matching patterns must not
+// hyphenate. Callers that need to verify pattern availability should consult
+// IsHyphenationSupported first.
 func GetLanguage(langname string) (*lang.Lang, error) {
-	newLangname := strings.ToLower(langname)
-	vn, ok := languagecodeVarname[newLangname]
+	vn, ok := patternSet(langname)
 	if !ok {
-		if split := strings.Split(newLangname, "_"); len(split) > 1 {
-			newLangname = split[0]
-			vn, ok = languagecodeVarname[newLangname]
-		}
-	}
-	if !ok {
-		bag.Logger.Debug("No hyphenation patterns; using no-op hyphenator", "name", langname)
+		bag.Logger.Warn("No hyphenation patterns; using no-op hyphenator", "name", langname)
 		return newNoopLang(langname)
 	}
 	bag.Logger.Debug("Load language from memory", "name", langname)
