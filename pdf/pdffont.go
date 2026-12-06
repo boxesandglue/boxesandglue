@@ -100,7 +100,18 @@ func fillFaceObject(otFace *ot.Face, pw *PDF) (*Face, error) {
 }
 
 // NewFaceFromData returns a Face object which is a representation of a font file.
-func (pw *PDF) NewFaceFromData(data []byte, idx int) (*Face, error) {
+//
+// A font file is input from outside, and the font parser (textshape) does not
+// check every table offset against the file size: a damaged or hostile font
+// would panic with an index out of range. NewFaceFromData turns that into an
+// error. (A stack overflow cannot be caught; the parser does not recurse on
+// file data.)
+func (pw *PDF) NewFaceFromData(data []byte, idx int) (f *Face, err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			f, err = nil, fmt.Errorf("font file is damaged: %v", r)
+		}
+	}()
 	font, err := ot.ParseFont(data, idx)
 	if err != nil {
 		return nil, err
@@ -109,7 +120,7 @@ func (pw *PDF) NewFaceFromData(data []byte, idx int) (*Face, error) {
 	if err != nil {
 		return nil, err
 	}
-	f, err := fillFaceObject(otFace, pw)
+	f, err = fillFaceObject(otFace, pw)
 	if err != nil {
 		return nil, err
 	}

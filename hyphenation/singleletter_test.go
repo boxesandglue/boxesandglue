@@ -50,3 +50,23 @@ func TestDebugHyphenateShowsPatternsAndResult(t *testing.T) {
 		}
 	}
 }
+
+// FuzzNewAndHyphenate: pattern files are data the caller supplies, and so are
+// the words.
+func FuzzNewAndHyphenate(f *testing.F) {
+	f.Add("1c\n.ach4\nat3est\n4if.", "bicicletta")
+	f.Add("1न", "बननन")
+	f.Add("", "")
+	f.Fuzz(func(t *testing.T, patterns, word string) {
+		l, err := New(strings.NewReader(patterns))
+		if err != nil {
+			return
+		}
+		for _, p := range l.Hyphenate(word) {
+			if p < 1 || p > len([]rune(word)) {
+				t.Fatalf("break %d outside the word %q", p, word)
+			}
+		}
+		_ = l.DebugHyphenate(word)
+	})
+}

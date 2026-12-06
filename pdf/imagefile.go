@@ -21,6 +21,15 @@ import (
 	"github.com/boxesandglue/gofpdi"
 )
 
+// MaxImagePixels is the largest image, in pixels, that LoadImageFromReader
+// accepts: the decoders allocate memory for the size the header claims, so a
+// file of a few dozen bytes could ask for gigabytes. 100 megapixels is an A4
+// page at 1,200 dpi.
+const MaxImagePixels = 100_000_000
+
+// ErrImageTooLarge is returned for an image of more than MaxImagePixels.
+var ErrImageTooLarge = errors.New("image too large")
+
 // Imagefile represents a physical image file. Images to be place in the PDF
 // must be derived from the image.
 type Imagefile struct {
@@ -107,6 +116,9 @@ func (pw *PDF) LoadImageFromReader(r io.ReadSeeker, box string, pagenumber int) 
 	}
 	if err != nil {
 		return nil, err
+	}
+	if int64(imgCfg.Width)*int64(imgCfg.Height) > MaxImagePixels {
+		return nil, fmt.Errorf("%w: %d x %d pixels, the limit is %d", ErrImageTooLarge, imgCfg.Width, imgCfg.Height, MaxImagePixels)
 	}
 
 	if _, err := r.Seek(0, io.SeekStart); err != nil {

@@ -52,11 +52,19 @@ func readInt(f io.Reader) (int, error) {
 	return int(u), nil
 }
 
-func readBytes(f io.Reader, len int) ([]byte, error) {
-	b := make([]byte, len)
-	_, err := f.Read(b)
+// readBytes reads exactly n bytes. A chunk's length comes from the file, so the
+// buffer grows with the data that is there: a header that claims 4 GB must not
+// allocate 4 GB.
+func readBytes(f io.Reader, n int) ([]byte, error) {
+	if n < 0 {
+		return nil, errors.New("negative length")
+	}
+	b, err := io.ReadAll(io.LimitReader(f, int64(n)))
 	if err != nil {
 		return nil, err
+	}
+	if len(b) != n {
+		return nil, io.ErrUnexpectedEOF
 	}
 	return b, nil
 }
