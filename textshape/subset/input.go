@@ -1,7 +1,11 @@
 // Package subset provides font subsetting functionality.
 package subset
 
-import "github.com/dihedron/galley/textshape/ot"
+import (
+	"math"
+
+	"github.com/dihedron/galley/textshape/ot"
+)
 
 // Input configures which glyphs and tables to include in the subset.
 type Input struct {
@@ -493,4 +497,4 @@ func (i *Input) AxesLocation() map[ot.Tag]AxisRange {
 	return i.axesLocation
 }
 
-func isNaN32(v float32) bool { return v != v }
+func isNaN32(v float32) bool { return math.IsNaN(float64(v)) }

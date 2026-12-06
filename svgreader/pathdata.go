@@ -407,12 +407,8 @@ func PathCommandsToString(cmds []PathCommand) string {
 			buf.WriteByte(' ')
 		}
 		buf.WriteByte(c.Cmd)
-		for i, a := range c.Args {
-			if i > 0 {
-				buf.WriteByte(' ')
-			} else {
-				buf.WriteByte(' ')
-			}
+		for _, a := range c.Args {
+			buf.WriteByte(' ')
 			buf.WriteString(strconv.FormatFloat(a, 'f', -1, 64))
 		}
 	}
