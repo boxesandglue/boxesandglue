@@ -146,6 +146,39 @@ func (oc *objectContext) paintGroupWith(opacity float64, ownMarking bool, paint 
 
 	oc.gotoTextMode(ScopePage)
 	parent := oc.interruptRun()
+	// The content of the group belongs to the open element, unless it has a
+	// marking of its own.
+	inner := parent
+	if ownMarking {
+		inner = nil
+	}
+	form := oc.paintForm(oc.p.formBBox, inner, paint)
+	// Not isolated, unlike the group CSS asks for: with the Normal blend
+	// mode only, both look the same, and an overprinting color in the group
+	// keeps the plates of what lies below it on the page. In an isolated
+	// group it would knock them out by the opacity.
+	form.Group = &pdf.TransparencyGroup{}
+
+	d.groupFormCounter++
+	name := pdf.Name(fmt.Sprintf("FmOp%d", d.groupFormCounter))
+	if oc.pendingForms == nil {
+		oc.pendingForms = make(map[pdf.Name]*pdf.Form)
+	}
+	oc.pendingForms[name] = form
+	gs := pdf.ExtGState{FillAlpha: &opacity, StrokeAlpha: &opacity}
+	oc.pendingExtGStates = append(oc.pendingExtGStates, gs)
+	oc.newline()
+	oc.writef("q %s gs %s Do Q\n", gs.ResourceName(), name)
+	oc.resumeRun(parent)
+}
+
+// paintForm calls paint into a new Form XObject with the bounding box bbox and
+// the resources paint needs, and leaves the state of the content stream around
+// it as it was. The caller has to leave the text mode and to interrupt the
+// open marked-content sequence before. If inner is not nil, the content of the
+// form belongs to that element.
+func (oc *objectContext) paintForm(bbox [4]float64, inner *StructureElement, paint func()) *pdf.Form {
+	d := oc.p.document
 	saved := oc.saveGroupState()
 
 	content := d.PDFWriter.NewObject()
@@ -163,12 +196,6 @@ func (oc *objectContext) paintGroupWith(opacity float64, ownMarking bool, paint 
 	oc.hasNewline = true
 
 	start := len(oc.p.deferred)
-	// The content of v belongs to the open element, unless v has a marking
-	// of its own.
-	inner := parent
-	if ownMarking {
-		inner = nil
-	}
 	oc.resumeRun(inner)
 	paint()
 	oc.gotoTextMode(ScopePage)
@@ -179,14 +206,9 @@ func (oc *objectContext) paintGroupWith(opacity float64, ownMarking bool, paint 
 	oc.paintDeferredFrom(start)
 	oc.gotoTextMode(ScopePage)
 
-	form := d.PDFWriter.AddForm(content, oc.p.formBBox)
-	// Not isolated, unlike the group CSS asks for: with the Normal blend
-	// mode only, both look the same, and an overprinting color in the group
-	// keeps the plates of what lies below it on the page. In an isolated
-	// group it would knock them out by the opacity.
-	form.Group = &pdf.TransparencyGroup{}
+	form := d.PDFWriter.AddForm(content, bbox)
 	if err := oc.materializeGroupResources(form); err != nil {
-		bag.Logger.Error("write opacity group", "err", err)
+		bag.Logger.Error("write form", "err", err)
 	}
 	if len(g.elements) > 0 && d.RootStructureElement != nil {
 		po := d.newPDFStructureObject()
@@ -196,17 +218,7 @@ func (oc *objectContext) paintGroupWith(opacity float64, ownMarking bool, paint 
 	}
 
 	oc.restoreGroupState(saved)
-	d.groupFormCounter++
-	name := pdf.Name(fmt.Sprintf("FmOp%d", d.groupFormCounter))
-	if oc.pendingForms == nil {
-		oc.pendingForms = make(map[pdf.Name]*pdf.Form)
-	}
-	oc.pendingForms[name] = form
-	gs := pdf.ExtGState{FillAlpha: &opacity, StrokeAlpha: &opacity}
-	oc.pendingExtGStates = append(oc.pendingExtGStates, gs)
-	oc.newline()
-	oc.writef("q %s gs %s Do Q\n", gs.ResourceName(), name)
-	oc.resumeRun(parent)
+	return form
 }
 
 // paintDeferredFrom paints the nodes deferred since start, as endScope does,

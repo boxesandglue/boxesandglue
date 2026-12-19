@@ -130,14 +130,6 @@ func ruleDeferral(v *node.Rule, paint func(oc *objectContext)) deferredPaint {
 	return df
 }
 
-// A Hyperlink represents a clickable thing in the PDF.
-type Hyperlink struct {
-	URI       string
-	Local     string
-	startposX bag.ScaledPoint
-	startposY bag.ScaledPoint
-}
-
 // A Page struct represents a page in a PDF file.
 type Page struct {
 	document          *PDFDocument
@@ -1481,51 +1473,7 @@ func (oc *objectContext) outputHorizontalItems(x, y bag.ScaledPoint, hlist *node
 					rectLLY := posY - hlist.Depth
 					rectURY := hyperlink.startposY + hlist.Height
 					rectWD := posX - hyperlink.startposX
-					a := pdf.Annotation{
-						Rect:    [4]float64{hyperlink.startposX.ToPT(), rectLLY.ToPT(), posX.ToPT(), rectURY.ToPT()},
-						Subtype: "Link",
-					}
-					a.Dictionary = oc.p.document.linkDictionary()
-
-					if hyperlink.Local != "" {
-						a.Action = oc.p.document.gotoAction(hyperlink.Local)
-					} else if hyperlink.URI != "" {
-						a.Action = fmt.Sprintf("<</Type/Action/S/URI/URI %s>>", pdf.Serialize(pdf.String(hyperlink.URI)))
-					}
-					// PDF/UA: link annotations need Contents and StructParent
-					if oc.p.document.Format.IsPDFUA() {
-						contents := hyperlink.URI
-						if contents == "" {
-							contents = hyperlink.Local
-						}
-						a.Dictionary["Contents"] = pdf.Serialize(pdf.String(contents))
-						// Reserve an object number for the annotation
-						a.Objectnumber = oc.p.document.PDFWriter.NextObject()
-						// Create a Link SE and register the OBJR
-						// A link inside a text run of its own is part of it.
-						linkSE := &StructureElement{Role: "Link"}
-						if oc.textRun != nil {
-							oc.textRun.AddChild(linkSE)
-						} else if oc.tag != nil {
-							oc.tag.AddChild(linkSE)
-						} else if oc.p.document.RootStructureElement != nil {
-							oc.p.document.RootStructureElement.AddChild(linkSE)
-						}
-						sp := oc.p.document.newPDFStructureObject()
-						sp.pageObjnum = oc.pageObjectnumber
-						sp.pageIndex = oc.p.pageIndex
-						sp.annotSE = linkSE
-						oc.p.document.pdfStructureObjects = append(oc.p.document.pdfStructureObjects, sp)
-						a.Dictionary["StructParent"] = fmt.Sprintf("%d", sp.id)
-						linkSE.objRefs = append(linkSE.objRefs, objRefEntry{
-							pageIndex:    oc.p.pageIndex,
-							annotObjNum:  a.Objectnumber,
-							structParent: sp.id,
-							seq:          oc.p.document.nextReadingSeq(),
-						})
-					}
-
-					oc.p.Annotations = append(oc.p.Annotations, a)
+					oc.addLink(hyperlink, [4]float64{hyperlink.startposX.ToPT(), rectLLY.ToPT(), posX.ToPT(), rectURY.ToPT()})
 					if oc.p.document.IsTrace(VTraceHyperlinks) {
 						oc.gotoTextMode(ScopeText)
 						oc.writef("q 0.4 w %s %s %s %s re S Q ", hyperlink.startposX, rectLLY, rectWD, rectURY-rectLLY)
@@ -2100,51 +2048,7 @@ func (oc *objectContext) outputVerticalItems(x, y bag.ScaledPoint, vlist *node.V
 				} else {
 					rectHT := posY - hyperlink.startposY + vlist.Height + vlist.Depth
 					rectWD := posX - hyperlink.startposX
-					a := pdf.Annotation{
-						Rect:    [4]float64{hyperlink.startposX.ToPT(), hyperlink.startposY.ToPT(), posX.ToPT(), (posY + rectHT).ToPT()},
-						Subtype: "Link",
-					}
-					a.Dictionary = oc.p.document.linkDictionary()
-
-					if hyperlink.Local != "" {
-						a.Action = oc.p.document.gotoAction(hyperlink.Local)
-					} else if hyperlink.URI != "" {
-						a.Action = fmt.Sprintf("<</Type/Action/S/URI/URI %s>>", pdf.Serialize(pdf.String(hyperlink.URI)))
-					}
-					// PDF/UA: link annotations need Contents and StructParent
-					if oc.p.document.Format.IsPDFUA() {
-						contents := hyperlink.URI
-						if contents == "" {
-							contents = hyperlink.Local
-						}
-						a.Dictionary["Contents"] = pdf.Serialize(pdf.String(contents))
-						// Reserve an object number for the annotation
-						a.Objectnumber = oc.p.document.PDFWriter.NextObject()
-						// Create a Link SE and register the OBJR
-						// A link inside a text run of its own is part of it.
-						linkSE := &StructureElement{Role: "Link"}
-						if oc.textRun != nil {
-							oc.textRun.AddChild(linkSE)
-						} else if oc.tag != nil {
-							oc.tag.AddChild(linkSE)
-						} else if oc.p.document.RootStructureElement != nil {
-							oc.p.document.RootStructureElement.AddChild(linkSE)
-						}
-						sp := oc.p.document.newPDFStructureObject()
-						sp.pageObjnum = oc.pageObjectnumber
-						sp.pageIndex = oc.p.pageIndex
-						sp.annotSE = linkSE
-						oc.p.document.pdfStructureObjects = append(oc.p.document.pdfStructureObjects, sp)
-						a.Dictionary["StructParent"] = fmt.Sprintf("%d", sp.id)
-						linkSE.objRefs = append(linkSE.objRefs, objRefEntry{
-							pageIndex:    oc.p.pageIndex,
-							annotObjNum:  a.Objectnumber,
-							structParent: sp.id,
-							seq:          oc.p.document.nextReadingSeq(),
-						})
-					}
-
-					oc.p.Annotations = append(oc.p.Annotations, a)
+					oc.addLink(hyperlink, [4]float64{hyperlink.startposX.ToPT(), hyperlink.startposY.ToPT(), posX.ToPT(), (posY + rectHT).ToPT()})
 					if oc.p.document.IsTrace(VTraceHyperlinks) {
 						oc.gotoTextMode(ScopeText)
 						oc.writef("q 0.4 w %s %s %s %s re S Q ", hyperlink.startposX, hyperlink.startposY, rectWD, rectHT)
@@ -3678,33 +3582,6 @@ func clipTo(x, y, wd, ht bag.ScaledPoint, content string) string {
 	return fmt.Sprintf("q %s %s %s %s re W n\n%s\nQ", x, y, wd, ht, content)
 }
 
-// dropsLinks reports whether links stay out of the PDF: PDF/X allows neither
-// an annotation in the printed area nor an action.
-func (d *PDFDocument) dropsLinks() bool {
-	if !d.Format.IsPDFX() {
-		return false
-	}
-	if !d.linksDropped {
-		d.linksDropped = true
-		bag.Logger.Warn("PDF/X does not allow links, leaving them out")
-	}
-	return true
-}
-
-// linkDictionary returns the entries of a link annotation.
-func (d *PDFDocument) linkDictionary() pdf.Dict {
-	border := "[0 0 0]"
-	if d.ShowHyperlinks {
-		border = "[0 0 1]"
-	}
-	dict := pdf.Dict{"Border": border}
-	// PDF/A: an annotation has to print.
-	if d.Format.IsPDFA() {
-		dict["F"] = "4"
-	}
-	return dict
-}
-
 // writeSeparation writes a Separation color space of the colorant name, whose
 // full tint looks like the given CMYK values in the alternate color space.
 func (d *PDFDocument) writeSeparation(name string, alternate any, c, m, y, k float64) pdf.Objectnumber {
@@ -4117,38 +3994,4 @@ func (d *PDFDocument) RegisterCallback(cb Callback, fn any) {
 type linkAction struct {
 	name string
 	obj  *pdf.Object
-}
-
-// gotoAction returns the action of a link to the destination name. Under
-// PDF/UA-2 it is an object of its own, which Finish writes with the target's
-// structure destination: the target may come later in the document than
-// the link.
-func (d *PDFDocument) gotoAction(name string) string {
-	if !d.Format.IsPDFUA2() {
-		return fmt.Sprintf("<</Type/Action/S/GoTo/D %s>>", pdf.Serialize(pdf.String(name)))
-	}
-	obj := d.PDFWriter.NewObject()
-	d.linkActions = append(d.linkActions, linkAction{name: name, obj: obj})
-	return obj.ObjectNumber.Ref()
-}
-
-// writeLinkActions writes the GoTo actions of the PDF/UA-2 links: /D names
-// the destination for every viewer, /SD points to the structure element of
-// the target when it has one.
-func (d *PDFDocument) writeLinkActions() {
-	for _, la := range d.linkActions {
-		la.obj.Dictionary = pdf.Dict{
-			"Type": "/Action",
-			"S":    "/GoTo",
-			"D":    pdf.Serialize(pdf.String(la.name)),
-		}
-		if se := d.StructureDestinations[la.name]; se != nil {
-			if se.Obj == nil {
-				se.Obj = d.PDFWriter.NewObject()
-			}
-			la.obj.Dictionary["SD"] = fmt.Sprintf("[%s /Fit]", se.Obj.ObjectNumber.Ref())
-		}
-		la.obj.Save()
-	}
-	d.linkActions = nil
 }
