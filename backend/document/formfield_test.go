@@ -8,6 +8,7 @@ import (
 
 	"github.com/boxesandglue/boxesandglue/backend/bag"
 	"github.com/boxesandglue/boxesandglue/backend/color"
+	"github.com/boxesandglue/boxesandglue/backend/font"
 	"github.com/boxesandglue/boxesandglue/backend/node"
 )
 
@@ -143,7 +144,8 @@ func TestCheckbox(t *testing.T) {
 	}
 	expectEntries(t, fields[0], map[string]string{"FT": "/Btn", "V": "/10#25#20#c3#a4", "DV": "/10#25#20#c3#a4", "AS": "/10#25#20#c3#a4", "Ff": ""})
 	expectEntries(t, fields[1], map[string]string{"FT": "/Btn", "V": "/Off", "DV": "/Off", "AS": "/Off"})
-	m := regexp.MustCompile(`/AP << /N << /Yes (\d+) 0 R /Off (\d+) 0 R >> >>`).FindStringSubmatch(fields[1])
+	expectEntries(t, fields[1], map[string]string{"D": entry(fields[1], "N")})
+	m := regexp.MustCompile(`/N << /Yes (\d+) 0 R /Off (\d+) 0 R >>`).FindStringSubmatch(fields[1])
 	if m == nil {
 		t.Fatalf("no appearances for both states in\n%s", fields[1])
 	}
@@ -155,6 +157,18 @@ func TestCheckbox(t *testing.T) {
 	}
 	if strings.Contains(out, "/Helvetica") {
 		t.Error("a form without text fields has Helvetica")
+	}
+}
+
+// PDF/A allows the normal appearance only.
+func TestCheckboxPDFA(t *testing.T) {
+	out, err := formPDF(t, FormatPDFA3b, []*node.VList{widgetBox(&Widget{Field: &Field{Name: "a", Type: FieldCheckbox}, State: "Yes"})})
+	if err != nil {
+		t.Fatal(err)
+	}
+	widget := pdfObject(t, out, "/Subtype /Widget")
+	if entry(widget, "N") == "" || entry(widget, "D") != "" {
+		t.Errorf("want an appearance with /N only:\n%s", widget)
 	}
 }
 
@@ -233,6 +247,9 @@ func TestFieldErrors(t *testing.T) {
 		{"two types", []*Widget{{Field: &Field{Name: "a"}}, {Field: &Field{Name: "a", Type: FieldCheckbox}, State: "Yes"}}, "text field and a check box"},
 		{"no state", []*Widget{{Field: &Field{Name: "a", Type: FieldCheckbox}}}, "State"},
 		{"state Off", []*Widget{{Field: &Field{Name: "a", Type: FieldCheckbox}, State: "Off"}}, "State"},
+		{"radio button without state", []*Widget{{Field: &Field{Name: "a", Type: FieldRadio}}}, "State"},
+		{"not an option", []*Widget{{Field: &Field{Name: "a", Type: FieldDropdown, Value: "x", Options: []FieldOption{{Value: "y"}}}}}, "not one of the options"},
+		{"editable", []*Widget{{Field: &Field{Name: "a", Type: FieldDropdown, Value: "x", Flags: FieldEditable}}}, ""},
 		{"same value", []*Widget{{Field: &Field{Name: "a", Value: "1"}}, {Field: &Field{Name: "a", Value: "1"}}}, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -300,5 +317,141 @@ func TestNoFormWithoutFields(t *testing.T) {
 	vl.Attributes = nil
 	if out := mustFormPDF(t, []*node.VList{vl}); strings.Contains(out, "AcroForm") {
 		t.Error("document without fields has a form")
+	}
+}
+
+func TestRadioButtons(t *testing.T) {
+	size := &Field{Name: "size", Type: FieldRadio, Value: "m", Flags: FieldRequired}
+	out := mustFormPDF(t, []*node.VList{
+		widgetBox(&Widget{Field: size, State: "s"}),
+		widgetBox(&Widget{Field: size, State: "m", Description: "Medium"}),
+		// A group with one button is not merged with it.
+		widgetBox(&Widget{Field: &Field{Name: "single", Type: FieldRadio}, State: "x"}),
+	})
+	fields := formFields(t, out)
+	if len(fields) != 2 {
+		t.Fatalf("%d fields, want 2", len(fields))
+	}
+	// Required, NoToggleToOff and Radio.
+	expectEntries(t, fields[0], map[string]string{"FT": "/Btn", "V": "/m", "DV": "/m", "Ff": "49154", "Subtype": ""})
+	expectEntries(t, fields[1], map[string]string{"FT": "/Btn", "V": "/Off", "Ff": "49152", "Subtype": ""})
+	kids := objectRefs(entry(fields[0], "Kids"))
+	if len(kids) != 2 || len(objectRefs(entry(fields[1], "Kids"))) != 1 {
+		t.Fatalf("wrong number of buttons in\n%s\n%s", fields[0], fields[1])
+	}
+	expectEntries(t, objectByNumber(t, out, kids[0]), map[string]string{"AS": "/Off", "T": "", "V": "", "CA": "(l)"})
+	expectEntries(t, objectByNumber(t, out, kids[1]), map[string]string{"AS": "/m", "T": "", "V": "", "Contents": "(Medium)"})
+}
+
+// A button that is on two pages is selected on both.
+func TestRadioButtonsInUnison(t *testing.T) {
+	vl := widgetBox(&Widget{Field: &Field{Name: "a", Type: FieldRadio}, State: "x"})
+	out := mustFormPDF(t, []*node.VList{vl}, []*node.VList{vl})
+	expectEntries(t, formFields(t, out)[0], map[string]string{"Ff": "33603584"})
+}
+
+func TestChoiceFields(t *testing.T) {
+	options := []FieldOption{{Value: "de", Label: "Germany"}, {Value: "Ω"}, {Value: "at", Label: "Austria"}}
+	field := func(ft FieldType, f Field) *node.VList {
+		f.Type, f.Options = ft, options
+		return widgetBox(&Widget{Field: &f})
+	}
+	out := mustFormPDF(t, []*node.VList{
+		field(FieldDropdown, Field{Name: "dropdown", Value: "at", Flags: FieldEditable}),
+		field(FieldList, Field{Name: "list", Value: "at"}),
+		field(FieldList, Field{Name: "multi", Values: []string{"at", "de"}, Flags: FieldMultiSelect}),
+		field(FieldDropdown, Field{Name: "none"}),
+	})
+	fields := formFields(t, out)
+	if len(fields) != 4 {
+		t.Fatalf("%d fields, want 4", len(fields))
+	}
+	opt := `[ [ (de) (Germany) ] (\376\377\003\251) [ (at) (Austria) ] ]`
+	expectEntries(t, fields[0], map[string]string{"FT": "/Ch", "Opt": opt, "V": "(at)", "DV": "(at)", "Ff": "393216", "I": ""})
+	expectEntries(t, fields[1], map[string]string{"FT": "/Ch", "Opt": opt, "V": "(at)", "Ff": "", "I": "[ 2 ]"})
+	expectEntries(t, fields[2], map[string]string{"V": "[ (at) (de) ]", "Ff": "2097152", "I": "[ 0 2 ]"})
+	expectEntries(t, fields[3], map[string]string{"V": "", "DV": "", "Ff": "131072"})
+}
+
+// In PDF/UA the widget is the content of a Form element in the element around
+// the field, at its place in the reading order.
+func TestFormFieldStructure(t *testing.T) {
+	for _, tc := range []struct {
+		format Format
+		ns     bool
+	}{{FormatPDFUA, false}, {FormatPDFUA2, true}} {
+		para := &StructureElement{Role: "P"}
+		out := opacityPDFWith(t, tc.format, func(*PDFDocument) *node.VList {
+			field := widgetBox(&Widget{Field: &Field{Name: "a", Tooltip: "A"}})
+			before, after := node.NewRule(), node.NewRule()
+			before.Width, before.Height = bag.MustSP("5pt"), bag.MustSP("5pt")
+			after.Width, after.Height = bag.MustSP("6pt"), bag.MustSP("5pt")
+			node.InsertAfter(before, before, field)
+			node.InsertAfter(before, field, after)
+			vl := node.Vpack(node.Hpack(before))
+			vl.Attributes = node.H{"tag": para}
+			return vl
+		})
+		se := pdfObject(t, out, "/S /Form")
+		if got := strings.Contains(se, "/NS "); got != tc.ns {
+			t.Errorf("Form element has a namespace: %v, want %v", got, tc.ns)
+		}
+		widget := objectRefs(entry(out, "Fields"))[0]
+		if want := "<< /Type /OBJR /Obj " + widget + " 0 R"; !strings.Contains(se, want) {
+			t.Errorf("Form element does not refer to widget %s:\n%s", widget, se)
+		}
+		if entry(objectByNumber(t, out, widget), "StructParent") == "" {
+			t.Error("widget has no /StructParent")
+		}
+		contents := ""
+		if tc.format.IsPDFUA2() {
+			contents = "(A)"
+		}
+		expectEntries(t, objectByNumber(t, out, widget), map[string]string{"Contents": contents})
+		// Text before the field, the field, text after it.
+		if k := entry(pdfObject(t, out, "/S /P\n"), "K"); !regexp.MustCompile(`^\[ << /Type /MCR .*? >> \d+ 0 R << /Type /MCR .*? >> \]$`).MatchString(k) {
+			t.Errorf("wrong reading order in the paragraph: %s", k)
+		}
+	}
+}
+
+func TestFormFieldPDFUANeedsTooltip(t *testing.T) {
+	_, err := formPDF(t, FormatPDFUA, []*node.VList{widgetBox(&Widget{Field: &Field{Name: "a"}})})
+	if err == nil || !strings.Contains(err.Error(), "tooltip") {
+		t.Errorf("error %v, want one about the tooltip", err)
+	}
+}
+
+// The appearance does not inherit the font of the text around the field, so it
+// has to set its own, even if that is the same. The text after the field goes
+// on with the font of the page.
+func TestFormFieldTextState(t *testing.T) {
+	out := opacityPDFWith(t, FormatPDF, func(d *PDFDocument) *node.VList {
+		face, err := d.LoadFace("../../qa/fonts/upem/fonts/CrimsonPro-Regular.ttf", 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		fnt := font.NewFont(face, bag.MustSP("10pt"))
+		line := func(nodes ...node.Node) *node.HList {
+			var head node.Node
+			for _, n := range nodes {
+				head = node.InsertAfter(head, node.Tail(head), n)
+			}
+			return node.Hpack(head)
+		}
+		field := node.Vpack(line(glyphs(fnt, "B")...))
+		field.Attributes = node.H{FormField: &Widget{Field: &Field{Name: "a", Value: "B", Face: face}}}
+		nodes := append(glyphs(fnt, "A"), field)
+		return node.Vpack(line(append(nodes, glyphs(fnt, "C")...)...))
+	})
+	ap := objectByNumber(t, out, objectRefs(entry(formFields(t, out)[0], "N"))[0])
+	if !regexp.MustCompile(`/F\d+ 10 Tf`).MatchString(ap) {
+		t.Errorf("appearance does not set a font:\n%s", ap)
+	}
+	if got := len(shownGlyphs(ap)); got != 1 {
+		t.Errorf("appearance shows %d glyphs, want 1", got)
+	}
+	if content := pageContent(t, out); len(shownGlyphs(content)) != 2 {
+		t.Errorf("page does not show the two glyphs around the field:\n%s", content)
 	}
 }
