@@ -849,57 +849,63 @@ func (m matrix) String() string {
 	return b.String()
 }
 
+// A colspan of 1000 or more means "the rest of the row" (HTML clamps colspan at
+// 1000, and a rule row spanning "all columns" is written with colspan="9999").
+// Such a cell must not create thousands of empty columns, which the border
+// spacing of the separated model would turn into thousands of gaps. It counts
+// as one column, and gets what the other cells of its row leave.
+const colspanRest = 999
+
+// countColumns sets the number of columns: the columns the cells of a row take
+// with their colspans and those that cells from the rows above take in it. It
+// also ends every rowspan with its row group, as HTML does, the header rows,
+// the footer rows and the rows between them.
+func (tbl *Table) countColumns() {
+	// busy is for how many rows, the current one included, a column is taken.
+	var busy []int
+	for y, row := range tbl.Rows {
+		row.table = tbl
+		row.row = y
+		groupEnd := tbl.nRow - tbl.FooterRows
+		if y < tbl.HeaderRows {
+			groupEnd = tbl.HeaderRows
+		} else if y >= groupEnd {
+			groupEnd = tbl.nRow
+		}
+		x := 0
+		for _, cell := range row.Cells {
+			cell.ExtraRowspan = max(min(cell.ExtraRowspan, groupEnd-y-1), 0)
+			cell.ExtraColspan = max(cell.ExtraColspan, 0)
+			columns := cell.ExtraColspan + 1
+			if cell.ExtraColspan >= colspanRest {
+				columns = 1
+			}
+			for x < len(busy) && busy[x] > 0 {
+				x++
+			}
+			for i := 0; i < columns; i++ {
+				if x == len(busy) {
+					busy = append(busy, 0)
+				}
+				if busy[x] > 0 {
+					break
+				}
+				busy[x] = cell.ExtraRowspan + 1
+				x++
+			}
+		}
+		for i := range busy {
+			busy[i] = max(busy[i]-1, 0)
+		}
+	}
+	tbl.nCol = max(tbl.nCol, len(busy))
+}
+
 // analyzeTable builds some helper data structures for the table to calculate
 // row span and col span and border widths (in case of border collapse).
 func (tbl *Table) analyzeTable() {
-	// calculate number of rows and columns. The column count is the maximum
-	// sum of colspans per row, not the maximum number of cells per row — a
-	// row with a single colspan="10" cell still occupies 10 columns.
 	tbl.nRow = len(tbl.Rows)
-	// A colspan of 1000 or more means "the rest of the row" (HTML clamps
-	// colspan at 1000, and a rule row spanning "all columns" is written
-	// with colspan="9999"). Such a cell must not create thousands of empty
-	// columns, which the border spacing of the separated model would turn
-	// into thousands of gaps. The column count therefore comes from the
-	// rows without such a cell, and the cell is clamped to what is left.
-	const colspanRest = 999
-	for i, row := range tbl.Rows {
-		row.table = tbl
-		row.row = i
-		sum := 0
-		rest := false
-		for _, c := range row.Cells {
-			if c.ExtraColspan >= colspanRest {
-				rest = true
-				sum++
-				continue
-			}
-			sum += c.ExtraColspan + 1
-		}
-		if !rest && sum > tbl.nCol {
-			tbl.nCol = sum
-		}
-	}
-	for _, row := range tbl.Rows {
-		others := 0
-		var restCell *TableCell
-		for _, c := range row.Cells {
-			if c.ExtraColspan >= colspanRest && restCell == nil {
-				restCell = c
-				continue
-			}
-			others += c.ExtraColspan + 1
-		}
-		if restCell == nil {
-			continue
-		}
-		if others+1 > tbl.nCol {
-			// Every row has such a cell, or this one has more cells than
-			// any other row: the table is as wide as this row.
-			tbl.nCol = others + 1
-		}
-		restCell.ExtraColspan = tbl.nCol - others - 1
-	}
+	tbl.countColumns()
 
 	// build n*m matrix where each entry points to the table cell which it displays.
 	tbl.cellMatrix = make(matrix, tbl.nCol)
@@ -909,17 +915,45 @@ func (tbl *Table) analyzeTable() {
 	}
 
 	for y, row := range tbl.Rows {
-		extraCol := 0
-		for x := 0; x < len(row.Cells); x++ {
-			cell := row.Cells[x]
+		// free is the number of columns a colspan for the rest of the row
+		// gets: those no other cell of the row and no cell from a row above
+		// takes.
+		free := tbl.nCol
+		for x := 0; x < tbl.nCol; x++ {
+			if tbl.cellMatrix[x][y].cell != nil {
+				free--
+			}
+		}
+		for _, cell := range row.Cells {
+			if cell.ExtraColspan >= colspanRest {
+				free--
+			} else {
+				free -= cell.ExtraColspan + 1
+			}
+		}
+		x := 0
+		for _, cell := range row.Cells {
 			cell.row = row
-			if cell.ExtraColspan+x+1 > tbl.nCol {
-				cell.ExtraColspan = tbl.nCol - x - 1
+			for x < tbl.nCol && tbl.cellMatrix[x][y].cell != nil {
+				x++
 			}
-			for tbl.cellMatrix[x+extraCol][y].cell != nil {
-				extraCol++
+			// Only a colspan for the rest of the row that also spans rows
+			// takes more columns in the rows below than were counted.
+			if x == tbl.nCol {
+				tbl.cellMatrix = append(tbl.cellMatrix, make([]cellptr, tbl.nRow))
+				tbl.nCol++
 			}
-			cell.colStart = x + extraCol
+			if cell.ExtraColspan >= colspanRest {
+				cell.ExtraColspan = max(free, 0)
+				free = 0
+			}
+			// A colspan ends before a cell that reaches down from above.
+			for i := 1; i <= cell.ExtraColspan; i++ {
+				if x+i == tbl.nCol || tbl.cellMatrix[x+i][y].cell != nil {
+					cell.ExtraColspan = i - 1
+				}
+			}
+			cell.colStart = x
 			cell.rowStart = y
 			cell.calculatedBorderLeftWidth = cell.BorderLeftWidth
 			cell.calculatedBorderRightWidth = cell.BorderRightWidth
@@ -928,10 +962,10 @@ func (tbl *Table) analyzeTable() {
 			cell.leftSeamReach = 0
 			for i := 0; i <= cell.ExtraColspan; i++ {
 				for r := 0; r <= cell.ExtraRowspan; r++ {
-					tbl.cellMatrix[x+i+extraCol][y+r] = cellptr{cell: cell, colspan: cell.ExtraColspan - i, rowspan: cell.ExtraRowspan - r}
+					tbl.cellMatrix[x+i][y+r] = cellptr{cell: cell, colspan: cell.ExtraColspan - i, rowspan: cell.ExtraRowspan - r}
 				}
 			}
-			extraCol += cell.ExtraColspan
+			x += cell.ExtraColspan + 1
 		}
 	}
 
