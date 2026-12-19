@@ -26,6 +26,11 @@ type Atom struct {
 	IsSpace    bool
 	NoBreak    bool // Space that must not be a breakpoint (e.g. NBSP U+00A0)
 	Hyphenate  bool
+	// UnsafeToBreak is HarfBuzz' glyph flag of the same name: breaking the
+	// text before this glyph and shaping the two parts separately can give
+	// a different result, because a lookup or the kerning spans the
+	// position. All glyphs of a cluster have the same flag.
+	UnsafeToBreak bool
 }
 
 // Shaping is how a run of text was shaped: its features and the letter
@@ -231,11 +236,12 @@ func (f *Font) ShapeDir(text string, features []ot.Feature, dir ot.Direction) []
 				advanceWant = float32(adv) * float32(f.Mag)
 			}
 			glyphs = append(glyphs, Atom{
-				IsSpace:    true,
-				NoBreak:    char == '\u00A0',
-				Advance:    bag.ScaledPoint(advanceWant),
-				Components: string(char),
-				Codepoint:  int(r.GlyphID),
+				IsSpace:       true,
+				NoBreak:       char == '\u00A0',
+				Advance:       bag.ScaledPoint(advanceWant),
+				Components:    string(char),
+				Codepoint:     int(r.GlyphID),
+				UnsafeToBreak: r.Flags&ot.GlyphFlagUnsafeToBreak != 0,
 			})
 		} else {
 			var bdelta bag.ScaledPoint
@@ -260,6 +266,8 @@ func (f *Font) ShapeDir(text string, features []ot.Feature, dir ot.Direction) []
 				Hyphenate: unicode.IsLetter(char),
 				Codepoint: int(r.GlyphID),
 				Kernafter: bdelta,
+
+				UnsafeToBreak: r.Flags&ot.GlyphFlagUnsafeToBreak != 0,
 			}
 			endCluster := len(runes)
 			if rtl {

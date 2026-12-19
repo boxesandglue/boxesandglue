@@ -3017,6 +3017,7 @@ func (fe *Document) buildNodelistFromString(ts TypesettingSettings, str string, 
 		} else {
 			n := node.NewGlyph()
 			n.Hyphenate = r.Hyphenate
+			n.UnsafeToBreak = r.UnsafeToBreak
 			n.Codepoint = r.Codepoint
 			n.Components = r.Components
 			n.Font = atomFnt

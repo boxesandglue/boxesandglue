@@ -42,6 +42,9 @@ type Glyph struct {
 	// Shaping is how the glyph's run was shaped, nil if unknown. Hyphenate
 	// shapes the parts of a ligature it sets apart with it.
 	Shaping *font.Shaping
+	// UnsafeToBreak is set when a break before the glyph needs the text
+	// around it shaped again, see font.Atom.
+	UnsafeToBreak bool
 }
 
 func (g *Glyph) String() string {
@@ -86,6 +89,7 @@ func (g *Glyph) Copy() Node {
 	n.LineShift = g.LineShift
 	n.HorizontalScale = g.HorizontalScale
 	n.Shaping = g.Shaping
+	n.UnsafeToBreak = g.UnsafeToBreak
 	n.Attributes = cloneAttributes(g.Attributes)
 	return n
 }

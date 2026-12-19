@@ -1,6 +1,7 @@
 package frontend
 
 import (
+	"slices"
 	"strings"
 	"sync"
 	"unicode/utf8"
@@ -187,6 +188,15 @@ func insertBreakpoints(l *lang.Lang, word *strings.Builder, wordstart node.Node,
 	cur := wordstart
 	chars, at := 0, 0
 	var before, split node.Node
+	// The line after a break starts with the glyphs after the Disc shaped
+	// anew. That goes after all points of the word are in: the glyphs
+	// shaped anew end at the next Disc.
+	var discs []*node.Disc
+	defer func() {
+		for _, d := range discs {
+			shapeLineStartAgain(d)
+		}
+	}()
 	for _, step := range l.Hyphenate(str) {
 		at += step
 		for cur != nil && chars < at {
@@ -203,13 +213,15 @@ func insertBreakpoints(l *lang.Lang, word *strings.Builder, wordstart node.Node,
 			// The point is inside the ligature before: a Disc sets it
 			// apart if the word breaks there, once for each ligature.
 			if g, ok := before.(*node.Glyph); ok && before != split {
-				splitLigature(g, glyphChars(g)-(chars-at), fnt)
+				if d := splitLigature(g, glyphChars(g)-(chars-at), fnt); d != nil {
+					discs = append(discs, d)
+				}
 				split = before
 			}
 			continue
 		}
 		if g, ok := before.(*node.Glyph); ok && before != split {
-			insertDiscAfter(g, fnt)
+			discs = append(discs, insertDiscAfter(g, fnt))
 			continue
 		}
 		// A point right after a ligature that a Disc sets apart: that
@@ -220,6 +232,7 @@ func insertBreakpoints(l *lang.Lang, word *strings.Builder, wordstart node.Node,
 		disc := node.NewDisc()
 		disc.Pre = newHyphen(fnt, before)
 		node.InsertBefore(wordstart, cur, disc)
+		discs = append(discs, disc)
 	}
 }
 
@@ -231,14 +244,14 @@ func insertBreakpoints(l *lang.Lang, word *strings.Builder, wordstart node.Node,
 // them, and the kern to the next glyph goes (bag#109). Without the hyphen
 // in g's font, and in right to left text, which the shaper returns in
 // visual order, g stays and only its kerns go.
-func insertDiscAfter(g *node.Glyph, fnt *font.Font) {
+func insertDiscAfter(g *node.Glyph, fnt *font.Font) *node.Disc {
 	kerns := 0
 	for n := g.Next(); n != nil && n.Type() == node.TypeKern; n = n.Next() {
 		kerns++
 	}
 	if disc := discReplacing(g, kerns); disc != nil {
 		node.InsertBefore(g.Prev(), g, disc)
-		return
+		return disc
 	}
 	disc := node.NewDisc()
 	disc.SetBidiLevel(g.BidiLevel())
@@ -251,16 +264,23 @@ func insertDiscAfter(g *node.Glyph, fnt *font.Font) {
 		at = g.Next()
 	}
 	node.InsertAfter(at, at, disc)
+	return disc
 }
 
 // discReplacing returns the Disc that goes before g for a break after g and
 // replaces g and the kerns after it, or nil when g is right to left, starts
-// the list or the hyphen cannot be shaped with g, see insertDiscAfter.
+// the list or the hyphen cannot be shaped with g, see insertDiscAfter. When
+// the shaper flags g as depending on the glyphs before it, they are shaped
+// along as context (wordBefore).
 func discReplacing(g *node.Glyph, kerns int) *node.Disc {
 	if g.BidiLevel()%2 != 0 || g.Prev() == nil {
 		return nil
 	}
-	pre := hyphenated(g, g.Components)
+	var before string
+	if g.UnsafeToBreak {
+		before = wordBefore(g)
+	}
+	pre := hyphenated(g, before, g.Components)
 	if pre == nil {
 		return nil
 	}
@@ -271,11 +291,155 @@ func discReplacing(g *node.Glyph, kerns int) *node.Disc {
 	return disc
 }
 
+// sameRun reports whether a and b were shaped in one run: same font,
+// shaping, scale and direction.
+func sameRun(a, b *node.Glyph) bool {
+	return a.Font == b.Font && a.Shaping == b.Shaping &&
+		a.HorizontalScale == b.HorizontalScale && a.BidiLevel() == b.BidiLevel()
+}
+
+// wordBefore returns the characters of the glyphs before g in its run, back
+// to the start of the word: the text the shaper saw before g. A Disc in
+// between is passed, the glyphs it replaces are still in the list.
+func wordBefore(g *node.Glyph) string {
+	var parts []string
+walk:
+	for p := g.Prev(); p != nil; p = p.Prev() {
+		switch v := p.(type) {
+		case *node.Kern, *node.Disc:
+		case *node.Glyph:
+			if v.Components == "" || !sameRun(v, g) {
+				break walk
+			}
+			parts = append(parts, v.Components)
+		default:
+			break walk
+		}
+	}
+	slices.Reverse(parts)
+	return strings.Join(parts, "")
+}
+
+// wordAfter returns the characters of the glyphs after g in its run, up to
+// the end of the word, see wordBefore.
+func wordAfter(g *node.Glyph) string {
+	var b strings.Builder
+walk:
+	for n := g.Next(); n != nil; n = n.Next() {
+		switch v := n.(type) {
+		case *node.Kern, *node.Disc:
+		case *node.Glyph:
+			if v.Components == "" || !sameRun(v, g) {
+				break walk
+			}
+			b.WriteString(v.Components)
+		default:
+			break walk
+		}
+	}
+	return b.String()
+}
+
+// shapeLineStartAgain makes the line after a break at d start as if the
+// text started there, as HarfBuzz, browsers and TeX set it: the glyphs after
+// the nodes d replaces, up to the first one that is safe to break before,
+// are shaped anew, with the rest of the word as context, and become Post
+// (after the rest of a ligature d sets apart). Nothing changes when the
+// first glyph is safe to break before or shaping anew gives the same
+// glyphs. Right to left text is left as it is.
+func shapeLineStartAgain(d *node.Disc) {
+	if d == nil || d.BidiLevel()%2 != 0 {
+		return
+	}
+	var h node.Node = d.Next()
+	for i := 0; i < d.ReplaceCount && h != nil; i++ {
+		h = h.Next()
+	}
+	first, ok := h.(*node.Glyph)
+	if !ok || !first.UnsafeToBreak || first.Font == nil {
+		return
+	}
+	var text strings.Builder
+	var old, pending []node.Node
+	last := first
+segment:
+	for n := node.Node(first); n != nil; n = n.Next() {
+		switch v := n.(type) {
+		case *node.Kern:
+			pending = append(pending, v)
+		case *node.Glyph:
+			if !sameRun(v, first) || (v != first && !v.UnsafeToBreak) {
+				break segment
+			}
+			if v.Components == "" {
+				return
+			}
+			old = append(old, pending...)
+			old = append(old, v)
+			pending = pending[:0]
+			text.WriteString(v.Components)
+			last = v
+		default:
+			break segment
+		}
+	}
+	template := first
+	var postText strings.Builder
+	for n := d.Post; n != nil; n = n.Next() {
+		if g, ok := n.(*node.Glyph); ok {
+			if postText.Len() == 0 {
+				template = g
+			}
+			postText.WriteString(g.Components)
+		}
+	}
+	postText.WriteString(text.String())
+	// The rest of the word is shaped along as context and left out.
+	post := keepChars(shapeLike(template, postText.String()+wordAfter(last), false), utf8.RuneCountInString(postText.String()))
+	if !allGlyphsKnown(post) {
+		return
+	}
+	if d.Post == nil && sameGlyphs(post, old) {
+		return
+	}
+	d.Post = post
+	d.ReplaceCount += len(old)
+}
+
+// sameGlyphs reports whether list has the glyphs and kerns of nodes, by
+// glyph, width and kern.
+func sameGlyphs(list node.Node, nodes []node.Node) bool {
+	i := 0
+	for n := list; n != nil; n, i = n.Next(), i+1 {
+		if i >= len(nodes) {
+			return false
+		}
+		switch v := n.(type) {
+		case *node.Glyph:
+			o, ok := nodes[i].(*node.Glyph)
+			if !ok || o.Codepoint != v.Codepoint || o.Width != v.Width {
+				return false
+			}
+		case *node.Kern:
+			o, ok := nodes[i].(*node.Kern)
+			if !ok || o.Kern != v.Kern {
+				return false
+			}
+		default:
+			return false
+		}
+	}
+	return i == len(nodes)
+}
+
 // hyphenated returns the glyphs of text followed by the hyphen of g's run,
 // shaped together in the font of g the way its run was, so the font kerns
-// the last glyph against the hyphen. It is nil when the run has no hyphen,
-// text is empty or the font has no glyph for it or the hyphen.
-func hyphenated(g *node.Glyph, text string) node.Node {
+// the last glyph against the hyphen. before is the text in front of text
+// that the shaper needs as context, such as the capitals that make calt
+// choose a capital ß; its glyphs are shaped along and left out. It is nil
+// when the run has no hyphen, text is empty, the font has no glyph for it
+// or the hyphen, or a glyph spans before and text.
+func hyphenated(g *node.Glyph, before, text string) node.Node {
 	if g.Font == nil || text == "" {
 		return nil
 	}
@@ -286,10 +450,54 @@ func hyphenated(g *node.Glyph, text string) node.Node {
 	if hyphen == "" {
 		return nil
 	}
-	if shaped := shapeLike(g, text+hyphen, false); allGlyphsKnown(shaped) {
+	shaped := shapeLike(g, before+text+hyphen, false)
+	if before != "" {
+		shaped = dropChars(shaped, utf8.RuneCountInString(before))
+	}
+	if allGlyphsKnown(shaped) {
 		return shaped
 	}
 	return nil
+}
+
+// dropChars returns list without the glyphs of its first n characters and
+// the kerns after them, nil when a glyph sets characters on both sides.
+func dropChars(list node.Node, n int) node.Node {
+	chars, cur := 0, list
+	for cur != nil && chars < n {
+		if g, ok := cur.(*node.Glyph); ok {
+			chars += glyphChars(g)
+		}
+		cur = cur.Next()
+	}
+	if chars != n {
+		return nil
+	}
+	for cur != nil && cur.Type() == node.TypeKern {
+		cur = cur.Next()
+	}
+	if cur != nil {
+		cur.SetPrev(nil)
+	}
+	return cur
+}
+
+// keepChars returns the glyphs of the first n characters of list and the
+// kerns between them, nil when a glyph sets characters on both sides.
+func keepChars(list node.Node, n int) node.Node {
+	chars := 0
+	var last node.Node
+	for cur := list; cur != nil && chars < n; cur = cur.Next() {
+		if g, ok := cur.(*node.Glyph); ok {
+			chars += glyphChars(g)
+			last = cur
+		}
+	}
+	if chars != n || last == nil {
+		return nil
+	}
+	last.SetNext(nil)
+	return list
 }
 
 // newHyphen is the list of glyphs that ends a line after the glyph before: the
@@ -341,18 +549,24 @@ func allGlyphsKnown(list node.Node) bool {
 // those characters and a hyphen, the next one starts with the rest, and g is
 // dropped. Without a break g stays. Both parts are shaped anew the way g's
 // run was, so they can be ligatures of their own.
-func splitLigature(g *node.Glyph, k int, fnt *font.Font) {
+func splitLigature(g *node.Glyph, k int, fnt *font.Font) *node.Disc {
 	// A Disc before the first node of the list would need a new head.
 	if g.Prev() == nil || g.Font == nil {
-		return
+		return nil
 	}
 	r := []rune(g.Components)
+	// The glyphs before g that g depends on are shaped along with its first
+	// part, see discReplacing.
+	var before string
+	if g.UnsafeToBreak {
+		before = wordBefore(g)
+	}
 	// Pre is followed by the hyphen, so it takes the letter spacing after
 	// its last glyph. After Post the letter spacing of g follows in the
 	// list.
 	// Pre and the hyphen are shaped together, so the font kerns them
 	// (bag#109).
-	pre := hyphenated(g, string(r[:k]))
+	pre := hyphenated(g, before, string(r[:k]))
 	if pre == nil {
 		pre = shapeLike(g, string(r[:k]), true)
 		if tail := node.Tail(pre); tail != nil {
@@ -364,7 +578,7 @@ func splitLigature(g *node.Glyph, k int, fnt *font.Font) {
 	}
 	post := shapeLike(g, string(r[k:]), false)
 	if pre == nil || post == nil {
-		return
+		return nil
 	}
 	disc := node.NewDisc()
 	disc.Pre = pre
@@ -372,6 +586,7 @@ func splitLigature(g *node.Glyph, k int, fnt *font.Font) {
 	disc.ReplaceCount = 1
 	disc.SetBidiLevel(g.BidiLevel())
 	node.InsertBefore(g.Prev(), g, disc)
+	return disc
 }
 
 // shapeLike shapes text in the font of g with the features, variations and
@@ -404,6 +619,7 @@ func shapeLike(g *node.Glyph, text string, spaceAfter bool) node.Node {
 		n.Height = a.Height
 		n.Depth = a.Depth
 		n.XOffset = scaled(a.XOffset)
+		n.UnsafeToBreak = a.UnsafeToBreak
 		add(n)
 		last := i == len(atoms)-1
 		if a.Kernafter != 0 && !last {
