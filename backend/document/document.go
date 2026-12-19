@@ -1800,7 +1800,9 @@ func (oc *objectContext) outputVRule(v *node.Rule, posX, posY bag.ScaledPoint, u
 // tag or artifact asks for.
 func (oc *objectContext) outputHListChild(x, top bag.ScaledPoint, v *node.VList) {
 	oc.gotoTextMode(ScopePage)
-	oc.paintGroup(v, func() { oc.outputHListChildList(x, top, v) })
+	oc.paintGroup(v, func() {
+		oc.paintWidget(v, x+v.ShiftX, top, func() { oc.outputHListChildList(x, top, v) })
+	})
 }
 
 // outputHListChildList outputs v, a VList in a line, see outputHListChild.
@@ -2133,7 +2135,9 @@ func (oc *objectContext) outputVerticalItems(x, y bag.ScaledPoint, vlist *node.V
 // with its top at top. It opens the marked-content sequence v's tag or
 // artifact asks for.
 func (oc *objectContext) outputVListChild(x, top bag.ScaledPoint, v *node.VList) {
-	oc.paintGroup(v, func() { oc.outputVListChildList(x, top, v) })
+	oc.paintGroup(v, func() {
+		oc.paintWidget(v, x+v.ShiftX, top+v.Shift, func() { oc.outputVListChildList(x, top, v) })
+	})
 }
 
 // outputVListChildList outputs v, a VList in a VList, see outputVListChild.
@@ -2498,7 +2502,7 @@ func (p *Page) Shipout() {
 		// the entire output in a single BDC/EMC.
 		// For container VLists without a tag (e.g. from htmlbag),
 		// let outputVerticalItems handle per-child tagging.
-		oc.paintGroup(vlist, func() {
+		paint := func() {
 			if oc.inArtifact {
 				if oc.artifactType != "" {
 					oc.writef("/Artifact <</Type /%s>> BDC\n", oc.artifactType)
@@ -2526,7 +2530,8 @@ func (p *Page) Shipout() {
 			oc.tag, oc.inArtifact = nil, false
 			oc.run, oc.pending = nil, nil
 			oc.endScope(scope)
-		})
+		}
+		oc.paintGroup(vlist, func() { oc.paintWidget(vlist, x, y, paint) })
 		collect(oc)
 		if oc.p.document.DumpOutput {
 			p.outputDebug.Items = append(p.outputDebug.Items, oc.outputDebug)
@@ -3172,6 +3177,10 @@ type PDFDocument struct {
 	// that the format without transparency has been reported for them.
 	groupFormCounter int
 	warnedOpacity    bool
+	// widgets are the form fields painted so far, formFieldsDropped tells that
+	// the format without form fields has been reported for them.
+	widgets           []placedWidget
+	formFieldsDropped bool
 	// warnedGlyphTransparency tells that the warning about a palette with
 	// alpha in a format without transparency went out.
 	warnedGlyphTransparency bool
@@ -3660,6 +3669,9 @@ func (d *PDFDocument) Finish() error {
 	d.PDFWriter.Catalog = pdf.Dict{}
 
 	d.writeLinkActions()
+	if err = d.writeFormFields(); err != nil {
+		return err
+	}
 
 	// Automatically create root structure element for PDF/UA if not set.
 	// PDF/UA-2 requires the Document element to carry the PDF 2.0 standard
