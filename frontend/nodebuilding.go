@@ -2758,6 +2758,15 @@ func (fe *Document) buildNodelistFromString(ts TypesettingSettings, str string, 
 		glyphScale = hscale
 	}
 	var lastglue node.Node
+	// The Discs of soft hyphens, and the ligatures a soft hyphen is inside
+	// of, see softHyphenAtoms. After the loop the ligatures get their Disc
+	// and the lines after the Discs are shaped anew.
+	var softHyphenDiscs []*node.Disc
+	type softHyphenLigature struct {
+		g *node.Glyph
+		k int // characters of g before the soft hyphen
+	}
+	var softHyphenLigatures []softHyphenLigature
 	// When a CSS prioritised font-family list resolves to two or more
 	// families, or the family is a composite face of several sources
 	// (@font-face rules with unicode-range), the input is segmented along
@@ -3000,6 +3009,7 @@ func (fe *Document) buildNodelistFromString(ts TypesettingSettings, str string, 
 				if g, ok := before.(*node.Glyph); ok {
 					if disc := discReplacing(g, kerns); disc != nil {
 						head = node.InsertBefore(head, g, disc)
+						softHyphenDiscs = append(softHyphenDiscs, disc)
 						lastglue = nil
 						continue
 					}
@@ -3012,6 +3022,7 @@ func (fe *Document) buildNodelistFromString(ts TypesettingSettings, str string, 
 				disc.Pre = newHyphen(fnt, run)
 				head = node.InsertAfter(head, cur, disc)
 				cur = disc
+				softHyphenDiscs = append(softHyphenDiscs, disc)
 				lastglue = nil
 			}
 		} else {
@@ -3020,6 +3031,15 @@ func (fe *Document) buildNodelistFromString(ts TypesettingSettings, str string, 
 			n.UnsafeToBreak = r.UnsafeToBreak
 			n.Codepoint = r.Codepoint
 			n.Components = r.Components
+			// A soft hyphen inside a ligature: the glyph sets the
+			// characters around it, the ligature is split if the line
+			// breaks there.
+			if at := strings.Index(r.Components, "\u00ad"); at >= 0 {
+				n.Components = strings.ReplaceAll(r.Components, "\u00ad", "")
+				if k := utf8.RuneCountInString(r.Components[:at]); hyphensMode != "none" && k > 0 {
+					softHyphenLigatures = append(softHyphenLigatures, softHyphenLigature{n, k})
+				}
+			}
 			n.Font = atomFnt
 			n.Shaping = atomShapings[i]
 			n.Width = scaled(r.Advance)
@@ -3078,6 +3098,16 @@ func (fe *Document) buildNodelistFromString(ts TypesettingSettings, str string, 
 				break
 			}
 		}
+	}
+	for _, l := range softHyphenLigatures {
+		if l.g.BidiLevel()%2 == 0 {
+			if d := splitLigature(l.g, l.k, fnt); d != nil {
+				softHyphenDiscs = append(softHyphenDiscs, d)
+			}
+		}
+	}
+	for _, d := range softHyphenDiscs {
+		shapeLineStartAgain(d)
 	}
 	if col != nil {
 		stop := node.NewStartStop()

@@ -231,13 +231,18 @@ func detectParagraphDirection(te *Text) Direction {
 // as a paragraph of its own with the direction paragraphDir.
 //
 // str is cut into runs of one level, and each run is shaped in the direction
-// of its level. Soft hyphen and zero width space cut runs as well. The shaper
-// is configured to drop default-ignorables from the buffer (font.ShapeDir
-// sets BufferFlagRemoveDefaultIgnorables), so U+00AD and U+200B never reach
-// the atom loop on their own; a sentinel atom (Components is the character,
-// IsSpace=false) takes their place. The atom loop in BuildNodelistFromString
-// turns a soft hyphen into a discretionary break (or drops it for `hyphens:
-// none`) and a zero width space into a break opportunity without width.
+// of its level. A zero width space cuts runs as well. The shaper is
+// configured to drop default-ignorables from the buffer (font.ShapeDir sets
+// BufferFlagRemoveDefaultIgnorables), so U+00AD and U+200B never reach the
+// atom loop on their own; a sentinel atom (Components is the character,
+// IsSpace=false) takes their place. A soft hyphen stays in its run, as in
+// HarfBuzz, which skips it: the glyphs around it keep their kern, context
+// and ligatures. The shaper puts its character into the glyph before it,
+// and softHyphenAtoms moves it into a sentinel after that glyph; inside a
+// ligature it stays, see BuildNodelistFromString. The atom loop in
+// BuildNodelistFromString turns a soft hyphen into a discretionary break
+// (or drops it for `hyphens: none`) and a zero width space into a break
+// opportunity without width.
 func shapeWithBidi(fnt *font.Font, str string, features []ot.Feature, paragraphDir Direction, levels []uint8) ([]font.Atom, []uint8) {
 	if str == "" {
 		return nil, nil
@@ -254,7 +259,7 @@ func shapeWithBidi(fnt *font.Font, str string, features []ot.Feature, paragraphD
 		if end <= start {
 			return
 		}
-		runAtoms := shapeLevelRun(fnt, str[start:end], features, runLevel)
+		runAtoms := softHyphenAtoms(shapeLevelRun(fnt, str[start:end], features, runLevel))
 		atoms = append(atoms, runAtoms...)
 		for range runAtoms {
 			atomLevels = append(atomLevels, runLevel)
@@ -264,7 +269,7 @@ func shapeWithBidi(fnt *font.Font, str string, features []ot.Feature, paragraphD
 	for i, r := range str {
 		lvl := levels[ri]
 		ri++
-		if r == '­' || r == '​' {
+		if r == '​' {
 			flush(i)
 			atoms = append(atoms, font.Atom{Components: string(r)})
 			atomLevels = append(atomLevels, lvl)
@@ -281,6 +286,30 @@ func shapeWithBidi(fnt *font.Font, str string, features []ot.Feature, paragraphD
 	}
 	flush(len(str))
 	return atoms, atomLevels
+}
+
+// softHyphenAtoms gives the soft hyphen at the end of an atom's characters
+// a sentinel atom of its own after the atom. A soft hyphen inside the
+// characters of a ligature stays there.
+func softHyphenAtoms(atoms []font.Atom) []font.Atom {
+	var out []font.Atom
+	for i, a := range atoms {
+		if !strings.HasSuffix(a.Components, "\u00ad") || a.Components == "\u00ad" {
+			if out != nil {
+				out = append(out, a)
+			}
+			continue
+		}
+		if out == nil {
+			out = append(make([]font.Atom, 0, len(atoms)+1), atoms[:i]...)
+		}
+		a.Components = strings.TrimRight(a.Components, "\u00ad")
+		out = append(out, a, font.Atom{Components: "\u00ad"})
+	}
+	if out == nil {
+		return atoms
+	}
+	return out
 }
 
 // shapeLevelRun shapes s, a run of one bidi level, in the direction of the
