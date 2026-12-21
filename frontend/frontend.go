@@ -137,14 +137,6 @@ func (fe *Document) Finish() error {
 	for col := range fe.usedSpotcolors {
 		fe.Doc.Spotcolors = append(fe.Doc.Spotcolors, col)
 	}
-	if len(fe.usedSpotcolors) > 0 {
-		if fe.Doc.ColorProfile == nil {
-			_, err := fe.Doc.LoadDefaultColorprofile()
-			if err != nil {
-				return err
-			}
-		}
-	}
 	return fe.Doc.Finish()
 }
 

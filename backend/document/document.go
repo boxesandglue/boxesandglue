@@ -3706,19 +3706,31 @@ func (d *PDFDocument) Finish() error {
 		if err = cp.Save(); err != nil {
 			return err
 		}
-		for _, col := range d.Spotcolors {
-			sep := pdf.Separation{}
-			sep.ICCProfile = cp.ObjectNumber
-			sep.C = col.C
-			sep.M = col.M
-			sep.Y = col.Y
-			sep.K = col.K
-			sep.Name = col.Basecolor
-			sep.ID = fmt.Sprintf("/CS%d", col.SpotcolorID)
+	}
 
-			sep.Obj = d.writeSeparation(col.Basecolor, pdf.Array{"/ICCBased", cp.ObjectNumber}, sep.C, sep.M, sep.Y, sep.K)
-			d.PDFWriter.Colorspaces = append(d.PDFWriter.Colorspaces, &sep)
-		}
+	// The tint transform of a Separation gives CMYK values, so its alternate
+	// is the CMYK profile if the document has one (PDF/A, PDF/X or loaded by
+	// the user) and DeviceCMYK otherwise. A plain PDF with a spot color does
+	// not get a 1.8 MB profile only for the alternate (bag#112).
+	var cmykAlternate any = "/DeviceCMYK"
+	var cmykProfile pdf.Objectnumber
+	if cp != nil && d.ColorProfile.Colors == 4 {
+		cmykProfile = cp.ObjectNumber
+		cmykAlternate = pdf.Array{"/ICCBased", cmykProfile}
+	}
+
+	for _, col := range d.Spotcolors {
+		sep := pdf.Separation{}
+		sep.ICCProfile = cmykProfile
+		sep.C = col.C
+		sep.M = col.M
+		sep.Y = col.Y
+		sep.K = col.K
+		sep.Name = col.Basecolor
+		sep.ID = fmt.Sprintf("/CS%d", col.SpotcolorID)
+
+		sep.Obj = d.writeSeparation(col.Basecolor, cmykAlternate, sep.C, sep.M, sep.Y, sep.K)
+		d.PDFWriter.Colorspaces = append(d.PDFWriter.Colorspaces, &sep)
 	}
 
 	// PDF/A and PDF/X: beside a CMYK output intent, DeviceRGB needs a device
@@ -3743,14 +3755,10 @@ func (d *PDFDocument) Finish() error {
 	}
 
 	if d.cutmarksDrawn {
-		var alternate any = "/DeviceCMYK"
-		if cp != nil && d.ColorProfile.Colors == 4 {
-			alternate = pdf.Array{"/ICCBased", cp.ObjectNumber}
-		}
 		d.PDFWriter.Colorspaces = append(d.PDFWriter.Colorspaces, &pdf.Separation{
 			ID:   registrationColor,
 			Name: "All",
-			Obj:  d.writeSeparation("All", alternate, 1, 1, 1, 1),
+			Obj:  d.writeSeparation("All", cmykAlternate, 1, 1, 1, 1),
 		})
 	}
 

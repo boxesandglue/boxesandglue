@@ -300,6 +300,51 @@ func TestDefineSpotColor(t *testing.T) {
 	}
 }
 
+// A spot color in a plain PDF takes DeviceCMYK as its alternate and does not
+// pull in the 1.8 MB default profile (bag#112). PDF/X needs the profile for
+// its output intent anyway, there the Separation refers to it.
+func TestSpotColorAlternate(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		format    document.Format
+		wantICC   bool
+		maxLength int
+	}{
+		{"plain", document.FormatPDF, false, 50_000},
+		{"PDF/UA", document.FormatPDFUA, false, 50_000},
+		{"PDF/X-4", document.FormatPDFX4, true, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var buf bytes.Buffer
+			f, err := initDocument(&buf)
+			if err != nil {
+				t.Fatal(err)
+			}
+			f.Doc.Format = tc.format
+			f.DefineColor("brand", &color.Color{Space: color.ColorSpotcolor, Basecolor: "PANTONE 123 C", M: 0.23, Y: 1})
+			f.Doc.NewPage().Shipout()
+			if err = f.Finish(); err != nil {
+				t.Fatal(err)
+			}
+			out := buf.String()
+			i := strings.Index(out, "/Separation")
+			if i < 0 {
+				t.Fatal("no Separation color space in the PDF")
+			}
+			sep, _, _ := strings.Cut(out[i:], "<<")
+			if got := strings.Contains(sep, "/ICCBased"); got != tc.wantICC {
+				t.Errorf("ICCBased alternate = %t, want %t in %q", got, tc.wantICC, sep)
+			}
+			if !tc.wantICC && !strings.Contains(sep, "/DeviceCMYK") {
+				t.Errorf("Separation %q has no DeviceCMYK alternate", sep)
+			}
+			if tc.maxLength > 0 && buf.Len() > tc.maxLength {
+				t.Errorf("PDF has %d bytes, want at most %d", buf.Len(), tc.maxLength)
+			}
+		})
+	}
+}
+
 // captureWarnings collects what the logger reports while f runs.
 func captureWarnings(t *testing.T, f func()) string {
 	t.Helper()
