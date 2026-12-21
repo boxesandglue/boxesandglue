@@ -161,6 +161,29 @@ func (pb *paragraphBidi) take(n int) []uint8 {
 	return l
 }
 
+// position returns the index of the next rune, for edgeLevels.
+func (pb *paragraphBidi) position() int {
+	if pb == nil {
+		return 0
+	}
+	return pb.pos
+}
+
+// edgeLevels returns the levels of the first and the last of the runes from
+// to to-1, the text of an inline box. An empty box takes the level of the
+// rune after it, or of the one before it at the end of the paragraph. ok is
+// false when the levels are not known.
+func (pb *paragraphBidi) edgeLevels(from, to int) (first, last uint8, ok bool) {
+	if pb == nil || len(pb.levels) == 0 {
+		return 0, 0, false
+	}
+	if to > from {
+		return pb.levels[from], pb.levels[to-1], true
+	}
+	i := min(from, len(pb.levels)-1)
+	return pb.levels[i], pb.levels[i], true
+}
+
 // done reports whether Mknodes used exactly the levels of the collected
 // text.
 func (pb *paragraphBidi) done() bool {

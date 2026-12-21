@@ -1196,17 +1196,12 @@ func stripLeadingTrailingGlue(head, tail node.Node, keepTabs bool) (node.Node, n
 		g, ok := n.(*node.Glue)
 		return keepTabs && ok && g.Subtype == node.GlueTab
 	}
-	// The padding of an inline box is not white space, it stays.
-	isPadding := func(n node.Node) bool {
-		k, ok := n.(*node.Kern)
-		if !ok {
-			return false
-		}
-		origin, _ := k.Attributes["origin"].(string)
-		return origin == "padding left" || origin == "padding right"
-	}
-	// Strip leading Glue/Kern, stepping over StartStop nodes and padding
-	// kerns. Stop at a Penalty (protects NBSP) or any other content node.
+	// The margin and the padding of an inline box are not white space,
+	// they stay.
+	isPadding := isInlineEdge
+	// Strip leading Glue/Kern, stepping over StartStop nodes and the
+	// kerns of inline box edges. Stop at a Penalty (protects NBSP) or any
+	// other content node.
 leadingLoop:
 	for cur := head; cur != nil; {
 		if isTab(cur) {
@@ -3306,44 +3301,6 @@ func (fe *Document) mknodes(ts *Text, pb *paragraphBidi, top bool) (head node.No
 			}
 
 			if nl != nil {
-				// The padding of an inline box belongs to the run of the
-				// text at its edge, so the line reorder does not cut the
-				// run there.
-				var firstLevel, lastLevel uint8
-				if len(strLevels) > 0 {
-					firstLevel, lastLevel = strLevels[0], strLevels[len(strLevels)-1]
-				} else {
-					firstLevel, lastLevel = nl.BidiLevel(), node.Tail(nl).BidiLevel()
-				}
-				// Inline padding is rigid space without break opportunity —
-				// CSS does not allow a line break inside the padding of an
-				// inline box. A Kern fits both constraints (fixed advance,
-				// not a Knuth-Plass breakpoint); a Glue would be a break
-				// candidate and the linebreaker would happily wrap a
-				// trailing ")" onto the next line across the </code> font
-				// boundary (see preventBreakBeforeClosingPunctuation for
-				// the defense-in-depth pass that also catches stray
-				// Glue-based break opportunities from other sources).
-				if pl, ok := ts.Settings[SettingPaddingLeft]; ok {
-					paddingLeft := pl.(bag.ScaledPoint)
-					if paddingLeft > 0 {
-						k := node.NewKern()
-						k.Kern = paddingLeft
-						k.Attributes = node.H{"origin": "padding left"}
-						k.SetBidiLevel(firstLevel)
-						nl = node.InsertBefore(nl, nl, k)
-					}
-				}
-				if pr, ok := ts.Settings[SettingPaddingRight]; ok {
-					paddingRight := pr.(bag.ScaledPoint)
-					if paddingRight > 0 {
-						k := node.NewKern()
-						k.Kern = paddingRight
-						k.Attributes = node.H{"origin": "padding right"}
-						k.SetBidiLevel(lastLevel)
-						node.InsertAfter(nl, node.Tail(nl), k)
-					}
-				}
 				head = node.InsertAfter(head, tail, nl)
 				tail = node.Tail(nl)
 			}
@@ -3397,7 +3354,7 @@ func (fe *Document) mknodes(ts *Text, pb *paragraphBidi, top bool) (head node.No
 			}
 			// copy current settings to the child if not already set.
 			for k, v := range newSettings {
-				if _, found := t.Settings[k]; !found && !isParagraphIndentSetting(k) && k != SettingUnicodeBidi {
+				if _, found := t.Settings[k]; !found && !isParagraphIndentSetting(k) && !isInlineEdgeSetting(k) && k != SettingUnicodeBidi {
 					t.Settings[k] = v
 				}
 			}
@@ -3454,21 +3411,22 @@ func (fe *Document) mknodes(ts *Text, pb *paragraphBidi, top bool) (head node.No
 			// of markers is resolved after line breaking, once it is known
 			// which lines the child spans (see postLinebreakBackground).
 			// Inheritance above copied the parent's colour into a child
-			// without one, so such a child compares equal here.
+			// without one, so such a child compares equal here. inlineBox
+			// puts the markers in the list.
 			parentBG := fe.backgroundColorOf(newSettings[SettingBackgroundColor])
 			childBG := fe.backgroundColorOf(t.Settings[SettingBackgroundColor])
 			var bgStart *node.StartStop
 			if childBG != nil && !sameColor(childBG, parentBG) {
 				bgStart = fe.inlineBackgroundStart(t, childBG)
-				head = node.InsertAfter(head, tail, bgStart)
-				tail = bgStart
 			}
 
 			// The bidi control characters around the child are in the
 			// text of the paragraph only, see collectBidiText.
 			open, closing := bidiControls(t, DirectionLTR)
 			pb.take(utf8.RuneCountInString(open))
+			from := pb.position()
 			nl, end, err = fe.mknodes(t, pb, false)
+			to := pb.position()
 			pb.take(utf8.RuneCountInString(closing))
 			// Restore the settings consumed above so a later
 			// re-formatting of the same Text (table measurement passes)
@@ -3485,15 +3443,19 @@ func (fe *Document) mknodes(ts *Text, pb *paragraphBidi, top bool) (head node.No
 			if err != nil {
 				return nil, nil, err
 			}
-			if nl != nil {
-				head = node.InsertAfter(head, tail, nl)
-				tail = end
+			// The margin and the padding of the child go once around all
+			// of its content, not around each of its strings: they belong
+			// to the start of its first box and the end of its last one.
+			// Each takes the bidi level of the text at its edge, so the
+			// line reorder does not cut the run there.
+			firstLevel, lastLevel, ok := pb.edgeLevels(from, to)
+			if !ok && nl != nil {
+				firstLevel, lastLevel = nl.BidiLevel(), end.BidiLevel()
 			}
-
-			if bgStart != nil {
-				bgStop := inlineBackgroundStop(bgStart)
-				head = node.InsertAfter(head, tail, bgStop)
-				tail = bgStop
+			edgeStart, edgeEnd := inlineBoxEdges(t.Settings)
+			if bh, bt := inlineBox(nl, end, edgeStart, edgeEnd, bgStart, firstLevel, lastLevel); bh != nil {
+				head = node.InsertAfter(head, tail, bh)
+				tail = bt
 			}
 
 			if needsLangSwitch {
