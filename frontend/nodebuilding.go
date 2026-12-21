@@ -522,6 +522,13 @@ const (
 	// word space and how far a justified line may shrink and stretch it,
 	// as factors of the font's space width. Child texts inherit it.
 	SettingWordSpacingLimits
+	// SettingActualText (string) is the text the glyphs of a child Text
+	// stand for, when they show it transformed, in capitals for one. Text
+	// extraction reads it instead of the glyphs: the PDF gets it as the
+	// /ActualText of a marked-content span around them (ISO 32000-2
+	// §14.9.4). A child Text does not inherit it; on the Text Mknodes is
+	// called with it has no effect.
+	SettingActualText
 )
 
 // WordSpacing holds the minimum, natural and maximum width of a word space
@@ -833,6 +840,8 @@ func (st SettingType) String() string {
 		settingName = "SettingWordSpacing"
 	case SettingWordSpacingLimits:
 		settingName = "SettingWordSpacingLimits"
+	case SettingActualText:
+		settingName = "SettingActualText"
 	default:
 		settingName = fmt.Sprintf("%d", st)
 	}
@@ -2597,6 +2606,8 @@ func (fe *Document) buildNodelistFromString(ts TypesettingSettings, str string, 
 			}
 		case SettingSynthesizeStyle:
 			// read with the font lookup below
+		case SettingActualText:
+			// consumed by Mknodes, which marks the glyphs of the Text
 		case SettingHyphenPenalty, SettingLinebreakTolerance, SettingLinebreakEmergencyStretch, SettingHalfLeading, SettingItalicCorrection, SettingLineModel, SettingBreaker, SettingRecordLineTrims:
 			// consumed at the paragraph level (FormatParagraph); the glyph
 			// builder ignores them.
@@ -3354,7 +3365,7 @@ func (fe *Document) mknodes(ts *Text, pb *paragraphBidi, top bool) (head node.No
 			}
 			// copy current settings to the child if not already set.
 			for k, v := range newSettings {
-				if _, found := t.Settings[k]; !found && !isParagraphIndentSetting(k) && !isInlineEdgeSetting(k) && k != SettingUnicodeBidi {
+				if _, found := t.Settings[k]; !found && !isParagraphIndentSetting(k) && !isInlineEdgeSetting(k) && k != SettingActualText && k != SettingUnicodeBidi {
 					t.Settings[k] = v
 				}
 			}
@@ -3448,6 +3459,9 @@ func (fe *Document) mknodes(ts *Text, pb *paragraphBidi, top bool) (head node.No
 			// to the start of its first box and the end of its last one.
 			// Each takes the bidi level of the text at its edge, so the
 			// line reorder does not cut the run there.
+			if actual, ok := t.Settings[SettingActualText].(string); ok {
+				markActualText(nl, end, actual)
+			}
 			firstLevel, lastLevel, ok := pb.edgeLevels(from, to)
 			if !ok && nl != nil {
 				firstLevel, lastLevel = nl.BidiLevel(), end.BidiLevel()

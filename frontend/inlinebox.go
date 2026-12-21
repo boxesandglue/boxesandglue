@@ -2,6 +2,7 @@ package frontend
 
 import (
 	"github.com/boxesandglue/boxesandglue/backend/bag"
+	"github.com/boxesandglue/boxesandglue/backend/document"
 	"github.com/boxesandglue/boxesandglue/backend/node"
 )
 
@@ -110,4 +111,26 @@ func inlineBox(nl, end node.Node, start, stop inlineEdge, bgStart *node.StartSto
 	}
 	kern(stop.margin, stop.marginOrigin, lastLevel)
 	return head, tail
+}
+
+// markActualText marks the glyphs from nl to end, the content of a Text with
+// SettingActualText, as one span that stands for actual (see
+// document.AttrActualText). A span of a Text inside is replaced: the outer
+// text is what the glyphs stand for in the source.
+func markActualText(nl, end node.Node, actual string) {
+	if nl == nil {
+		return
+	}
+	span := &document.ActualText{Text: actual}
+	for n := nl; n != nil; n = n.Next() {
+		if g, ok := n.(*node.Glyph); ok {
+			if g.Attributes == nil {
+				g.Attributes = node.H{}
+			}
+			g.Attributes[document.AttrActualText] = span
+		}
+		if n == end {
+			break
+		}
+	}
 }

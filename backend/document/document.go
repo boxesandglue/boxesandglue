@@ -311,6 +311,7 @@ type objectContext struct {
 	pending           *StructureElement // the element whose sequence opens with the next content, see openRun
 	textRun           *StructureElement // the element of the glyphs being written, see switchTextRun
 	textRunParent     *StructureElement // the element switchTextRun interrupted for textRun
+	actualText        *ActualText       // the span the glyphs being written stand for, see switchActualText
 	artifactType      ArtifactType
 	outputDebug       *outputDebug
 	curOutputDebug    *outputDebug
@@ -348,6 +349,7 @@ func (oc *objectContext) emitBDC(se *StructureElement, mcid int) {
 // the ParentTree expects. Until the sequence closes, oc.run is
 // se.
 func (oc *objectContext) beginRun(se *StructureElement) int {
+	oc.closeActualText()
 	entry := mcidEntry{pageIndex: oc.p.pageIndex, seq: oc.p.document.nextReadingSeq()}
 	if g := oc.form; g != nil {
 		entry.mcid = g.nextMCID
@@ -386,6 +388,7 @@ func (oc *objectContext) flushRun() {
 // endRun closes the sequence of se, if it has been opened, on a line of its
 // own with nl; a pending one is dropped.
 func (oc *objectContext) endRun(se *StructureElement, nl bool) {
+	oc.closeActualText()
 	if oc.pending == se {
 		oc.pending = nil
 		return
@@ -409,6 +412,7 @@ func (oc *objectContext) endRun(se *StructureElement, nl bool) {
 // element whose sequence it closed or dropped, for resumeRun, or nil. In an
 // artifact it closes nothing.
 func (oc *objectContext) interruptRun() *StructureElement {
+	oc.closeActualText()
 	if oc.inArtifact {
 		return nil
 	}
@@ -450,6 +454,66 @@ func (oc *objectContext) textStructure(g *node.Glyph) *StructureElement {
 	}
 	se, _ := g.Attributes[AttrTextStructure].(*StructureElement)
 	return se
+}
+
+// AttrActualText is the attribute of a glyph that holds the *ActualText of
+// the span the glyph belongs to.
+const AttrActualText = "actualtext"
+
+// ActualText is the text a span of glyphs stands for, when they show it
+// transformed, in capitals for one. Text extraction reads it instead of the
+// glyphs (ISO 32000-2 §14.9.4).
+type ActualText struct {
+	// Text is what the glyphs stand for.
+	Text    string
+	written bool
+}
+
+// glyphActualText returns the span of g, see AttrActualText, or nil.
+func glyphActualText(g *node.Glyph) *ActualText {
+	if g.Attributes == nil {
+		return nil
+	}
+	at, _ := g.Attributes[AttrActualText].(*ActualText)
+	return at
+}
+
+// switchActualText makes want the span of the glyphs written next: it
+// closes the open one and opens a marked-content sequence with the
+// /ActualText of want. A span that a line break, a word space or a
+// structure element cut opens again with an empty /ActualText, so its text
+// is read once, at its start. The sequence opens inside the one of the
+// structure element, and closes before that one does.
+func (oc *objectContext) switchActualText(want *ActualText) {
+	if want == oc.actualText {
+		return
+	}
+	oc.closeActualText()
+	if want == nil {
+		return
+	}
+	text := want.Text
+	if want.written {
+		text = ""
+	}
+	want.written = true
+	oc.gotoTextMode(ScopePage)
+	oc.newline()
+	oc.writef("/Span <</ActualText %s>> BDC", pdf.Serialize(pdf.String(text)))
+	oc.newline()
+	oc.actualText = want
+}
+
+// closeActualText closes the sequence of switchActualText, if one is open.
+func (oc *objectContext) closeActualText() {
+	if oc.actualText == nil {
+		return
+	}
+	oc.actualText = nil
+	oc.gotoTextMode(ScopePage)
+	oc.newline()
+	// rawf: a sequence pending to open must not open inside this one.
+	oc.rawf("EMC\n")
 }
 
 // switchTextRun makes want the element of the glyphs written next. A glyph
@@ -1131,6 +1195,7 @@ func (oc *objectContext) outputHorizontalItems(x, y bag.ScaledPoint, hlist *node
 			if oc.p.document.Format.IsPDFUA() && !oc.inArtifact {
 				oc.switchTextRun(oc.textStructure(v))
 			}
+			oc.switchActualText(glyphActualText(v))
 			if oc.p.document.DumpOutput {
 				od = &outputDebug{
 					Name: "glyph",
@@ -1335,6 +1400,15 @@ func (oc *objectContext) outputHorizontalItems(x, y bag.ScaledPoint, hlist *node
 			sumX += bag.MultiplyFloat(v.Width, oc.text.expandFactor())
 			textRun = true
 		case *node.Glue:
+			if oc.actualText != nil {
+				// The word space is not part of the span: it closes
+				// here, and the glue still writes the space glyph the
+				// text before it is owed.
+				if textRun && oc.currentTmYValid {
+					spaceOwed, owedY = true, oc.currentTmY
+				}
+				oc.closeActualText()
+			}
 			owed := spaceOwed
 			textRun, spaceOwed = false, false
 			var od *outputDebug
@@ -1397,6 +1471,7 @@ func (oc *objectContext) outputHorizontalItems(x, y bag.ScaledPoint, hlist *node
 				sumX += v.Width
 			}
 		case *node.Rule:
+			oc.closeActualText()
 			textRun, spaceOwed, gapHasSpace = false, false, false
 			posX := x + sumX
 			posY := y
@@ -1413,6 +1488,7 @@ func (oc *objectContext) outputHorizontalItems(x, y bag.ScaledPoint, hlist *node
 			}
 			sumX += v.Width
 		case *node.Image:
+			oc.closeActualText()
 			textRun, spaceOwed, gapHasSpace = false, false, false
 			oc.gotoTextMode(ScopePage)
 			if v.Used {
@@ -1578,6 +1654,7 @@ func (oc *objectContext) outputHorizontalItems(x, y bag.ScaledPoint, hlist *node
 		case *node.HList:
 			// The box may be an inline formula with a marked-content
 			// sequence of its own, and it ends where its text ends.
+			oc.closeActualText()
 			textRun, spaceOwed, gapHasSpace = false, false, false
 			moveY := y + v.Shift
 			if hlist.VAlign == node.VAlignTop {
@@ -1655,6 +1732,7 @@ func (oc *objectContext) outputHorizontalItems(x, y bag.ScaledPoint, hlist *node
 			}
 			sumX += v.Width
 		case *node.VList:
+			oc.closeActualText()
 			textRun, spaceOwed, gapHasSpace = false, false, false
 			top := y + hlist.Height + v.Shift
 			if hlist.VAlign == node.VAlignTop {
@@ -1674,6 +1752,8 @@ func (oc *objectContext) outputHorizontalItems(x, y bag.ScaledPoint, hlist *node
 			bag.Logger.Warn(fmt.Sprintf("Shipout: unknown node %v", hItem))
 		}
 	}
+	// A span ends with its line; the next line opens it again.
+	oc.closeActualText()
 	if oc.p.document.DumpOutput {
 		oc.curOutputDebug = saveCurOutputDebug
 	}
