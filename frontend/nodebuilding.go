@@ -3257,6 +3257,15 @@ func (fe *Document) mknodes(ts *Text, pb *paragraphBidi, top bool) (head node.No
 	newSettings := ts.Settings
 	var nl, end node.Node
 	var hyperlinkStartNode *node.StartStop
+	// endLink ends the link hyperlinkStartNode started.
+	endLink := func() {
+		endHL := node.NewStartStop()
+		endHL.Action = node.ActionNone
+		endHL.StartNode = hyperlinkStartNode
+		hyperlinkStartNode = nil
+		head = node.InsertAfter(head, tail, endHL)
+		tail = endHL
+	}
 	var hyperlinkDest string
 
 	// Insert a destination anchor if SettingDest is set on this text block.
@@ -3297,12 +3306,7 @@ func (fe *Document) mknodes(ts *Text, pb *paragraphBidi, top bool) (head node.No
 		switch t := itm.(type) {
 		case string:
 			if hyperlinkStartNode != nil {
-				endHL := node.NewStartStop()
-				endHL.Action = node.ActionNone
-				endHL.StartNode = hyperlinkStartNode
-				hyperlinkStartNode = nil
-				node.InsertAfter(head, tail, endHL)
-				tail = endHL
+				endLink()
 			}
 
 			strLevels := pb.take(utf8.RuneCountInString(t))
@@ -3343,6 +3347,12 @@ func (fe *Document) mknodes(ts *Text, pb *paragraphBidi, top bool) (head node.No
 				}
 				continue
 			}
+			// A text without the link of the one before it ends the link.
+			if hyperlinkStartNode != nil {
+				if hlSetting, ok := t.Settings[SettingHyperlink]; !ok || hlSetting.(document.Hyperlink).URI != hyperlinkDest {
+					endLink()
+				}
+			}
 			if hyperlinkStartNode == nil {
 				// we are within a hyperlink, so lets remove all startstop
 				if hlSetting, ok := t.Settings[SettingHyperlink]; ok {
@@ -3355,12 +3365,6 @@ func (fe *Document) mknodes(ts *Text, pb *paragraphBidi, top bool) (head node.No
 					hyperlinkStartNode = startHL
 					head = node.InsertAfter(head, tail, startHL)
 					tail = startHL
-				}
-			} else {
-				if hlSetting, ok := t.Settings[SettingHyperlink]; ok && hlSetting.(document.Hyperlink).URI == hyperlinkDest {
-					// same destination
-				} else {
-					// probably no hyperlink, TODO: insert end startstop here?
 				}
 			}
 			// copy current settings to the child if not already set.
@@ -3489,6 +3493,10 @@ func (fe *Document) mknodes(ts *Text, pb *paragraphBidi, top bool) (head node.No
 				}
 			}
 		case node.Node:
+			// A node beside a link is not part of it: the link is a Text.
+			if hyperlinkStartNode != nil {
+				endLink()
+			}
 			// Insert a fresh copy, never the shared node object from
 			// te.Items. Table layout formats each cell's Text several times
 			// (min-width, max-width, build); reusing the identical node
@@ -3517,11 +3525,7 @@ func (fe *Document) mknodes(ts *Text, pb *paragraphBidi, top bool) (head node.No
 		}
 	}
 	if hyperlinkStartNode != nil {
-		endHL := node.NewStartStop()
-		endHL.Action = node.ActionNone
-		endHL.StartNode = hyperlinkStartNode
-		node.InsertAfter(head, tail, endHL)
-		tail = endHL
+		endLink()
 	}
 	pb.take(utf8.RuneCountInString(paragraphClosing))
 	return head, tail, nil
