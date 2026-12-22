@@ -16,11 +16,12 @@ type Hyperlink struct {
 }
 
 // addLink adds the link annotation of hyperlink with the given rectangle, in
-// PDF points, to the page.
+// PDF points, to the page. In a box with a Transform the annotation covers
+// the bounding box of the transformed rectangle.
 func (oc *objectContext) addLink(hyperlink *Hyperlink, rect [4]float64) {
 	d := oc.p.document
 	a := pdf.Annotation{
-		Rect:       rect,
+		Rect:       oc.pageRect(rect),
 		Subtype:    "Link",
 		Dictionary: d.linkDictionary(),
 	}

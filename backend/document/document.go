@@ -120,7 +120,8 @@ type deferredPaint struct {
 	artifactType ArtifactType
 	tag          *StructureElement // the structure element it sat in
 	inArtifact   bool
-	readingSlot  int // reading-order stamp of its place in the list
+	readingSlot  int     // reading-order stamp of its place in the list
+	ctm          *affine // the transformation of the boxes it sat in, see Transform
 }
 
 // ruleDeferral returns the deferral of rule v, which paint outputs.
@@ -321,6 +322,7 @@ type objectContext struct {
 	currentSlant      float64         // the shear the last Tm applied (font.Font.Slant)
 	textTransparency  float64         // Color.Transparency of the text color in effect
 	shiftX            bag.ScaledPoint
+	ctm               *affine // the transformation of the boxes around, nil for none, see Transform
 	textmode          TextScope
 	hasNewline        bool
 	inArtifact        bool
@@ -590,11 +592,11 @@ func (oc *objectContext) inlineTag(attrs node.H) *StructureElement {
 // the PDF 2.0 namespace of PDF/UA-2 the role is figure. The coordinates are
 // those the box is drawn in, with y growing upward, so the bottom lies ht
 // below the top.
-func setFigureBBox(se *StructureElement, x, top, wd, ht bag.ScaledPoint) {
+func (oc *objectContext) setFigureBBox(se *StructureElement, x, top, wd, ht bag.ScaledPoint) {
 	if !strings.EqualFold(se.Role, "Figure") {
 		return
 	}
-	se.BBox = [4]float64{x.ToPT(), (top - ht).ToPT(), (x + wd).ToPT(), top.ToPT()}
+	se.BBox = oc.pageRect([4]float64{x.ToPT(), (top - ht).ToPT(), (x + wd).ToPT(), top.ToPT()})
 	se.HasBBox = true
 }
 
@@ -1502,12 +1504,13 @@ func (oc *objectContext) outputHorizontalItems(x, y bag.ScaledPoint, hlist *node
 			// with a Figure of its own in a line of text gets a sequence of
 			// its own, as an inline formula does.
 			imgX := x + sumX
-			if tag := oc.inlineTag(v.Attributes); tag != nil {
-				setFigureBBox(tag, imgX, y+v.Height, v.Width, v.Height+v.Depth)
+			tag := oc.inlineTag(v.Attributes)
+			oc.paintTransformed(v.Attributes, imgX, y+v.Height, tag != nil, func() {
+				if tag != nil {
+					oc.setFigureBBox(tag, imgX, y+v.Height, v.Width, v.Height+v.Depth)
+				}
 				oc.paintImage(v, tag, func() { oc.write(drawImage(v, imgX, y-v.Depth)) })
-			} else {
-				oc.paintImage(v, nil, func() { oc.write(drawImage(v, imgX, y-v.Depth)) })
-			}
+			})
 			sumX += v.Width
 		case *node.StartStop:
 			posX := x + sumX
@@ -1563,10 +1566,11 @@ func (oc *objectContext) outputHorizontalItems(x, y bag.ScaledPoint, hlist *node
 				var destname string
 				switch t := v.Value.(type) {
 				case string:
+					destX, destY := oc.pagePoint(posX, y)
 					d := &pdf.NameDest{
 						Name:             pdf.String(t),
-						X:                posX.ToPT(),
-						Y:                y.ToPT(),
+						X:                destX,
+						Y:                destY,
 						PageObjectnumber: oc.pageObjectnumber,
 					}
 					destname = t
@@ -1575,11 +1579,12 @@ func (oc *objectContext) outputHorizontalItems(x, y bag.ScaledPoint, hlist *node
 					if oc.p.document.numDestinations == nil {
 						oc.p.document.numDestinations = make(map[int]NumDest)
 					}
+					destX, destY := oc.pagePoint(posX, y)
 					oc.p.document.numDestinations[t] = NumDest{
 						PageObjectnumber: oc.pageObjectnumber,
 						Num:              t,
-						X:                posX.ToPT(),
-						Y:                y.ToPT(),
+						X:                destX,
+						Y:                destY,
 					}
 					destname = fmt.Sprintf("numdest-%d", t)
 				}
@@ -1718,7 +1723,7 @@ func (oc *objectContext) outputHorizontalItems(x, y bag.ScaledPoint, hlist *node
 			// sequence around it and stands alone. In non-tagged output the
 			// box renders inline like any other.
 			if tag := oc.inlineTag(v.Attributes); tag != nil {
-				setFigureBBox(tag, x+sumX, moveY+v.Height, v.Width, v.Height+v.Depth)
+				oc.setFigureBBox(tag, x+sumX, moveY+v.Height, v.Width, v.Height+v.Depth)
 				oc.outputInline(tag, func() { oc.outputHorizontalItems(x+sumX, moveY, v) })
 				if needReset && oc.textmode < ScopePage {
 					oc.gotoTextMode(ScopePage)
@@ -1880,7 +1885,7 @@ func (oc *objectContext) outputVRule(v *node.Rule, posX, posY bag.ScaledPoint, u
 // tag or artifact asks for.
 func (oc *objectContext) outputHListChild(x, top bag.ScaledPoint, v *node.VList) {
 	oc.gotoTextMode(ScopePage)
-	oc.paintGroup(v, func() {
+	oc.paintBox(v, x+v.ShiftX, top, func() {
 		oc.paintWidget(v, x+v.ShiftX, top, func() { oc.outputHListChildList(x, top, v) })
 	})
 }
@@ -1933,7 +1938,7 @@ func (oc *objectContext) outputHListChildList(x, top bag.ScaledPoint, v *node.VL
 		// another, an image in a line of text, interrupts it.
 		interrupted = oc.interruptRun()
 		oc.openRun(childTag)
-		setFigureBBox(childTag, x+v.ShiftX, top, v.Width, v.Height+v.Depth)
+		oc.setFigureBBox(childTag, x+v.ShiftX, top, v.Width, v.Height+v.Depth)
 	}
 
 	savedTag := oc.tag
@@ -2056,10 +2061,12 @@ func (oc *objectContext) outputVerticalItems(x, y bag.ScaledPoint, vlist *node.V
 				oc.writef("q 0.2 w %s %s %s %s re S Q\n", x, y, v.Width, visualHt)
 			}
 			tag := oc.inlineTag(v.Attributes)
-			if tag != nil {
-				setFigureBBox(tag, x, y, v.Width, visualHt)
-			}
-			oc.paintImage(v, tag, func() { oc.write(drawImage(v, x, y-visualHt)) })
+			oc.paintTransformed(v.Attributes, x, y, tag != nil, func() {
+				if tag != nil {
+					oc.setFigureBBox(tag, x, y, v.Width, visualHt)
+				}
+				oc.paintImage(v, tag, func() { oc.write(drawImage(v, x, y-visualHt)) })
+			})
 		case *node.Glue:
 			if oc.p.document.DumpOutput {
 				if oc.p.document.DumpOutput {
@@ -2142,10 +2149,11 @@ func (oc *objectContext) outputVerticalItems(x, y bag.ScaledPoint, vlist *node.V
 				var destname string // for debugging only
 				switch t := v.Value.(type) {
 				case string:
+					destX, destY := oc.pagePoint(posX, y)
 					d := &pdf.NameDest{
 						Name:             pdf.String(t),
-						X:                posX.ToPT(),
-						Y:                y.ToPT(),
+						X:                destX,
+						Y:                destY,
 						PageObjectnumber: oc.pageObjectnumber,
 					}
 					destname = t
@@ -2154,11 +2162,12 @@ func (oc *objectContext) outputVerticalItems(x, y bag.ScaledPoint, vlist *node.V
 					if oc.p.document.numDestinations == nil {
 						oc.p.document.numDestinations = make(map[int]NumDest)
 					}
+					destX, destY := oc.pagePoint(posX, y)
 					oc.p.document.numDestinations[t] = NumDest{
 						PageObjectnumber: oc.pageObjectnumber,
 						Num:              t,
-						X:                posX.ToPT(),
-						Y:                y.ToPT(),
+						X:                destX,
+						Y:                destY,
 					}
 					destname = fmt.Sprintf("numdest-%d", t)
 				}
@@ -2215,7 +2224,7 @@ func (oc *objectContext) outputVerticalItems(x, y bag.ScaledPoint, vlist *node.V
 // with its top at top. It opens the marked-content sequence v's tag or
 // artifact asks for.
 func (oc *objectContext) outputVListChild(x, top bag.ScaledPoint, v *node.VList) {
-	oc.paintGroup(v, func() {
+	oc.paintBox(v, x+v.ShiftX, top+v.Shift, func() {
 		oc.paintWidget(v, x+v.ShiftX, top+v.Shift, func() { oc.outputVListChildList(x, top, v) })
 	})
 }
@@ -2269,7 +2278,7 @@ func (oc *objectContext) outputVListChildList(x, top bag.ScaledPoint, v *node.VL
 	case childTag != nil:
 		oc.gotoTextMode(ScopePage)
 		oc.openRun(childTag)
-		setFigureBBox(childTag, x+v.ShiftX, top, v.Width, v.Height+v.Depth)
+		oc.setFigureBBox(childTag, x+v.ShiftX, top, v.Width, v.Height+v.Depth)
 	}
 
 	savedTag := oc.tag
@@ -2324,6 +2333,7 @@ func hasOwnMarking(v *node.VList) bool {
 func (oc *objectContext) deferPaint(df deferredPaint) {
 	df.tag = oc.tag
 	df.inArtifact = oc.inArtifact
+	df.ctm = oc.ctm
 	df.readingSlot = oc.p.document.nextReadingSeq()
 	oc.p.deferred = append(oc.p.deferred, df)
 }
@@ -2376,6 +2386,13 @@ func (oc *objectContext) paintDeferred(df deferredPaint) {
 	oc.pending = nil
 	defer func() { oc.pending = savedPending }()
 
+	oc.paintDeferredTransformed(df, func() { oc.paintDeferredMarked(df) })
+	oc.run = nil
+}
+
+// paintDeferredMarked paints df in the marked-content sequence it needs, see
+// paintDeferred.
+func (oc *objectContext) paintDeferredMarked(df deferredPaint) {
 	wrap := false
 	if !df.ownMarking {
 		switch {
@@ -2401,7 +2418,6 @@ func (oc *objectContext) paintDeferred(df deferredPaint) {
 		oc.newline()
 		oc.rawf("EMC\n")
 	}
-	oc.run = nil
 }
 
 func (oc objectContext) debugAt(x, y bag.ScaledPoint, text string) {
@@ -2591,7 +2607,7 @@ func (p *Page) Shipout() {
 				}
 			} else if oc.tag != nil {
 				oc.openRun(oc.tag)
-				setFigureBBox(oc.tag, x, y, vlist.Width, vlist.Height+vlist.Depth)
+				oc.setFigureBBox(oc.tag, x, y, vlist.Width, vlist.Height+vlist.Depth)
 			}
 
 			scope := oc.startScope(vlist)
@@ -2611,7 +2627,7 @@ func (p *Page) Shipout() {
 			oc.run, oc.pending = nil, nil
 			oc.endScope(scope)
 		}
-		oc.paintGroup(vlist, func() { oc.paintWidget(vlist, x, y, paint) })
+		oc.paintBox(vlist, x, y, func() { oc.paintWidget(vlist, x, y, paint) })
 		collect(oc)
 		if oc.p.document.DumpOutput {
 			p.outputDebug.Items = append(p.outputDebug.Items, oc.outputDebug)

@@ -247,7 +247,7 @@ func (oc *objectContext) paintWidget(v *node.VList, x, top bag.ScaledPoint, pain
 
 	a := pdf.Annotation{
 		Subtype: "Widget",
-		Rect:    [4]float64{x.ToPT(), (top - ht).ToPT(), (x + v.Width).ToPT(), top.ToPT()},
+		Rect:    oc.pageRect([4]float64{x.ToPT(), (top - ht).ToPT(), (x + v.Width).ToPT(), top.ToPT()}),
 		Dictionary: pdf.Dict{
 			"F": 4, // print
 			"P": oc.pageObjectnumber,
@@ -262,9 +262,13 @@ func (oc *objectContext) paintWidget(v *node.VList, x, top bag.ScaledPoint, pain
 	} else {
 		a.Objectnumber = d.PDFWriter.NextObject()
 	}
+	// In a box with a Transform the viewer fits the appearance, turned by
+	// its /Matrix, into the bounding box the rectangle has on the page.
+	setAppearanceMatrix(content, oc.currentCTM())
 	switch {
 	case w.Field.Type.button():
 		off := oc.paintForm(bbox, nil, func() {})
+		setAppearanceMatrix(off, oc.currentCTM())
 		states := fmt.Sprintf("<< %s %s /Off %s >>", nameString(w.State), content.ObjectNumber().Ref(), off.ObjectNumber().Ref())
 		ap := pdf.Dict{"N": states}
 		// /D is the look while the mouse button is down, here the same. macOS
