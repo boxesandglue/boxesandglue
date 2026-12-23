@@ -5,7 +5,14 @@ import (
 
 	pdf "github.com/boxesandglue/baseline-pdf"
 	"github.com/boxesandglue/boxesandglue/backend/bag"
+	"github.com/boxesandglue/boxesandglue/backend/node"
 )
+
+// AttrLinkContinued is the attribute of a hyperlink start node that continues
+// the link of an earlier start node with the same Hyperlink, on the next line
+// of a paragraph for example. Its annotation joins the Link structure element
+// of the earlier part instead of getting one of its own.
+const AttrLinkContinued = "link-continued"
 
 // A Hyperlink represents a clickable thing in the PDF.
 type Hyperlink struct {
@@ -13,6 +20,19 @@ type Hyperlink struct {
 	Local     string
 	startposX bag.ScaledPoint
 	startposY bag.ScaledPoint
+	// se is the Link structure element (PDF/UA) of the parts of the link so
+	// far.
+	se *StructureElement
+}
+
+// startLink records the start position of a link part. A part that does not
+// continue the link before it gets a structure element of its own.
+func startLink(hyperlink *Hyperlink, start *node.StartStop, x, y bag.ScaledPoint) {
+	hyperlink.startposX = x
+	hyperlink.startposY = y
+	if cont, _ := start.Attributes[AttrLinkContinued].(bool); !cont {
+		hyperlink.se = nil
+	}
 }
 
 // addLink adds the link annotation of hyperlink with the given rectangle, in
@@ -37,7 +57,14 @@ func (oc *objectContext) addLink(hyperlink *Hyperlink, rect [4]float64) {
 			contents = hyperlink.Local
 		}
 		a.Dictionary["Contents"] = pdf.Serialize(pdf.String(contents))
-		oc.attachAnnotation(&a, &StructureElement{Role: "Link"})
+		if hyperlink.se != nil {
+			// Another part of the same link, on the next line say: one
+			// Link element holds the annotations of all parts.
+			oc.attachAnnotationTo(&a, hyperlink.se)
+		} else {
+			hyperlink.se = &StructureElement{Role: "Link"}
+			oc.attachAnnotation(&a, hyperlink.se)
+		}
 	}
 	oc.p.Annotations = append(oc.p.Annotations, a)
 }
@@ -48,7 +75,6 @@ func (oc *objectContext) addLink(hyperlink *Hyperlink, rect [4]float64) {
 // the way back to se through the ParentTree.
 func (oc *objectContext) attachAnnotation(a *pdf.Annotation, se *StructureElement) {
 	d := oc.p.document
-	a.Objectnumber = d.PDFWriter.NextObject()
 	// An annotation inside a text run of its own is part of it.
 	if oc.textRun != nil {
 		oc.textRun.AddChild(se)
@@ -57,6 +83,14 @@ func (oc *objectContext) attachAnnotation(a *pdf.Annotation, se *StructureElemen
 	} else if d.RootStructureElement != nil {
 		d.RootStructureElement.AddChild(se)
 	}
+	oc.attachAnnotationTo(a, se)
+}
+
+// attachAnnotationTo makes the annotation a content of se, a structure element
+// that has its place in the tree already.
+func (oc *objectContext) attachAnnotationTo(a *pdf.Annotation, se *StructureElement) {
+	d := oc.p.document
+	a.Objectnumber = d.PDFWriter.NextObject()
 	sp := d.newPDFStructureObject()
 	sp.pageObjnum = oc.pageObjectnumber
 	sp.pageIndex = oc.p.pageIndex

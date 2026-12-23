@@ -1394,6 +1394,8 @@ func (fe *Document) breakPrepared(te *Text, prep *paragraphPrep) (*node.VList, *
 	for _, inf := range info {
 		pi.Widths = append(pi.Widths, inf.Width)
 	}
+	// A link that runs over a line end gets a pair of its own per line.
+	splitLinksAtLineEnds(vlist)
 	// UAX#9 L1 (trailing-whitespace reset) and L2-L4 (visual reorder) per
 	// line. Pure-LTR paragraphs are handled by the helper as a fast no-op.
 	bidiReorderVList(vlist, prep.paragraphLevel)
@@ -1589,6 +1591,7 @@ func (fe *Document) FormatParagraphTail(te *Text, steps []ParagraphTailStep, hsi
 	start := order[startIdx]
 	start.SetPrev(nil)
 	vlist, _ := node.Linebreak(start, prep.ls)
+	splitLinksAtLineEnds(vlist)
 	bidiReorderVList(vlist, prep.paragraphLevel)
 	for _, cb := range fe.postLinebreakCallback {
 		vlist = cb(vlist)
@@ -3296,6 +3299,42 @@ func (fe *Document) Mknodes(ts *Text) (head node.Node, tail node.Node, err error
 	return head, tail, err
 }
 
+// holdsDest reports whether the node list l or a list in it holds a
+// destination called name.
+func holdsDest(l node.Node, name any) bool {
+	for n := l; n != nil; n = n.Next() {
+		switch v := n.(type) {
+		case *node.StartStop:
+			if v.Action == node.ActionDest && sameDest(v.Value, name) {
+				return true
+			}
+		case *node.HList:
+			if holdsDest(v.List, name) {
+				return true
+			}
+		case *node.VList:
+			if holdsDest(v.List, name) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// sameDest reports whether a and b name the same destination, a string or a
+// number.
+func sameDest(a, b any) bool {
+	switch x := a.(type) {
+	case string:
+		y, ok := b.(string)
+		return ok && x == y
+	case int:
+		y, ok := b.(int)
+		return ok && x == y
+	}
+	return false
+}
+
 // mknodes builds the nodes of ts, see Mknodes. pb holds the bidi levels of
 // the paragraph ts belongs to; every item takes the levels of its runes.
 // top is true for the Text Mknodes is called with.
@@ -3322,13 +3361,17 @@ func (fe *Document) mknodes(ts *Text, pb *paragraphBidi, top bool) (head node.No
 
 	// Insert a destination anchor if SettingDest is set on this text block.
 	// The strings below must not repeat it, so they get a copy of the
-	// settings without the destination.
+	// settings without the destination. A prepended list marker that holds
+	// the destination already, built with the settings of its item, keeps
+	// the only one: the destination stays where the item visibly begins.
 	if destName, ok := ts.Settings[SettingDest]; ok {
-		destStart := node.NewStartStop()
-		destStart.Action = node.ActionDest
-		destStart.Value = destName
-		head = node.InsertAfter(head, tail, destStart)
-		tail = destStart
+		if prep, ok := ts.Settings[SettingPrepend].(node.Node); !ok || !holdsDest(prep, destName) {
+			destStart := node.NewStartStop()
+			destStart.Action = node.ActionDest
+			destStart.Value = destName
+			head = node.InsertAfter(head, tail, destStart)
+			tail = destStart
+		}
 		newSettings = maps.Clone(ts.Settings)
 		delete(newSettings, SettingDest)
 	}

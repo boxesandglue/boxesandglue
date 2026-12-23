@@ -3,6 +3,8 @@ package frontend
 import (
 	"sort"
 
+	"github.com/boxesandglue/boxesandglue/backend/document"
+
 	"github.com/boxesandglue/boxesandglue/backend/node"
 )
 
@@ -180,6 +182,10 @@ func (bm *bidiMarkers) reorderLine(line *node.HList) {
 			s := p.start
 			if !p.startHere || vpos[p.from] < r[0] || vpos[p.from] > r[1] {
 				s = p.start.Copy().(*node.StartStop)
+				if s.Action == node.ActionHyperlink {
+					// One Link structure element for all parts.
+					s.Attributes = setAttribute(s.Attributes, document.AttrLinkContinued, true)
+				}
 			}
 			e := p.stop
 			if !p.stopHere || vpos[p.to-1] < r[0] || vpos[p.to-1] > r[1] {

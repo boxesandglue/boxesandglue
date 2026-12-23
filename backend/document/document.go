@@ -1542,8 +1542,7 @@ func (oc *objectContext) outputHorizontalItems(x, y bag.ScaledPoint, hlist *node
 				}
 				hyperlink := startNode.Value.(*Hyperlink)
 				if isStartNode {
-					hyperlink.startposX = posX
-					hyperlink.startposY = posY
+					startLink(hyperlink, startNode, posX, posY)
 				} else {
 					// startposY/posY are baseline coordinates. The link area
 					// hangs below the baseline by the line's depth and
@@ -2132,8 +2131,7 @@ func (oc *objectContext) outputVerticalItems(x, y bag.ScaledPoint, vlist *node.V
 				}
 				hyperlink := startNode.Value.(*Hyperlink)
 				if isStartNode {
-					hyperlink.startposX = posX
-					hyperlink.startposY = posY
+					startLink(hyperlink, startNode, posX, posY)
 				} else {
 					rectHT := posY - hyperlink.startposY + vlist.Height + vlist.Depth
 					rectWD := posX - hyperlink.startposX
@@ -2426,6 +2424,9 @@ func (oc objectContext) debugAt(x, y bag.ScaledPoint, text string) {
 	}
 	oc.gotoTextMode(ScopeText)
 	f0 := oc.p.document.Faces[0]
+	// The label uses the face, so the page (or the XObject) lists it among
+	// its resources, also when no text of the page is set in it.
+	oc.usedFaces[f0] = true
 	oc.writef(" q %s 8 Tf 0 0 1 rg ", f0.InternalName())
 	oc.moveto(x, y)
 	oc.writef("[<")
