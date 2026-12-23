@@ -38,17 +38,23 @@ type Table struct {
 	BorderRightColor        *color.Color
 	BorderBottomColor       *color.Color
 	BorderLeftColor         *color.Color
-	columnWidths            []bag.ScaledPoint
-	rowHeights              []bag.ScaledPoint
-	cellMatrix              matrix
-	MaxWidth                bag.ScaledPoint
-	FontSize                bag.ScaledPoint
-	Leading                 bag.ScaledPoint
-	nCol                    int
-	nRow                    int
-	Stretch                 bool
-	HeaderRows              int // number of initial rows that are header rows (from <thead>)
-	FooterRows              int // number of trailing rows that are footer rows (from <tfoot>)
+	// BorderTopStyle and friends are the styles of the table's own
+	// border, see TableCell.BorderTopStyle.
+	BorderTopStyle    BorderStyle
+	BorderRightStyle  BorderStyle
+	BorderBottomStyle BorderStyle
+	BorderLeftStyle   BorderStyle
+	columnWidths      []bag.ScaledPoint
+	rowHeights        []bag.ScaledPoint
+	cellMatrix        matrix
+	MaxWidth          bag.ScaledPoint
+	FontSize          bag.ScaledPoint
+	Leading           bag.ScaledPoint
+	nCol              int
+	nRow              int
+	Stretch           bool
+	HeaderRows        int // number of initial rows that are header rows (from <thead>)
+	FooterRows        int // number of trailing rows that are footer rows (from <tfoot>)
 }
 
 // BorderModel is the value of SettingBorderCollapse and Table.BorderModel:
@@ -110,6 +116,13 @@ type TableCell struct {
 	BorderBottomColor *color.Color
 	BorderLeftColor   *color.Color
 	BorderRightColor  *color.Color
+	// BorderTopStyle and friends draw a border dashed or dotted. The width
+	// alone decides whether a cell has a border: the zero value, like
+	// BorderStyleSolid, draws a solid one.
+	BorderTopStyle    BorderStyle
+	BorderBottomStyle BorderStyle
+	BorderLeftStyle   BorderStyle
+	BorderRightStyle  BorderStyle
 	row               *TableRow
 	vlist             *node.VList
 	Contents          []any
@@ -535,7 +548,15 @@ func (cell *TableCell) build() (*node.VList, error) {
 			r.Post = pdfdraw.New().Restore().String()
 		}
 		r.Attributes = node.H{"origin": "left rule"}
-		if reach := cell.leftSeamReach; reach > 0 && !r.Hide {
+		if cell.BorderLeftStyle.Stroked() && !r.Hide {
+			// The line runs down the middle of the whole seam, which
+			// reaches into the cell before.
+			reach := cell.leftSeamReach
+			x := (r.Width - reach) / 2
+			r.Hide = true
+			r.Pre = StrokeBorder(cell.BorderLeftStyle, *cell.BorderLeftColor, r.Width+reach, x, r.Height, x, -r.Depth)
+			r.Post = ""
+		} else if reach := cell.leftSeamReach; reach > 0 && !r.Hide {
 			// The cell before draws its half underneath; this draws the
 			// whole line on top of it, over the cell before's background.
 			r.Hide = true
@@ -574,6 +595,20 @@ func (cell *TableCell) build() (*node.VList, error) {
 			r.Post = pdfdraw.New().Restore().String()
 		}
 		r.Attributes = node.H{"origin": "right rule"}
+		if cell.BorderRightStyle.Stroked() && !r.Hide {
+			// A line of dashes or dots is drawn in one piece: by the cells
+			// after the seam when they draw all of it, else here.
+			covered := len(cell.nextCell) > 0
+			for _, nc := range cell.nextCell {
+				covered = covered && nc.leftSeamReach > 0
+			}
+			x := r.Width / 2
+			r.Hide = true
+			r.Pre, r.Post = "", ""
+			if !covered {
+				r.Pre = StrokeBorder(cell.BorderRightStyle, *cell.BorderRightColor, r.Width, x, r.Height, x, -r.Depth)
+			}
+		}
 		paintBorderLast(r)
 		head = node.InsertAfter(head, node.Tail(head), r)
 	}
@@ -595,6 +630,12 @@ func (cell *TableCell) build() (*node.VList, error) {
 			r.Post = pdfdraw.New().Restore().String()
 		}
 		r.Attributes = node.H{"origin": "top rule"}
+		if cell.BorderTopStyle.Stroked() && !r.Hide {
+			y := r.Height / 2
+			r.Hide = true
+			r.Pre = StrokeBorder(cell.BorderTopStyle, *cell.BorderTopColor, r.Height, 0, y, r.Width, y)
+			r.Post = ""
+		}
 		paintBorderLast(r)
 		head = node.InsertBefore(head, head, r)
 	}
@@ -612,6 +653,12 @@ func (cell *TableCell) build() (*node.VList, error) {
 			r.Post = pdfdraw.New().Restore().String()
 		}
 		r.Attributes = node.H{"origin": "bottom rule"}
+		if cell.BorderBottomStyle.Stroked() && !r.Hide {
+			y := r.Height / 2
+			r.Hide = true
+			r.Pre = StrokeBorder(cell.BorderBottomStyle, *cell.BorderBottomColor, r.Height, 0, y, r.Width, y)
+			r.Post = ""
+		}
 		paintBorderLast(r)
 		head = node.InsertAfter(head, node.Tail(head), r)
 	}
@@ -1030,21 +1077,25 @@ func (tbl *Table) analyzeTable() {
 				cell.BorderLeftWidth = tbl.BorderLeftWidth
 				cell.calculatedBorderLeftWidth = tbl.BorderLeftWidth
 				cell.BorderLeftColor = tbl.BorderLeftColor
+				cell.BorderLeftStyle = tbl.BorderLeftStyle
 			}
 			if cell.colStart+cell.ExtraColspan == tbl.nCol-1 && tbl.BorderRightWidth > cell.BorderRightWidth {
 				cell.BorderRightWidth = tbl.BorderRightWidth
 				cell.calculatedBorderRightWidth = tbl.BorderRightWidth
 				cell.BorderRightColor = tbl.BorderRightColor
+				cell.BorderRightStyle = tbl.BorderRightStyle
 			}
 			if cell.rowStart == 0 && tbl.BorderTopWidth > cell.BorderTopWidth {
 				cell.BorderTopWidth = tbl.BorderTopWidth
 				cell.calculatedBorderTopWidth = tbl.BorderTopWidth
 				cell.BorderTopColor = tbl.BorderTopColor
+				cell.BorderTopStyle = tbl.BorderTopStyle
 			}
 			if cell.rowStart+cell.ExtraRowspan == tbl.nRow-1 && tbl.BorderBottomWidth > cell.BorderBottomWidth {
 				cell.BorderBottomWidth = tbl.BorderBottomWidth
 				cell.calculatedBorderBottomWidth = tbl.BorderBottomWidth
 				cell.BorderBottomColor = tbl.BorderBottomColor
+				cell.BorderBottomStyle = tbl.BorderBottomStyle
 			}
 		}
 	}
@@ -1074,18 +1125,22 @@ func (tbl *Table) analyzeTable() {
 			if len(cell.nextCell) > 0 {
 				want := cell.BorderRightWidth
 				col := cell.BorderRightColor
+				sty := cell.BorderRightStyle
 				for _, nc := range cell.nextCell {
 					if nc.BorderLeftWidth > want {
 						want = nc.BorderLeftWidth
 						col = nc.BorderLeftColor
+						sty = nc.BorderLeftStyle
 					}
 				}
 				half := want / 2
 				cell.calculatedBorderRightWidth = want - half
 				cell.BorderRightColor = col
+				cell.BorderRightStyle = sty
 				for _, nc := range cell.nextCell {
 					nc.calculatedBorderLeftWidth = half
 					nc.BorderLeftColor = col
+					nc.BorderLeftStyle = sty
 					s := seam{want, colorKey(col)}
 					if prev, seen := leftSeams[nc]; !seen {
 						leftSeams[nc] = s
@@ -1098,14 +1153,17 @@ func (tbl *Table) analyzeTable() {
 			if len(cell.nextRow) > 0 {
 				want := cell.BorderBottomWidth
 				col := cell.BorderBottomColor
+				sty := cell.BorderBottomStyle
 				for _, nr := range cell.nextRow {
 					if nr.BorderTopWidth > want {
 						want = nr.BorderTopWidth
 						col = nr.BorderTopColor
+						sty = nr.BorderTopStyle
 					}
 				}
 				cell.calculatedBorderBottomWidth = want
 				cell.BorderBottomColor = col
+				cell.BorderBottomStyle = sty
 				for _, nr := range cell.nextRow {
 					nr.calculatedBorderTopWidth = 0
 				}

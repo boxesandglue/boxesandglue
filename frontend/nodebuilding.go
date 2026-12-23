@@ -200,6 +200,10 @@ const (
 	BorderStyleNone BorderStyle = iota
 	// BorderStyleSolid is a solid line
 	BorderStyleSolid
+	// BorderStyleDashed is a line of dashes, see StrokeBorder.
+	BorderStyleDashed
+	// BorderStyleDotted is a line of round dots, see StrokeBorder.
+	BorderStyleDotted
 )
 
 const (
