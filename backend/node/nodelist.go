@@ -49,8 +49,8 @@ type LinebreakSettings struct {
 	// stretch, as in \RaggedRightRightskip 0pt plus 2em of LaTeX's
 	// ragged2e, sets them ragged too, but a short line counts as loose, so
 	// the line breaker evens out the edge and hyphenates where that helps.
-	// Such a line is never infeasible for being short: its ratio counts as
-	// at most Tolerance. Finite stretch on the paragraph's last line is
+	// Such a line is never infeasible for being short, its badness grows
+	// with the room it leaves, past Tolerance too. Finite stretch on the paragraph's last line is
 	// outweighed by the fil glue of AppendLineEndAfter; for a centered or
 	// right aligned paragraph set LastLineStartGlue and LastLineEndGlue
 	// with infinite stretch. IndentRight is added to its width. It must not
@@ -58,8 +58,8 @@ type LinebreakSettings struct {
 	LineEndGlue *Glue
 	// LineStartGlue is put at the left end of every line, TeX's \leftskip.
 	// Stretch of order fil or higher sets the lines ragged left, finite
-	// stretch as described at LineEndGlue. Indent is added to its width. It must not be nil; the default is a glue of zero
-	// width.
+	// stretch as described at LineEndGlue. Indent is added to its width.
+	// It must not be nil; the default is a glue of zero width.
 	LineStartGlue *Glue
 	// LastLineStartGlue and LastLineEndGlue, when both are set, replace
 	// LineStartGlue and LineEndGlue on the line that ends the paragraph and

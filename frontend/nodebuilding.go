@@ -424,7 +424,9 @@ const (
 	// infinite stretch as in TeX's \raggedright. The last line of the
 	// paragraph and a line before a forced break keep infinite stretch, the
 	// spaces of the paragraph neither stretch nor shrink. A justified
-	// paragraph ignores it. Typical values are 1–3em of the font size.
+	// paragraph ignores it, and so does one whose last line is justified
+	// (SettingHAlignLast): that line needs the stretch of the spaces.
+	// Typical values are 1–3em of the font size.
 	SettingRaggedStretch
 	// SettingHalfLeading selects the leading model for a paragraph (bool).
 	// When true, the leading (line height minus the line's natural
@@ -1959,6 +1961,11 @@ func (fe *Document) linebreakSettings(te *Text, p *Options) *node.LinebreakSetti
 		ls.TabStops = fe.nodeTabStops(te, stops, p.hsize)
 	}
 	ragged, _ := te.Settings[SettingRaggedStretch].(bag.ScaledPoint)
+	if p.LastAlignment == HAlignJustified {
+		// The justified last line stretches the spaces, which finite edge
+		// stretch takes away (setRigidSpaces).
+		ragged = 0
+	}
 	ls.LineStartGlue, ls.LineEndGlue = alignmentGlues(p.Alignment, ragged)
 	if p.LastAlignment != HAlignDefault {
 		ls.LastLineStartGlue, ls.LastLineEndGlue = alignmentGlues(p.LastAlignment, 0)

@@ -242,7 +242,7 @@ func TestRaggedRightWithHyphenation(t *testing.T) {
 // (ragged2e) a line far shorter than the measure is still feasible, as it is
 // with fil stretch. "a" before a word that fills the measure alone leaves the
 // first line 100pt short with 10pt of stretch, a ratio of 10, past the
-// default Tolerance 4: it counts as Tolerance instead of making the line an
+// default Tolerance 4: the line is still taken as it is, not as an
 // emergency.
 func TestRaggedFiniteStretchShortLine(t *testing.T) {
 	const charWidth = bag.ScaledPoint(6 * bag.Factor)
@@ -272,8 +272,42 @@ func TestRaggedFiniteStretchShortLine(t *testing.T) {
 		if bp.Emergency {
 			t.Errorf("line %d is an emergency line (r %.2f)", bp.Line, bp.R)
 		}
-		if bp.R > settings.Tolerance {
-			t.Errorf("line %d: r %.2f past Tolerance %.0f", bp.Line, bp.R, settings.Tolerance)
+	}
+}
+
+// TestRaggedFiniteStretchSmallerHole: with finite edge stretch, a line far
+// past Tolerance still costs more the shorter it is. Words of 10, 40, 55, 45,
+// 50 and 20pt with rigid 5pt spaces on a 100pt measure and 10pt of edge
+// stretch break either as 10 | 40 55 | 45 50 | 20, with one hole of 90pt
+// (r 9), or as 10 40 | 55 | 45 50 | 20, with two of 45pt (r 4.5). Counted at
+// no more than Tolerance, two loose lines cost twice as much as one, and the
+// paragraph got the hole of 90pt.
+func TestRaggedFiniteStretchSmallerHole(t *testing.T) {
+	var head, cur Node
+	for i, w := range []int{10, 40, 55, 45, 50, 20} {
+		if i > 0 {
+			sp := NewGlue()
+			sp.Width = 5 * bag.Factor
+			head = InsertAfter(head, cur, sp)
+			cur = sp
 		}
+		head, cur = glyphRun(head, cur, "x", bag.ScaledPoint(w)*bag.Factor)
+	}
+	head, _ = AppendLineEndAfter(head, cur)
+
+	settings := NewLinebreakSettings()
+	le := NewGlue()
+	le.Stretch = 10 * bag.Factor
+	le.Subtype = GlueLineEnd
+	settings.LineEndGlue = le
+	settings.HSize = 100 * bag.Factor
+	settings.LineHeight = 12 * bag.Factor
+
+	_, bps := Linebreak(head, settings)
+	if len(bps) != 4 {
+		t.Fatalf("%d lines, want 4", len(bps))
+	}
+	if got, want := bps[0].Width, bag.ScaledPoint(55*bag.Factor); got != want {
+		t.Errorf("first line %s wide, want %s (10 40 | 55 | 45 50 | 20)", got, want)
 	}
 }

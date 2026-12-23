@@ -216,15 +216,11 @@ func (lb *linebreaker) computeAdjustmentRatio(n Node, a *Breakpoint) (r float64,
 			// Finite stretch in the edge glues (ragged2e's
 			// \RaggedRightRightskip 0pt plus 2em) counts as the
 			// line's own: a short line becomes loose, so a hyphen
-			// that fills it can pay off. A ragged line is never
-			// infeasible for being short, its ratio counts as at
-			// most Tolerance.
+			// that fills it can pay off. feasible and
+			// calculateDemerits treat such a line apart.
 			y := lb.sumY - from.sumY + sumExpand + lb.emergencyStretch + lb.edgeStretch
 			if y > 0 {
 				r = float64(maxwd-thisLineWidth) / float64(y)
-				if lb.edgeStretch > 0 && r > lb.settings.Tolerance {
-					r = lb.settings.Tolerance
-				}
 			} else {
 				r = positiveInf
 			}
@@ -367,8 +363,29 @@ func (lb *linebreaker) removeActiveNode(active *Breakpoint) {
 // takes a line whose badness is at most \tolerance, and badness grows with
 // |r| either way, so the line may stretch by at most Tolerance and shrink by
 // at most Tolerance, never past its shrinkability (TeX: The Program §851).
+//
+// A line whose edge glue has finite stretch (ragged2e) is never infeasible
+// for being short: a short line before a word that does not fit on it would
+// otherwise leave no feasible break but an overfull one. Its badness keeps
+// growing past Tolerance instead (raggedBadness).
 func (lb *linebreaker) feasible(r float64) bool {
+	if r > lb.settings.Tolerance && lb.edgeStretch > 0 {
+		return true
+	}
 	return -min(1, lb.settings.Tolerance) <= r && r <= lb.settings.Tolerance
+}
+
+// maxRaggedBadness bounds raggedBadness, so that the squared demerits of
+// a paragraph of many lines stay far from overflowing.
+const maxRaggedBadness = 1000000
+
+// raggedBadness is the badness of a stretched line whose edge glue has
+// finite stretch. Unlike ratioBadness it does not stop at 10000 (r of about
+// 4.6): a hole of 20em has to cost more than one of 10em, or the line
+// breaker sees no difference between them and may put the larger one
+// anywhere in the paragraph.
+func raggedBadness(r float64) int {
+	return int(min(math.Round(100*math.Pow(r, 3)), maxRaggedBadness))
 }
 
 func calculateFitnessClass(r float64) int {
@@ -408,7 +425,10 @@ func (lb *linebreaker) calculateDemerits(active *Breakpoint, r float64, n Node) 
 	// Program §859): the line penalty plus the badness, squared, and the
 	// square of the break's penalty.
 	curpenalty, curflagged := lb.breakPenalty(n)
-	if d := lb.settings.LinePenalty + ratioBadness(r); abs(d) >= 10000 {
+	if lb.edgeStretch > 0 && r > 0 {
+		d := lb.settings.LinePenalty + raggedBadness(r)
+		demerits = d * d
+	} else if d := lb.settings.LinePenalty + ratioBadness(r); abs(d) >= 10000 {
 		demerits = 100000000
 	} else {
 		demerits = d * d
