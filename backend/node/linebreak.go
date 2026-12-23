@@ -99,6 +99,9 @@ type linebreaker struct {
 	emergencyStretch bag.ScaledPoint
 	// emergency is set once the pass sets an emergency line.
 	emergency bool
+	// edgeStretch and edgeShrink are the finite stretch and shrink of the
+	// settings' LineStartGlue and LineEndGlue, which every line gets.
+	edgeStretch, edgeShrink bag.ScaledPoint
 	// easyLine is the first row from which every row has the same measure.
 	// Breakpoints from there on are one class, whatever their line number,
 	// as TeX's easy_line makes them (TeX: The Program §848).
@@ -113,6 +116,7 @@ func newLinebreaker(settings *LinebreakSettings) *linebreaker {
 			indentRowSpan(settings.IndentRightRows, settings.IndentRightSteps),
 		),
 	}
+	lb.edgeStretch, lb.edgeShrink = settings.edgeStretchShrink()
 	return lb
 }
 
@@ -209,16 +213,25 @@ func (lb *linebreaker) computeAdjustmentRatio(n Node, a *Breakpoint) (r float64,
 		if hasFilStretch {
 			r = 0
 		} else {
-			y := lb.sumY - from.sumY + sumExpand + lb.emergencyStretch
+			// Finite stretch in the edge glues (ragged2e's
+			// \RaggedRightRightskip 0pt plus 2em) counts as the
+			// line's own: a short line becomes loose, so a hyphen
+			// that fills it can pay off. A ragged line is never
+			// infeasible for being short, its ratio counts as at
+			// most Tolerance.
+			y := lb.sumY - from.sumY + sumExpand + lb.emergencyStretch + lb.edgeStretch
 			if y > 0 {
 				r = float64(maxwd-thisLineWidth) / float64(y)
+				if lb.edgeStretch > 0 && r > lb.settings.Tolerance {
+					r = lb.settings.Tolerance
+				}
 			} else {
 				r = positiveInf
 			}
 		}
 	} else if maxwd < thisLineWidth {
 		// needs to shrink
-		z := lb.sumZ - from.sumZ + sumExpand
+		z := lb.sumZ - from.sumZ + sumExpand + lb.edgeShrink
 		if z > 0 {
 			r = float64(maxwd-thisLineWidth) / float64(z)
 		} else {
@@ -1111,6 +1124,26 @@ func lineskipOrigin(g *Glue, origin string) *Glue {
 		g.Attributes = H{"origin": origin}
 	}
 	return g
+}
+
+// edgeStretchShrink returns the finite stretch and shrink of LineStartGlue
+// and LineEndGlue together. Stretch of order fil or higher is not finite and
+// handled as alignment filler in computeAdjustmentRatio.
+func (ls *LinebreakSettings) edgeStretchShrink() (stretch, shrink bag.ScaledPoint) {
+	add := func(g *Glue) {
+		if g == nil {
+			return
+		}
+		if g.StretchOrder == StretchNormal {
+			stretch += g.Stretch
+		}
+		if g.ShrinkOrder == StretchNormal {
+			shrink += g.Shrink
+		}
+	}
+	add(ls.LineStartGlue)
+	add(ls.LineEndGlue)
+	return stretch, shrink
 }
 
 // setsLastLine reports whether the line from start to end takes

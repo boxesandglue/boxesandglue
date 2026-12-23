@@ -415,6 +415,17 @@ const (
 	// loose. Default 0 disables it. Typical values are 1–3em of the body
 	// font size.
 	SettingLinebreakEmergencyStretch
+	// SettingRaggedStretch (bag.ScaledPoint) is the stretch of the glue
+	// that fills a ragged line (text aligned left, right or centered), as
+	// \RaggedRightRightskip 0pt plus 2em of LaTeX's ragged2e: a centered
+	// line gets half of it on each side. The glue then fills a short line
+	// only reluctantly, so the line breaker evens out the right edge and
+	// hyphenates where that helps, which it never does with the default 0,
+	// infinite stretch as in TeX's \raggedright. The last line of the
+	// paragraph and a line before a forced break keep infinite stretch, the
+	// spaces of the paragraph neither stretch nor shrink. A justified
+	// paragraph ignores it. Typical values are 1–3em of the font size.
+	SettingRaggedStretch
 	// SettingHalfLeading selects the leading model for a paragraph (bool).
 	// When true, the leading (line height minus the line's natural
 	// Height+Depth) is distributed into each line box, half above and half
@@ -818,6 +829,8 @@ func (st SettingType) String() string {
 		settingName = "SettingLinebreakTolerance"
 	case SettingLinebreakEmergencyStretch:
 		settingName = "SettingLinebreakEmergencyStretch"
+	case SettingRaggedStretch:
+		settingName = "SettingRaggedStretch"
 	case SettingHalfLeading:
 		settingName = "SettingHalfLeading"
 	case SettingItalicCorrection:
@@ -1681,16 +1694,29 @@ func (fe *Document) prepareParagraph(te *Text, hsize bag.ScaledPoint, opts ...Ty
 }
 
 // setRigidSpaces sets a ragged paragraph at its natural width, as plain TeX's
-// \raggedright sets rigid spaces: its interword glue keeps its stretch but
-// loses its shrink, and its glyphs are not condensed. CSS Text 3 §6.1 lets
-// only justified text be stretched or shrunk.
+// \raggedright sets rigid spaces: its interword glue loses its shrink, and its
+// glyphs are not condensed. CSS Text 3 §6.1 lets only justified text be
+// stretched or shrunk. The stretch goes too when the edge glue that fills the
+// line has finite stretch (SettingRaggedStretch); infinite stretch there
+// leaves none to the spaces anyway.
 func setRigidSpaces(hlist node.Node, ls *node.LinebreakSettings) {
 	ls.FontExpansion = 0
+	finite := isFiniteFill(ls.LineStartGlue) || isFiniteFill(ls.LineEndGlue)
 	for n := hlist; n != nil; n = n.Next() {
-		if g, ok := n.(*node.Glue); ok && g.Subtype == node.GlueDefault && g.ShrinkOrder == node.StretchNormal {
-			g.Shrink = 0
+		if g, ok := n.(*node.Glue); ok && g.Subtype == node.GlueDefault {
+			if g.ShrinkOrder == node.StretchNormal {
+				g.Shrink = 0
+			}
+			if finite && g.StretchOrder == node.StretchNormal {
+				g.Stretch = 0
+			}
 		}
 	}
+}
+
+// isFiniteFill reports whether g is an alignment glue with finite stretch.
+func isFiniteFill(g *node.Glue) bool {
+	return g != nil && g.Stretch > 0 && g.StretchOrder == node.StretchNormal
 }
 
 // paragraphOptions resolves the typesetting options of a paragraph from the
@@ -1932,27 +1958,46 @@ func (fe *Document) linebreakSettings(te *Text, p *Options) *node.LinebreakSetti
 	if stops, ok := te.Settings[SettingTabStops].([]TabStop); ok {
 		ls.TabStops = fe.nodeTabStops(te, stops, p.hsize)
 	}
-	ls.LineStartGlue, ls.LineEndGlue = alignmentGlues(p.Alignment)
+	ragged, _ := te.Settings[SettingRaggedStretch].(bag.ScaledPoint)
+	ls.LineStartGlue, ls.LineEndGlue = alignmentGlues(p.Alignment, ragged)
 	if p.LastAlignment != HAlignDefault {
-		ls.LastLineStartGlue, ls.LastLineEndGlue = alignmentGlues(p.LastAlignment)
+		ls.LastLineStartGlue, ls.LastLineEndGlue = alignmentGlues(p.LastAlignment, 0)
+	} else if ragged > 0 && p.Alignment != HAlignJustified && p.Alignment != HAlignDefault {
+		// The last line and a line before a forced break are as ragged as
+		// with infinite stretch. A centered or right aligned one would
+		// otherwise be set at the start: the fil glue at the paragraph's
+		// end outweighs the finite stretch.
+		ls.LastLineStartGlue, ls.LastLineEndGlue = alignmentGlues(p.Alignment, 0)
 	}
 	return ls
 }
 
 // alignmentGlues returns the glue at the start and at the end of a line of the
-// physical alignment a.
-func alignmentGlues(a HorizontalAlignment) (start, end *node.Glue) {
+// physical alignment a. The glue that fills a ragged line has the finite
+// stretch ragged, half of it on each side of a centered line, or infinite
+// stretch if ragged is 0.
+func alignmentGlues(a HorizontalAlignment, ragged bag.ScaledPoint) (start, end *node.Glue) {
 	start, end = node.NewGlue(), node.NewGlue()
+	fill := func(g *node.Glue, stretch bag.ScaledPoint) {
+		if ragged > 0 {
+			g.Stretch = stretch
+		} else {
+			g.Stretch = bag.Factor
+			g.StretchOrder = node.StretchFill
+		}
+	}
+	share := ragged
+	if a == HAlignCenter {
+		share = ragged / 2
+	}
 	if a == HAlignLeft || a == HAlignCenter {
 		end.Attributes = node.H{"origin": "glue line end"}
-		end.Stretch = bag.Factor
-		end.StretchOrder = node.StretchFill
+		fill(end, share)
 		end.Subtype = node.GlueLineEnd
 	}
 	if a == HAlignRight || a == HAlignCenter {
 		start.Attributes = node.H{"origin": "glue line start"}
-		start.Stretch = bag.Factor
-		start.StretchOrder = node.StretchFill
+		fill(start, share)
 		start.Subtype = node.GlueLineStart
 	}
 	return start, end
@@ -2608,7 +2653,7 @@ func (fe *Document) buildNodelistFromString(ts TypesettingSettings, str string, 
 			// read with the font lookup below
 		case SettingActualText:
 			// consumed by Mknodes, which marks the glyphs of the Text
-		case SettingHyphenPenalty, SettingLinebreakTolerance, SettingLinebreakEmergencyStretch, SettingHalfLeading, SettingItalicCorrection, SettingLineModel, SettingBreaker, SettingRecordLineTrims:
+		case SettingHyphenPenalty, SettingLinebreakTolerance, SettingLinebreakEmergencyStretch, SettingRaggedStretch, SettingHalfLeading, SettingItalicCorrection, SettingLineModel, SettingBreaker, SettingRecordLineTrims:
 			// consumed at the paragraph level (FormatParagraph); the glyph
 			// builder ignores them.
 		default:

@@ -237,3 +237,43 @@ func TestRaggedRightWithHyphenation(t *testing.T) {
 		t.Errorf("ragged-right+hyphenation broke into %d lines, want 1", got)
 	}
 }
+
+// TestRaggedFiniteStretchShortLine: with finite stretch in LineEndGlue
+// (ragged2e) a line far shorter than the measure is still feasible, as it is
+// with fil stretch. "a" before a word that fills the measure alone leaves the
+// first line 100pt short with 10pt of stretch, a ratio of 10, past the
+// default Tolerance 4: it counts as Tolerance instead of making the line an
+// emergency.
+func TestRaggedFiniteStretchShortLine(t *testing.T) {
+	const charWidth = bag.ScaledPoint(6 * bag.Factor)
+
+	var head, cur Node
+	head, cur = glyphRun(head, cur, "a", charWidth)
+	sp := NewGlue()
+	sp.Width = 3 * bag.Factor
+	head = InsertAfter(head, cur, sp)
+	cur = sp
+	head, cur = glyphRun(head, cur, "abcdefghijklmnopqr", charWidth) // 108pt
+	head, _ = AppendLineEndAfter(head, cur)
+
+	settings := NewLinebreakSettings()
+	le := NewGlue()
+	le.Stretch = 10 * bag.Factor
+	le.Subtype = GlueLineEnd
+	settings.LineEndGlue = le
+	settings.HSize = 110 * bag.Factor
+	settings.LineHeight = 12 * bag.Factor
+
+	vlist, bps := Linebreak(head, settings)
+	if got := countHLists(vlist); got != 2 {
+		t.Fatalf("%d lines, want 2", got)
+	}
+	for _, bp := range bps {
+		if bp.Emergency {
+			t.Errorf("line %d is an emergency line (r %.2f)", bp.Line, bp.R)
+		}
+		if bp.R > settings.Tolerance {
+			t.Errorf("line %d: r %.2f past Tolerance %.0f", bp.Line, bp.R, settings.Tolerance)
+		}
+	}
+}

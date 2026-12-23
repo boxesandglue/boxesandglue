@@ -32,8 +32,10 @@ func getMaxWidthHlistWithoutStretch(hl *node.HList) bag.ScaledPoint {
 }
 
 // naturalWidthWithoutStretch sums a line's horizontal extent, ignoring glue that
-// carries infinite stretch. That glue is alignment filler: rightskip for ragged
-// right, leftskip for text-align:right, and both for center.
+// carries infinite stretch and the edge glue of a ragged line. That glue is
+// alignment filler: rightskip for ragged right, leftskip for text-align:right,
+// and both for center. With SettingRaggedStretch the edge glue has finite
+// stretch, so it is recognized by its subtype: its width is the set one.
 //
 // This scan used to stop at the first such glue, which is only correct when the
 // filler trails the content. With text-align:right or :center the filler comes
@@ -44,7 +46,7 @@ func naturalWidthWithoutStretch(hl *node.HList) bag.ScaledPoint {
 	var wd bag.ScaledPoint
 	for e := hl.List; e != nil; e = e.Next() {
 		if e.Type() == node.TypeGlue {
-			if gl := e.(*node.Glue); gl.StretchOrder > 0 {
+			if gl := e.(*node.Glue); gl.StretchOrder > 0 || gl.Subtype == node.GlueLineStart || gl.Subtype == node.GlueLineEnd {
 				continue
 			}
 		}
