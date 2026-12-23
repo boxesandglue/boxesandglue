@@ -2,6 +2,7 @@ package document
 
 import (
 	"fmt"
+	"slices"
 
 	pdf "github.com/boxesandglue/baseline-pdf"
 	"github.com/boxesandglue/boxesandglue/backend/bag"
@@ -137,12 +138,32 @@ func (d *PDFDocument) linkDictionary() pdf.Dict {
 // structure destination: the target may come later in the document than
 // the link.
 func (d *PDFDocument) gotoAction(name string) string {
+	if d.linkTargets == nil {
+		d.linkTargets = map[string]bool{}
+	}
+	d.linkTargets[name] = true
 	if !d.Format.IsPDFUA2() {
 		return fmt.Sprintf("<</Type/Action/S/GoTo/D %s>>", pdf.Serialize(pdf.String(name)))
 	}
 	obj := d.PDFWriter.NewObject()
 	d.linkActions = append(d.linkActions, linkAction{name: name, obj: obj})
 	return obj.ObjectNumber.Ref()
+}
+
+// warnMissingDestinations warns about every destination that an internal
+// link points to and that the document does not have: the link leads
+// nowhere, and under PDF/UA-2 it has no structure destination either.
+func (d *PDFDocument) warnMissingDestinations() {
+	var missing []string
+	for name := range d.linkTargets {
+		if _, ok := d.PDFWriter.NameDestinations[pdf.String(name)]; !ok {
+			missing = append(missing, name)
+		}
+	}
+	slices.Sort(missing)
+	for _, name := range missing {
+		bag.Logger.Warn("Link to a destination that does not exist", "destination", name)
+	}
 }
 
 // writeLinkActions writes the GoTo actions of the PDF/UA-2 links: /D names

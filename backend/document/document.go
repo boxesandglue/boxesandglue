@@ -3305,6 +3305,9 @@ type PDFDocument struct {
 	// linkActions are the GoTo actions of PDF/UA-2 links, written by Finish
 	// once every structure destination is known.
 	linkActions []linkAction
+	// linkTargets are the destination names of the internal links, which
+	// Finish checks against the destinations of the document.
+	linkTargets map[string]bool
 }
 
 // nextReadingSeq returns the next document-wide reading-order stamp. It is
@@ -3765,6 +3768,7 @@ func (d *PDFDocument) Finish() error {
 	}
 	d.PDFWriter.Catalog = pdf.Dict{}
 
+	d.warnMissingDestinations()
 	d.writeLinkActions()
 	if err = d.writeFormFields(); err != nil {
 		return err
