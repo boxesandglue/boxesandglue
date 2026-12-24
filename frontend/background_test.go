@@ -97,6 +97,27 @@ func TestInlineBackground(t *testing.T) {
 		}
 	})
 
+	// CSS transparent is the color space none: nothing to paint. A box
+	// without a color operator came out black.
+	t.Run("transparent paints no box", func(t *testing.T) {
+		for _, bg := range []any{fe.GetColor("transparent"), "transparent"} {
+			span := NewText()
+			span.Settings[SettingBackgroundColor] = bg
+			span.Items = append(span.Items, "marked")
+			te := NewText()
+			te.Items = append(te.Items, "before ", span, " after")
+			if got := countRules(backgroundRules(format(t, te, "200pt"))); got != 0 {
+				t.Errorf("%v: got %d background rules, want 0", bg, got)
+			}
+			own := NewText()
+			own.Settings[SettingBackgroundColor] = bg
+			own.Items = append(own.Items, "the paragraph's own color")
+			if got := countRules(backgroundRules(format(t, own, "200pt"))); got != 0 {
+				t.Errorf("%v on the paragraph: got %d background rules, want 0", bg, got)
+			}
+		}
+	})
+
 	t.Run("a wrapped span gets one box per line", func(t *testing.T) {
 		span := NewText()
 		span.Settings[SettingBackgroundColor] = yellow

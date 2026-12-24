@@ -93,16 +93,23 @@ func inlineBackgroundStop(bgStart *node.StartStop) *node.StartStop {
 
 // backgroundColorOf resolves a SettingBackgroundColor value, which is either
 // a colour name (CSS keyword or a colour defined on the document) or a
-// *color.Color. Anything else, including an unknown name, yields nil.
+// *color.Color. Anything else, including an unknown name, yields nil, and so
+// does the color space none (CSS transparent): there is nothing to paint.
 func (fe *Document) backgroundColorOf(v any) *color.Color {
+	var col *color.Color
 	switch t := v.(type) {
 	case *color.Color:
-		fe.useColor(t)
-		return t
+		if t != nil && t.Space != color.ColorNone {
+			fe.useColor(t)
+		}
+		col = t
 	case string:
-		return fe.GetColor(t)
+		col = fe.GetColor(t)
 	}
-	return nil
+	if col == nil || col.Space == color.ColorNone {
+		return nil
+	}
+	return col
 }
 
 // sameColor reports whether two colours paint the same. Inherited settings
